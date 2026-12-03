@@ -107,5 +107,5 @@ export function redact(text: string): string {
   return text
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
     .replace(/\b[STFGM]\d{7}[A-Z]\b/gi, "[id]")
-    .replace(/(?:\+?\d[\s-]?){8,15}/g, "[phone]");
+    .replace(/\+?\d(?:[\s-]?\d){7,14}/g, "[phone]");
 }
