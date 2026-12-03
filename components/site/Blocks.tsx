@@ -47,6 +47,24 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
   switch (block.type) {
     case "hero": {
       const img = safeUrl(d.image);
+      if (doc.kind === "personal") {
+        const photo = safeUrl(d.photo);
+        return (
+          <section id={`b-${block.id}`} className="s-hero s-intro-me">
+            <div className="s-wrap">
+              {photo ? <img className="s-me-photo" src={photo} alt={pick(doc.name, lang)} /> : <span className="s-me-photo" aria-hidden="true">{initials(pick(doc.name, lang))}</span>}
+              {t(d.eyebrow) && <p className="s-eyebrow">{t(d.eyebrow)}</p>}
+              <h1>{t(d.title)}</h1>
+              {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
+              {t(d.cta) && (
+                <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)}>
+                  {t(d.cta)}
+                </a>
+              )}
+            </div>
+          </section>
+        );
+      }
       return (
         <section
           id={`b-${block.id}`}
@@ -435,7 +453,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     case "links":
       return (
         <Section alt={alt} block={block} title={t(d.title)} narrow>
-          <ul className="s-links">
+          <ul className="s-link-list">
             {list(d.items).filter((it) => t(it.label)).map((it) => {
               const href = linkUrl(it.url);
               return (
@@ -487,10 +505,31 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           </div>
         </Section>
       );
+    case "posts":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          <ul className="s-post-list">
+            {list(d.items).filter((it) => t(it.name)).map((it) => {
+              const href = linkUrl(it.url);
+              return (
+                <li key={it.id}>
+                  {it.date && <span className="s-post-date">{String(it.date)}</span>}
+                  {href ? (
+                    <a href={ctx.inert ? undefined : href} target="_blank" rel="noopener noreferrer">{t(it.name)}</a>
+                  ) : (
+                    <strong>{t(it.name)}</strong>
+                  )}
+                  {t(it.note) && <p>{t(it.note)}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      );
     case "skills":
       return (
         <Section alt={alt} block={block} title={t(d.title)} narrow>
-          <ul className="s-skills">
+          <ul className="s-skill-list">
             {list(d.items).filter((it) => t(it.name)).map((it) => (
               <li key={it.id}>{t(it.name)}</li>
             ))}
@@ -500,14 +539,14 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
   }
 }
 
-const NAV_TYPES = ["about", "services", "team", "reviews", "timetable", "gallery", "hours", "locations", "faq", "payment", "contact"];
+const NAV_TYPES = ["about", "projects", "experience", "posts", "services", "team", "reviews", "timetable", "gallery", "hours", "locations", "faq", "payment", "contact"];
 
 export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
   const { doc, lang } = ctx;
   const links = doc.blocks.filter((b) => NAV_TYPES.includes(b.type) && pick(b.data.title, lang)).slice(0, 6);
   return (
     <>
-      {doc.demo && <div className="s-demo">{st("demo", lang)}</div>}
+      {doc.demo && <div className="s-demo">{st(doc.kind === "personal" ? "demoMe" : "demo", lang)}</div>}
       <header className="s-header">
         <div className="s-wrap s-header-in">
           <a className="s-brand" href="#top">{pick(doc.name, lang)}</a>
@@ -582,7 +621,7 @@ export function themeVars(doc: SiteDoc): CSSProperties {
 
 export function SiteShell({ doc, lang, children }: { doc: SiteDoc; lang: Lang; children: ReactNode }) {
   return (
-    <div id="top" className={`site${doc.theme.dark ? " site-dark" : ""}`} style={themeVars(doc)} lang={lang === "zh" ? "zh-Hans" : "en"}>
+    <div id="top" className={`site${doc.theme.dark ? " site-dark" : ""}${doc.kind === "personal" ? " site-me" : ""}`} style={themeVars(doc)} lang={lang === "zh" ? "zh-Hans" : "en"}>
       {children}
     </div>
   );

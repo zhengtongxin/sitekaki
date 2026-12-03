@@ -20,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   if (await currentUser()) redirect("/");
   const lang = parseLang((await cookies()).get(UI_COOKIE)?.value);
   const { error } = await searchParams;
-  const hasDemo = !!(await getPublished("tembusu"));
+  const [hasDemo, hasDemoMe] = await Promise.all([getPublished("tembusu"), getPublished("rae-lim")]).then((d) => d.map(Boolean));
   return (
     <div className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <section className="land-pitch">
@@ -38,10 +38,19 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             </li>
           ))}
         </ul>
-        {hasDemo && (
-          <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
-            {ui("seeDemo", lang)} <Icon name="external" size={15} />
-          </a>
+        {(hasDemo || hasDemoMe) && (
+          <p className="demo-links">
+            {hasDemo && (
+              <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
+                {ui("seeDemo", lang)} <Icon name="external" size={15} />
+              </a>
+            )}
+            {hasDemoMe && (
+              <a className="demo-link" href={`/s/rae-lim${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
+                {ui("seeDemoMe", lang)} <Icon name="external" size={15} />
+              </a>
+            )}
+          </p>
         )}
       </section>
       <section className="land-form">

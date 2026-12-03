@@ -357,3 +357,4 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .create .kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 10px; background: #eef0f6; }
 .create .kind button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-weight: 600; color: #4b4f66; cursor: pointer; }
 .create .kind button[aria-pressed="true"] { background: #fff; color: var(--ai-ink); box-shadow: 0 1px 3px rgba(13,14,26,.14); }
+.land-pitch .demo-links { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }

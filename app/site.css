@@ -212,9 +212,9 @@
 }
 
 /* Personal site components */
-.site .s-links { list-style: none; display: grid; gap: 10px; width: min(440px, 100%); margin-inline: auto; padding: 0; }
-.site .s-links a, .site .s-links span { display: block; text-align: center; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--s-line); background: var(--s-card); color: inherit; font-weight: 650; text-decoration: none; }
-.site .s-links a:hover { border-color: var(--s-primary); color: var(--s-primary); }
+.site .s-link-list { list-style: none; display: grid; gap: 10px; width: min(440px, 100%); margin-inline: auto; padding: 0; }
+.site .s-link-list a, .site .s-link-list span { display: block; text-align: center; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--s-line); background: var(--s-card); color: inherit; font-weight: 650; text-decoration: none; }
+.site .s-link-list a:hover { border-color: var(--s-primary); color: var(--s-primary); }
 .site .s-exp { list-style: none; display: grid; gap: 22px; border-left: 2px solid var(--s-line); padding-left: 22px; }
 .site .s-exp li { position: relative; }
 .site .s-exp li::before { content: ""; position: absolute; left: -29px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--s-primary); box-shadow: 0 0 0 4px var(--s-bg, #fff); }
@@ -224,5 +224,26 @@
 .site .s-exp p { margin-top: 6px; color: var(--s-muted); }
 .site .s-proj img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; margin-bottom: 14px; }
 .site .s-proj-link { display: inline-block; margin-top: 12px; font-weight: 650; color: var(--s-primary); text-decoration: none; }
-.site .s-skills { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.site .s-skills li { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--s-line); background: var(--s-card); font-weight: 600; font-size: 15px; }
+.site .s-skill-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.site .s-skill-list li { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--s-line); background: var(--s-card); font-weight: 600; font-size: 15px; }
+
+/* Personal sites: one narrow column that reads like a letter, not a brochure */
+.site-me .s-wrap, .site-me .s-narrow { max-width: 720px; }
+.site-me .s-hero { padding: 72px 0 56px; background: none; }
+.site .s-me-photo { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; margin-bottom: 34px; font-size: 38px; font-weight: 750; letter-spacing: -0.02em; color: var(--s-on-primary); background: var(--s-primary); }
+.site-me .s-hero h1 { font-size: clamp(32px, 6cqi, 50px); line-height: 1.12; max-width: none; }
+.site-me .s-lead { font-size: 20px; line-height: 1.6; color: var(--s-text); white-space: pre-line; max-width: none; }
+.site-me .s-btn-lg { margin-top: 28px; padding: 12px 22px; font-size: 16px; }
+.site-me .s-sec { padding: 52px 0; }
+.site-me .s-sec.s-alt { background: none; }
+.site-me .s-sec h2 { font-size: clamp(22px, 3.2cqi, 28px); margin-bottom: 22px; }
+.site-me .s-prose { font-size: 18.5px; line-height: 1.7; }
+.site-me .s-link-list { margin-inline: 0; }
+.site .s-post-list { list-style: none; padding: 0; display: grid; gap: 20px; }
+.site .s-post-date { display: block; font-size: 14px; color: var(--s-muted); margin-bottom: 2px; }
+.site .s-post-list a, .site .s-post-list strong { font-size: 19px; font-weight: 650; line-height: 1.35; color: var(--s-text); text-decoration: underline; text-decoration-color: var(--s-line); text-underline-offset: 4px; }
+.site .s-post-list strong { text-decoration: none; }
+.site .s-post-list a:hover { color: var(--s-primary); text-decoration-color: currentColor; }
+.site .s-post-list p { margin-top: 4px; color: var(--s-muted); }
+
+.site figure.s-card { padding: 22px; margin: 0; }

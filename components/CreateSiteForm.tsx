@@ -31,12 +31,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
       const res = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(me ? { name, slug, kind: "personal" } : demo ? { name, slug, template: "demo" } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
+        body: JSON.stringify(me ? (demo ? { name, slug, kind: "personal", template: "demo" } : { name, slug, kind: "personal" }) : demo ? { name, slug, template: "demo" } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
       });
       if (res.ok) {
         const made = await res.json().catch(() => ({}));
         // The AI builder picks this up when the editor opens and builds the site from it.
-        if ((me || (!demo && !manual)) && source.trim().length >= 20) {
+        if (!demo && (me || !manual) && source.trim().length >= 20) {
           try {
             sessionStorage.setItem(`sk-import:${slug}`, source.trim());
           } catch {}
@@ -89,7 +89,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         </div>
         <small id="slug-hint">{ui("addressHint", lang)}</small>
       </label>
-      {(me || (!demo && !manual)) && (
+      {!demo && (me || !manual) && (
         <>
           <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui(me ? "startAiHintMe" : "startAiHint", lang)}</span></p>
           <label className="about-box">
@@ -145,12 +145,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
           </label>
         </>
       )}
-      {!me && <label className="radio">
+      <label className="radio">
         <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-        {ui("demoInstead", lang)}
-      </label>}
+        {ui(me ? "demoInsteadMe" : "demoInstead", lang)}
+      </label>
       {error && <p className="form-error" role="alert">{ui(error, lang)}</p>}
-      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(!me && (manual || demo) ? "create" : "startAi", lang)}</button>
+      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(demo || (!me && manual) ? "create" : "startAi", lang)}</button>
     </form>
   );
 }

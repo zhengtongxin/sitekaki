@@ -192,6 +192,181 @@ export const starterDoc = (name: string): SiteDoc => ({
 });
 
 /**
+ * Demo of a personal site. Rae Lim is an invented person: the name, clients,
+ * employers, school, rates and testimonials are all sample content written
+ * for this demo, and the links go to example.com.
+ */
+export const personalDemoDoc = (name?: string): SiteDoc => ({
+  name: name ? l(name, name) : l("Rae Lim", "Rae Lim"),
+  kind: "personal",
+  theme: { primary: "#c2410c", dark: false },
+  whatsapp: "",
+  demo: true,
+  blocks: [
+    {
+      id: id(),
+      type: "hero",
+      data: {
+        eyebrow: l("Illustrator and brand designer · Singapore", "插画师与品牌设计师 · 新加坡"),
+        title: l("Hi, I'm Rae. I draw brands people remember.", "你好，我是 Rae。我为品牌画出让人记得住的样子。"),
+        subtitle: l(
+          "I make logos, packaging and illustrations for small food and retail businesses. Seven years in, I still sketch every idea by hand first.",
+          "我为小型餐饮和零售商家设计标志、包装和插画。入行七年，每个想法我仍然先用手画出来。"
+        ),
+        cta: l("Work with me", "与我合作"),
+        image: "",
+      },
+    },
+    {
+      id: id(),
+      type: "about",
+      data: {
+        title: l("About me", "关于我"),
+        body: l(
+"I grew up above my grandmother's provision shop, drawing price tags for her on cardboard. She paid me in haw flakes, which I still consider a fair rate.\n\nToday I do much the same thing for cafes, bakeries and small shops: I help them look like themselves. I work alone from a studio in Joo Chiat and take on two or three projects at a time, so you always talk to me directly.\n\nWhen I am not drawing I am usually at a kopitiam with a sketchbook, quietly judging the signboards.",
+          "我在外婆的杂货店楼上长大，小时候常在纸皮上帮她画价格牌。她用山楂饼付我工钱，我到现在都觉得这个价钱很公道。\n\n现在我为咖啡店、面包店和小商店做的也是差不多的事：帮它们呈现自己本来的样子。我独自在如切的工作室工作，同一时间只接两三个项目，所以您始终是直接和我沟通。\n\n不画画的时候，我通常带着速写本坐在咖啡店里，默默地给各家招牌打分。"
+        ),
+      },
+    },
+    {
+      id: id(),
+      type: "skills",
+      data: {
+        title: l("What I do", "我的专长"),
+        items: [
+          { id: id(), name: l("Logo and brand identity", "标志与品牌形象") },
+          { id: id(), name: l("Packaging design", "包装设计") },
+          { id: id(), name: l("Hand-drawn illustration", "手绘插画") },
+          { id: id(), name: l("Menu and signage", "菜单与招牌") },
+          { id: id(), name: l("Adobe Illustrator", "Adobe Illustrator") },
+          { id: id(), name: l("Procreate", "Procreate") },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "projects",
+      data: {
+        title: l("Selected work", "精选作品"),
+        items: [
+          {
+            id: id(),
+            name: l("Pandan & Co. bakery rebrand", "Pandan & Co. 面包店品牌重塑"),
+            desc: l("New logo, cake boxes and a hand-drawn menu board for a neighbourhood bakery. I drew 24 kueh illustrations for the packaging.", "为一家邻里面包店设计新标志、蛋糕盒和手绘菜单板，并为包装绘制了 24 款糕点插画。"),
+            url: "https://example.com/pandan-and-co",
+            image: "",
+          },
+          {
+            id: id(),
+            name: l("Kopi Kaki loyalty cards", "Kopi Kaki 会员卡"),
+            desc: l("A set of twelve collectible stamp cards for a coffee stall, one for each month of the year.", "为一家咖啡摊设计的十二张收藏版集点卡，每月一款。"),
+            url: "https://example.com/kopi-kaki",
+            image: "",
+          },
+          {
+            id: id(),
+            name: l("Little Red Dot picture book", "《小红点》绘本"),
+            desc: l("A self-published 32-page picture book about a child's first MRT ride. I wrote, illustrated and laid it out.", "一本自费出版的 32 页绘本，讲述孩子第一次搭地铁的故事。文字、插画和排版都由我完成。"),
+            url: "",
+            image: "",
+          },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "services",
+      data: {
+        title: l("Ways to work with me", "合作方式"),
+        intro: l("Fixed prices, so you know the cost before we start.", "价格固定，开始之前您就知道费用。"),
+        items: [
+          { id: id(), name: l("Logo starter", "标志入门套餐"), desc: l("One logo in three colour versions, ready for print and social media. Two rounds of changes.", "一款标志，含三种配色，可用于印刷和社交媒体。含两轮修改。"), price: "S$900" },
+          { id: id(), name: l("Full brand kit", "完整品牌套件"), desc: l("Logo, colours, typefaces, a pattern and a short guide on how to use them. Three rounds of changes.", "标志、配色、字体、图案，以及一份简短的使用指南。含三轮修改。"), price: "S$2,400" },
+          { id: id(), name: l("Custom illustration", "定制插画"), desc: l("One illustration for packaging, a wall or a menu. Price depends on size and detail.", "一幅用于包装、墙面或菜单的插画。价格视尺寸和细节而定。"), price: "From S$350" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "experience",
+      data: {
+        title: l("Experience and education", "经历与教育"),
+        items: [
+          { id: id(), role: l("Freelance illustrator and brand designer", "自由插画师与品牌设计师"), org: l("Self-employed", "自雇"), period: "2021 – now", desc: l("Brand and packaging work for more than 30 small businesses.", "为三十多家小型商家完成品牌与包装设计。") },
+          { id: id(), role: l("Designer", "设计师"), org: l("Kettle & Ink Studio", "Kettle & Ink 工作室"), period: "2018 – 2021", desc: l("Packaging and print design for food and drink brands.", "为餐饮品牌做包装与印刷设计。") },
+          { id: id(), role: l("Diploma in Visual Communication", "视觉传达专业文凭"), org: l("Straits School of Design", "Straits 设计学院"), period: "2015 – 2018", desc: l("", "") },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "posts",
+      data: {
+        title: l("Things I wrote", "我写的东西"),
+        items: [
+          { id: id(), date: "2 November 2026", name: l("Why your cafe does not need a mascot", "为什么您的咖啡店不需要吉祥物"), note: l("And three cheaper things that work better.", "以及三样更便宜、更有效的东西。"), url: "https://example.com/no-mascot" },
+          { id: id(), date: "14 August 2026", name: l("What I learnt from drawing 24 kueh", "画了 24 款糕点后我学到的事"), note: l("", ""), url: "https://example.com/24-kueh" },
+          { id: id(), date: "3 May 2026", name: l("A plain guide to printing boxes in small batches", "小批量印制包装盒的简明指南"), note: l("", ""), url: "https://example.com/small-batches" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "reviews",
+      data: {
+        title: l("Kind words", "客户评价"),
+        items: [
+          { id: id(), quote: l("Rae understood our shop after one visit. Regulars now ask to keep the cake boxes.", "Rae 来店里一次就懂了我们。现在熟客都想把蛋糕盒留下来。"), author: "Mdm Goh, Pandan & Co.", rating: 5 },
+          { id: id(), quote: l("Clear price, clear timeline, and she delivered a week early.", "价格清楚，时间表清楚，而且提前一周交付。"), author: "Faiz, Kopi Kaki", rating: 5 },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "faq",
+      data: {
+        title: l("Questions people ask me", "常见问题"),
+        items: [
+          { id: id(), q: l("How long does a logo take?", "设计一个标志需要多久？"), a: l("About three weeks from our first chat to final files.", "从第一次沟通到交付最终文件，大约三周。") },
+          { id: id(), q: l("Do you work with businesses outside Singapore?", "接新加坡以外的项目吗？"), a: l("Yes. I work over video call and email, and send files online.", "接。我通过视频通话和电邮沟通，文件在线交付。") },
+          { id: id(), q: l("How do I pay?", "如何付款？"), a: l("Half before I start and half on delivery, by PayNow or bank transfer.", "开始前付一半，交付时付另一半，可用 PayNow 或银行转账。") },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "links",
+      data: {
+        title: l("Find me here", "在这里找到我"),
+        items: [
+          { id: id(), label: l("Instagram", "Instagram"), url: "https://example.com/instagram" },
+          { id: id(), label: l("Behance portfolio", "Behance 作品集"), url: "https://example.com/behance" },
+          { id: id(), label: l("Email me", "给我发电邮"), url: "mailto:hello@example.com" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "contact",
+      data: {
+        title: l("Tell me about your project", "说说您的项目"),
+        intro: l("Leave a message and I will reply within two working days.", "请留言，我会在两个工作日内回复。"),
+        email: "",
+        phone: "",
+      },
+    },
+  ],
+  chat: {
+    enabled: true,
+    greeting: l("Hi! Ask me anything about Rae and her work.", "您好！关于 Rae 和她的作品，尽管问我。"),
+    notes: [
+      { id: id(), title: "Availability", body: "Rae takes two or three projects at a time. New projects usually start two to four weeks after the first chat. She confirms dates herself." },
+      { id: id(), title: "What Rae does not do", body: "Rae does not build websites, shoot photos or print items herself. She can recommend printers." },
+    ],
+  },
+});
+
+/**
  * One person's own site. It starts with only a welcome banner: the AI builder
  * asks who they are and adds the rest (about, experience, projects, links).
  */

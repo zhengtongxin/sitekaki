@@ -24,7 +24,8 @@ export type BlockType =
   | "links"
   | "experience"
   | "projects"
-  | "skills";
+  | "skills"
+  | "posts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Block {

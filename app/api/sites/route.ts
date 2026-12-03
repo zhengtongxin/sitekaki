@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSite, listSites } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
-import { blankDoc, demoDoc, Draft, moduleDoc, personalDoc } from "@/lib/seed";
+import { blankDoc, demoDoc, Draft, moduleDoc, personalDemoDoc, personalDoc } from "@/lib/seed";
 import { MODULES } from "@/lib/blocks";
 import { RESERVED_SLUGS, SLUG_RE, SiteDoc } from "@/lib/types";
 import { draftSite } from "@/lib/ai";
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if ((await listSites()).length >= MAX_SITES) return NextResponse.json({ error: "limit" }, { status: 400 });
   let doc: SiteDoc;
   let ai: boolean | undefined;
-  if (body?.template === "demo") doc = demoDoc(name);
+  if (body?.template === "demo") doc = body?.kind === "personal" ? personalDemoDoc(name) : demoDoc(name);
   else if (body?.template === "blank") doc = blankDoc(name);
   else if (body?.kind === "personal") doc = personalDoc(name);
   else {

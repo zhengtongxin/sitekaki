@@ -34,6 +34,7 @@ const SAMPLE: Partial<Record<BlockType, string[]>> = {
   experience: ["role", "org", "desc"],
   projects: ["name", "desc"],
   skills: ["name"],
+  posts: ["name"],
 };
 
 const isL = (v: any): v is L => !!v && typeof v === "object" && typeof v.en === "string" && typeof v.zh === "string";

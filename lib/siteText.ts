@@ -17,6 +17,7 @@ const T = {
   },
   map: { en: "Open in Google Maps", zh: "在谷歌地图中打开" },
   whatsapp: { en: "Chat on WhatsApp", zh: "WhatsApp 联系" },
+  demoMe: { en: "Demo site. This person and everything on the page are invented samples.", zh: "示范网站。此人物及页面上的所有内容均为虚构示例。" },
   demo: {
     en: "Demo site. This business and its content are samples.",
     zh: "示范网站。此商家及其内容均为示例。",

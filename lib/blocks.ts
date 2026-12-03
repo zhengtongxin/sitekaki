@@ -47,6 +47,12 @@ export const BLOCKS: BlockDef[] = [
         kind: "plain",
       },
       {
+        key: "photo",
+        label: l("Your photo link (personal sites, optional)", "您的照片链接（个人网站，可选）"),
+        kind: "plain",
+        hint: l("Shown as a round photo above your greeting. Leave empty to show your initials.", "以圆形照片显示在问候语上方。留空则显示姓名缩写。"),
+      },
+      {
         key: "rating",
         label: l("Google rating (optional)", "谷歌评分（可选）"),
         kind: "plain",
@@ -620,6 +626,35 @@ export const BLOCKS: BlockDef[] = [
       ],
     }),
   },
+  {
+    type: "posts",
+    label: l("Writing and updates", "文章与动态"),
+    blurb: l("A dated list of articles, talks, videos or news", "按日期列出文章、演讲、视频或近况"),
+    icon: "about",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      {
+        key: "items",
+        label: l("Entries", "条目"),
+        kind: "list",
+        itemLabel: l("Entry", "条目"),
+        fields: [
+          { key: "date", label: l("Date", "日期"), kind: "plain", hint: l("For example 12 March 2026.", "例如 2026年3月12日。") },
+          { key: "name", label: l("Title", "标题"), kind: "text" },
+          { key: "note", label: l("One line about it (optional)", "一句话说明（可选）"), kind: "text" },
+          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain" },
+        ],
+        newItem: () => ({ date: "", name: l("Title of the piece", "作品标题"), note: l("", ""), url: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Writing", "文章"),
+      items: [
+        { id: newId(), date: "", name: l("Title of the piece", "作品标题"), note: l("", ""), url: "" },
+        { id: newId(), date: "", name: l("Title of the piece", "作品标题"), note: l("", ""), url: "" },
+      ],
+    }),
+  },
 ];
 
 export const BLOCK_MAP = Object.fromEntries(BLOCKS.map((b) => [b.type, b])) as Record<BlockType, BlockDef>;
@@ -664,4 +699,4 @@ export const MODULES: Module[] = [
 ];
 
 /** The order components appear on a new page, whatever order they were ticked in. */
-export const PAGE_ORDER: BlockType[] = ["hero", "offer", "about", "skills", "experience", "projects", "services", "timetable", "team", "reviews", "trust", "faq", "payment", "locations", "hours", "links", "contact", "legal"];
+export const PAGE_ORDER: BlockType[] = ["hero", "offer", "about", "skills", "experience", "projects", "posts", "services", "timetable", "team", "reviews", "trust", "faq", "payment", "locations", "hours", "links", "contact", "legal"];
