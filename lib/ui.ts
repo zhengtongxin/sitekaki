@@ -69,6 +69,7 @@ const UI = {
   assistantBlurb: { en: "Answers customers from your site's content", zh: "根据您网站的内容回答顾客" },
   assistantOn: { en: "Turn on the assistant", zh: "启用助手" },
   assistantHint: { en: "It answers only from what is on your page plus the notes below, in English and 中文. When it doesn't know, it points customers to WhatsApp or your enquiry form.", zh: "它只根据页面内容和下方的备注回答，支持英文和中文。不知道答案时，会引导顾客使用 WhatsApp 或咨询表单。" },
+  whatsappMsg: { en: "Message already typed for the customer (optional)", zh: "为顾客预先填好的讯息（可选）" },
   greeting: { en: "Opening message", zh: "开场白" },
   notes: { en: "Extra things it should know", zh: "它还应该知道的事" },
   notesHint: { en: "For example parking, refund rules or what to bring. Only add information you are happy for customers to see.", zh: "例如停车、退款规定或需携带的物品。只添加您愿意让顾客看到的信息。" },

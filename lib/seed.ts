@@ -12,6 +12,7 @@ export const demoDoc = (name?: string): SiteDoc => ({
   name: name ? l(name, name) : l("Tembusu Fight Lab", "Tembusu 搏击工坊"),
   theme: { primary: "#0f766e", dark: false },
   whatsapp: "6500000000",
+  whatsappMsg: l("Hi, I would like to book a trial class.", "您好，我想预约体验课。"),
   demo: true,
   blocks: [
     {

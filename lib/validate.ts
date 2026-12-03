@@ -19,6 +19,9 @@ export function parseDoc(input: any): SiteDoc | null {
     name: { en: name.en.slice(0, 80), zh: name.zh.slice(0, 80) },
     theme: { primary: theme.primary, dark: !!theme.dark },
     whatsapp: String(input.whatsapp ?? "").replace(/\D/g, "").slice(0, 15),
+    ...(input.whatsappMsg
+      ? { whatsappMsg: { en: String(input.whatsappMsg.en ?? "").slice(0, 300), zh: String(input.whatsappMsg.zh ?? "").slice(0, 300) } }
+      : {}),
     demo: !!input.demo,
     blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: b.data })),
     ...(input.chat ? { chat: parseChat(input.chat) } : {}),

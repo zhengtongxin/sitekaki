@@ -368,6 +368,14 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                   <input id="site-wa" inputMode="numeric" value={doc.whatsapp} onChange={(e) => setDoc((d) => ({ ...d, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 15) }))} />
                   <small>{ui("whatsappHint", uiLang)}</small>
                 </div>
+                {doc.whatsapp && (
+                  <FieldsEditor
+                    idPrefix="wa" fields={[{ key: "whatsappMsg", kind: "text", label: { en: ui("whatsappMsg", "en"), zh: ui("whatsappMsg", "zh") } }]}
+                    data={{ whatsappMsg: doc.whatsappMsg ?? { en: "", zh: "" } }}
+                    onChange={(_, v) => setDoc((d) => ({ ...d, whatsappMsg: { en: String(v.en).slice(0, 300), zh: String(v.zh).slice(0, 300) } }))}
+                    uiLang={uiLang}
+                  />
+                )}
                 <label className="field check">
                   <input type="checkbox" checked={doc.demo} onChange={(e) => setDoc((d) => ({ ...d, demo: e.target.checked }))} />
                   {ui("demoBanner", uiLang)}

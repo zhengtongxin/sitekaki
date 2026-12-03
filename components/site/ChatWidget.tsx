@@ -15,14 +15,14 @@ interface Props {
   slug: string;
   lang: Lang;
   greeting: string;
-  whatsapp?: string;
+  whatsappHref?: string;
   /** #anchor of the enquiry form, when the site has one */
   formHref?: string;
   /** owner testing an unpublished draft inside the builder */
   draft?: boolean;
 }
 
-export default function ChatWidget({ slug, lang, greeting, whatsapp, formHref, draft }: Props) {
+export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHref, draft }: Props) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -76,10 +76,10 @@ export default function ChatWidget({ slug, lang, greeting, whatsapp, formHref, d
             {msgs.map((m, i) => (
               <div key={i} className={`s-chat-msg ${m.role === "user" ? "me" : "bot"}`}>
                 {m.text}
-                {m.handover && (whatsapp || formHref) && (
+                {m.handover && (whatsappHref || formHref) && (
                   <span className="s-chat-actions">
-                    {whatsapp && (
-                      <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">{st("whatsapp", lang)} ↗</a>
+                    {whatsappHref && (
+                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">{st("whatsapp", lang)} ↗</a>
                     )}
                     {formHref && (
                       <a href={formHref} onClick={() => setOpen(false)}>{st("chatForm", lang)}</a>

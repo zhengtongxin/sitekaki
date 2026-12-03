@@ -56,6 +56,8 @@ export interface SiteDoc {
   name: L;
   theme: Theme;
   whatsapp: string;
+  /** Text already typed for the customer when WhatsApp opens. */
+  whatsappMsg?: L;
   demo: boolean;
   blocks: Block[];
   chat?: ChatConfig;
@@ -94,6 +96,10 @@ export const pick = (v: L | string | undefined, lang: Lang): string => {
   if (typeof v === "string") return v;
   return v[lang] || v.en || v.zh || "";
 };
+
+/** WhatsApp chat link, with a message already typed when one is given. */
+export const waLink = (number: string, msg?: string): string =>
+  `https://wa.me/${number}${msg?.trim() ? `?text=${encodeURIComponent(msg.trim())}` : ""}`;
 
 export const newId = () =>
   (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 10);

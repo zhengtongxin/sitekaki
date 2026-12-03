@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Block, Lang, SiteDoc, pick } from "@/lib/types";
+import { Block, Lang, SiteDoc, pick, waLink } from "@/lib/types";
 import { safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
@@ -30,10 +30,12 @@ function Section({ block, title, children, narrow, alt }: { block: Block; title?
   );
 }
 
-export function contactTarget(doc: SiteDoc): string {
+const siteWa = (doc: SiteDoc, lang: Lang) => waLink(doc.whatsapp, pick(doc.whatsappMsg, lang));
+
+export function contactTarget(doc: SiteDoc, lang: Lang): string {
   const b = doc.blocks.find((x) => x.type === "contact");
   if (b) return `#b-${b.id}`;
-  return doc.whatsapp ? `https://wa.me/${doc.whatsapp}` : "#";
+  return doc.whatsapp ? siteWa(doc, lang) : "#";
 }
 
 export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx; index?: number }) {
@@ -56,9 +58,19 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             <h1>{t(d.title)}</h1>
             {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
             {t(d.cta) && (
-              <a className="s-btn s-btn-lg" href={contactTarget(doc)}>
+              <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)}>
                 {t(d.cta)}
               </a>
+            )}
+            {Number(d.rating) > 0 && (
+              <p className="s-rating">
+                <span className="s-stars" aria-hidden="true">★</span>
+                <strong>{Math.min(5, Number(d.rating)).toFixed(1)}</strong>
+                <span>
+                  {st("onGoogle", lang)}
+                  {Number(d.ratingCount) > 0 && ` · ${Math.floor(Number(d.ratingCount)).toLocaleString("en")} ${st("reviewsWord", lang)}`}
+                </span>
+              </p>
             )}
           </div>
         </section>
@@ -192,7 +204,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 )}
                 {doc.whatsapp && (
                   <li>
-                    <a href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
+                    <a href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
                       {st("whatsapp", lang)} ↗
                     </a>
                   </li>
@@ -215,7 +227,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
         </Section>
       );
     case "announce": {
-      const href = safeUrl(d.linkUrl) || contactTarget(doc);
+      const href = safeUrl(d.linkUrl) || contactTarget(doc, lang);
       return (
         <aside id={`b-${block.id}`} className="s-announce">
           <div className="s-wrap">
@@ -249,7 +261,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   </p>
                 )}
                 {t(d.cta) && (
-                  <a className="s-btn" href={contactTarget(doc)}>
+                  <a className="s-btn" href={contactTarget(doc, lang)}>
                     {t(d.cta)}
                   </a>
                 )}
@@ -330,7 +342,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                       </a>
                     )}
                     {wa && (
-                      <a className="s-link" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">
+                      <a className="s-link" href={waLink(wa, pick(doc.whatsappMsg, lang))} target="_blank" rel="noopener noreferrer">
                         {st("whatsapp", lang)} ↗
                       </a>
                     )}
@@ -398,13 +410,13 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
               slug={ctx.slug}
               lang={lang}
               greeting={pick(doc.chat.greeting, lang)}
-              whatsapp={doc.whatsapp || undefined}
+              whatsappHref={doc.whatsapp ? siteWa(doc, lang) : undefined}
               formHref={form ? `#b-${form.id}` : undefined}
               draft={draftChat}
             />
           )}
           {doc.whatsapp && (
-            <a className="s-wa" href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
+            <a className="s-wa" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
               {st("whatsapp", lang)}
             </a>
           )}

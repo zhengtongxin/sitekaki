@@ -46,6 +46,13 @@ export const BLOCKS: BlockDef[] = [
         label: l("Background image link (optional)", "背景图片链接（可选）"),
         kind: "plain",
       },
+      {
+        key: "rating",
+        label: l("Google rating (optional)", "谷歌评分（可选）"),
+        kind: "plain",
+        hint: l("For example 4.8. Use your real rating; leave empty to hide.", "例如 4.8。请填写真实评分；留空则不显示。"),
+      },
+      { key: "ratingCount", label: l("Number of Google reviews (optional)", "谷歌评价数量（可选）"), kind: "plain" },
     ],
     create: () => ({
       eyebrow: l("Your neighbourhood · Singapore", "您的社区 · 新加坡"),
