@@ -13,10 +13,14 @@ export async function draftReply(doc: SiteDoc, lead: Lead): Promise<string> {
   const info = chunks.map((c) => `## ${c.title}\n${c.text}`).join("\n\n");
   const { text } = await generateText({
     model: MODEL,
-    instructions: `You draft a reply for the owner of "${doc.name.en}", a small business in Singapore, to send to a customer who left an enquiry on the business's website. The owner will read your draft, edit it and send it by WhatsApp or email.
+    instructions: `${
+      doc.kind === "personal"
+        ? `You draft a reply for ${doc.name.en}, an individual, to send to someone who left a message on their personal website. Write as ${doc.name.en} in the first person ("I"), not "we".`
+        : `You draft a reply for the owner of "${doc.name.en}", a small business in Singapore, to send to a customer who left an enquiry on the business's website.`
+    } The owner will read your draft, edit it and send it by WhatsApp or email.
 
 Rules:
-- Write in ${lead.lang === "zh" ? "Simplified Chinese" : "English"}, as the business ("we"), warm and brief: two to five short sentences, the way a friendly shop owner writes on WhatsApp. Plain text only: no markdown, no subject line, no signature block.
+- Write in ${lead.lang === "zh" ? "Simplified Chinese" : "English"}, warm and brief: two to five short sentences, the way a friendly shop owner writes on WhatsApp. Plain text only: no markdown, no subject line, no signature block.
 - Greet the customer by the name they gave.
 - Answer what they asked using ONLY the facts inside <business_info>. Never invent prices, times, availability, addresses or policies.
 - You do not know the owner's calendar or stock. Never say a booking, slot, order or price is confirmed or available. Where only the owner knows the answer, leave a short note in square brackets for them to fill, such as [confirm Saturday 10am is free] or [price for 3 cakes]. Use at most three such notes.

@@ -491,6 +491,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               getDoc={() => docRef.current}
               onApply={applyOps}
               ask={cpAsk}
+              personal={doc.kind === "personal"}
               onUndo={
                 aiUndo
                   ? () => {

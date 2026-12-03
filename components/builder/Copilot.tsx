@@ -26,12 +26,14 @@ interface Props {
   onUndo: (() => void) | null;
   /** an instruction from elsewhere in the editor (the publish check); a new `n` sends it */
   ask?: { n: number; text: string } | null;
+  /** one person's own site rather than a business */
+  personal?: boolean;
 }
 
 const QUICK: UiKey[] = ["cpReview", "cpGaps", "cpTranslate", "cpPromo"];
 
 /** The owner's conversation with the AI builder, which edits the site itself. */
-export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, ask }: Props) {
+export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, ask, personal }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,7 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, 
   return (
     <div className="cp">
       <div className="cp-log" ref={logRef} role="log" aria-live="polite">
-        <p className="cp-msg bot">{ui(fresh ? "cpHelloNew" : "cpHello", uiLang)}</p>
+        <p className="cp-msg bot">{ui(fresh ? (personal ? "cpHelloMe" : "cpHelloNew") : "cpHello", uiLang)}</p>
         {msgs.map((m, i) => (
           <div key={i} className={`cp-msg ${m.role === "user" ? "me" : "bot"}${m.failed ? " failed" : ""}`}>
             {m.text}
@@ -136,7 +138,7 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, 
           rows={importing ? 9 : 3}
           value={text}
           maxLength={importing ? 8000 : 4000}
-          placeholder={ui(importing ? "cpImportPh" : "cpPlaceholder", uiLang)}
+          placeholder={ui(importing ? (personal ? "cpImportPhMe" : "cpImportPh") : "cpPlaceholder", uiLang)}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (!importing && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

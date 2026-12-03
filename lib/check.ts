@@ -31,6 +31,9 @@ const SAMPLE: Partial<Record<BlockType, string[]>> = {
   faq: ["a"],
   locations: ["address", "mrt", "hours"],
   timetable: ["name"],
+  experience: ["role", "org", "desc"],
+  projects: ["name", "desc"],
+  skills: ["name"],
 };
 
 const isL = (v: any): v is L => !!v && typeof v === "object" && typeof v.en === "string" && typeof v.zh === "string";
@@ -114,14 +117,15 @@ export function checkSite(doc: SiteDoc): Issue[] {
     doc.blocks.some(
       (b) =>
         b.type === "contact" ||
+        (b.type === "links" && (b.data.items ?? []).some((i: any) => String(i?.url ?? "").trim())) ||
         (b.type === "locations" && (b.data.items ?? []).some((i: any) => String(i?.phone ?? "").trim() || String(i?.whatsapp ?? "").trim()))
     );
   if (!reachable) {
     out.unshift({
       key: "reach",
       level: "must",
-      text: { en: "Customers have no way to contact you", zh: "顾客没有任何方式联系您" },
-      fix: "Customers have no way to contact me on this site. Ask me for my WhatsApp number and add an enquiry form.",
+      text: doc.kind === "personal" ? { en: "Visitors have no way to contact you", zh: "访客没有任何方式联系您" } : { en: "Customers have no way to contact you", zh: "顾客没有任何方式联系您" },
+      fix: doc.kind === "personal" ? "Visitors have no way to contact me on this site. Add an enquiry form, and ask me which links (email, LinkedIn) I want to show." : "Customers have no way to contact me on this site. Ask me for my WhatsApp number and add an enquiry form.",
     });
   }
 

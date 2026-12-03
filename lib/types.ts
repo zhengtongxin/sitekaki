@@ -20,7 +20,11 @@ export type BlockType =
   | "faq"
   | "locations"
   | "timetable"
-  | "payment";
+  | "payment"
+  | "links"
+  | "experience"
+  | "projects"
+  | "skills";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Block {
@@ -61,6 +65,8 @@ export interface SiteDoc {
   /** Text already typed for the customer when WhatsApp opens. */
   whatsappMsg?: L;
   demo: boolean;
+  /** "personal" is one person's own site (profile, CV, portfolio); anything else is a business. */
+  kind?: "business" | "personal";
   blocks: Block[];
   chat?: ChatConfig;
 }

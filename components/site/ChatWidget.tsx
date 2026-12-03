@@ -14,6 +14,8 @@ interface Msg {
 }
 
 interface Props {
+  /** one person's own site: "Ask me" instead of "Ask us" */
+  personal?: boolean;
   slug: string;
   lang: Lang;
   greeting: string;
@@ -26,7 +28,7 @@ interface Props {
   topics?: string[];
 }
 
-export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHref, draft, topics }: Props) {
+export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHref, draft, topics, personal }: Props) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -69,9 +71,9 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
   return (
     <div className="s-chat" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
       {open && (
-        <div className="s-chat-panel" role="dialog" aria-label={st("chatTitle", lang)}>
+        <div className="s-chat-panel" role="dialog" aria-label={st(personal ? "chatTitleMe" : "chatTitle", lang)}>
           <div className="s-chat-head">
-            <strong>{st("chatTitle", lang)}</strong>
+            <strong>{st(personal ? "chatTitleMe" : "chatTitle", lang)}</strong>
             <button type="button" onClick={() => setOpen(false)} aria-label={st("chatClose", lang)}>✕</button>
           </div>
           <div className="s-chat-log" ref={logRef} role="log" aria-live="polite">
@@ -119,7 +121,7 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
         </div>
       )}
       <button type="button" className="s-chat-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span aria-hidden="true">✦</span> {st("chatOpen", lang)}
+        <span aria-hidden="true">✦</span> {st(personal ? "chatOpenMe" : "chatOpen", lang)}
       </button>
     </div>
   );

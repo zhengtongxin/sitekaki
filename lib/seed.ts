@@ -191,6 +191,28 @@ export const starterDoc = (name: string): SiteDoc => ({
   blocks: [createBlock("hero"), createBlock("about"), createBlock("services"), createBlock("hours"), createBlock("contact")],
 });
 
+/**
+ * One person's own site. It starts with only a welcome banner: the AI builder
+ * asks who they are and adds the rest (about, experience, projects, links).
+ */
+export const personalDoc = (name: string): SiteDoc => {
+  const hero = createBlock("hero");
+  hero.data = {
+    ...hero.data,
+    eyebrow: l("", ""),
+    title: l(`Hi, I'm ${name}`, `你好，我是 ${name}`),
+    subtitle: l("[What you do, in one line]", "［用一句话介绍您做什么］"),
+    cta: l("Get in touch", "联系我"),
+  };
+  return {
+    ...blankDoc(name),
+    kind: "personal",
+    theme: { primary: "#4f46e5", dark: false },
+    blocks: [hero],
+    chat: { enabled: true, greeting: l(`Hi! Ask me anything about ${name}.`, `您好！关于 ${name}，有什么想了解的尽管问。`), notes: [] },
+  };
+};
+
 /** Wording the AI wrote for a new site: per-component data plus a few site-wide lines. */
 export interface Draft {
   colour?: string;

@@ -42,9 +42,9 @@ function fieldLines(fields: Field[], data: Record<string, any>, indent = ""): st
 export function siteChunks(doc: SiteDoc): Chunk[] {
   const chunks: Chunk[] = [
     {
-      title: "Business",
+      title: doc.kind === "personal" ? "Person" : "Business",
       text: [
-        `Business name: ${doc.name.en}${doc.name.zh && doc.name.zh !== doc.name.en ? ` | 中文: ${doc.name.zh}` : ""}`,
+        `${doc.kind === "personal" ? "Name" : "Business name"}: ${doc.name.en}${doc.name.zh && doc.name.zh !== doc.name.en ? ` | 中文: ${doc.name.zh}` : ""}`,
         doc.whatsapp ? `WhatsApp number: +${doc.whatsapp}` : "",
       ].filter(Boolean).join("\n"),
     },

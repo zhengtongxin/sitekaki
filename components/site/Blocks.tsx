@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Block, Lang, SiteDoc, pick, waLink } from "@/lib/types";
-import { safeUrl } from "@/lib/validate";
+import { linkUrl, safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
@@ -432,6 +432,71 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
         </Section>
       );
     }
+    case "links":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          <ul className="s-links">
+            {list(d.items).filter((it) => t(it.label)).map((it) => {
+              const href = linkUrl(it.url);
+              return (
+                <li key={it.id}>
+                  {href ? (
+                    <a href={ctx.inert ? undefined : href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{t(it.label)}</a>
+                  ) : (
+                    <span>{t(it.label)}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      );
+    case "experience":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          <ol className="s-exp">
+            {list(d.items).map((it) => (
+              <li key={it.id}>
+                {it.period && <span className="s-exp-when">{String(it.period)}</span>}
+                <strong>{t(it.role)}</strong>
+                {t(it.org) && <span className="s-exp-org">{t(it.org)}</span>}
+                {t(it.desc) && <p>{t(it.desc)}</p>}
+              </li>
+            ))}
+          </ol>
+        </Section>
+      );
+    case "projects":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-grid">
+            {list(d.items).map((it) => {
+              const href = linkUrl(it.url);
+              const img = safeUrl(it.image);
+              return (
+                <article key={it.id} className="s-card s-proj">
+                  {img && <img src={img} alt="" loading="lazy" />}
+                  <h3>{t(it.name)}</h3>
+                  {t(it.desc) && <p>{t(it.desc)}</p>}
+                  {href && (
+                    <a className="s-proj-link" href={ctx.inert ? undefined : href} target="_blank" rel="noopener noreferrer">{st("viewProject", lang)} ↗</a>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </Section>
+      );
+    case "skills":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          <ul className="s-skills">
+            {list(d.items).filter((it) => t(it.name)).map((it) => (
+              <li key={it.id}>{t(it.name)}</li>
+            ))}
+          </ul>
+        </Section>
+      );
   }
 }
 
@@ -492,6 +557,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
               formHref={form ? `#b-${form.id}` : undefined}
               draft={draftChat}
               topics={topics.slice(0, 5)}
+              personal={doc.kind === "personal"}
             />
           )}
           {doc.whatsapp && (

@@ -23,6 +23,7 @@ export function parseDoc(input: any): SiteDoc | null {
       ? { whatsappMsg: { en: String(input.whatsappMsg.en ?? "").slice(0, 300), zh: String(input.whatsappMsg.zh ?? "").slice(0, 300) } }
       : {}),
     demo: !!input.demo,
+    ...(input.kind === "personal" ? { kind: "personal" as const } : {}),
     blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: b.data })),
     ...(input.chat ? { chat: parseChat(input.chat) } : {}),
   };
@@ -42,6 +43,14 @@ function parseChat(c: any): ChatConfig {
 }
 
 /** Only http(s) links and same-site paths are allowed as image or map links. */
+/** Links a person puts on their own page: websites, email and phone. */
+export const linkUrl = (u: unknown): string => {
+  const s = String(u ?? "").trim();
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(s)) return s;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return `mailto:${s}`;
+  return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? `https://${s}` : "";
+};
+
 export const safeUrl = (u: unknown): string => {
   const s = String(u ?? "").trim();
   return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : "";

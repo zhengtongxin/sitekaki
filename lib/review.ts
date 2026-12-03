@@ -12,7 +12,11 @@ import { SiteDoc } from "./types";
 export async function reviewSite(doc: SiteDoc): Promise<Issue[]> {
   const { text } = await generateText({
     model: MODEL,
-    instructions: `You check a small Singapore business's website just before it goes live. Read it as a careful customer would and report real problems only.
+    instructions: `${
+      doc.kind === "personal"
+        ? "You check one person's own website (a profile, CV or portfolio) just before it goes live. Read it as a careful recruiter or client would and report real problems only. For point 2, the claims to confirm are job titles, employers, dates, degrees, awards, numbers and results. For point 3, look for dates that overlap or do not add up. Also report private details that are risky to publish: a home address, NRIC or passport number, date of birth."
+        : "You check a small Singapore business's website just before it goes live. Read it as a careful customer would and report real problems only."
+    }
 
 Report at most 6, in this order of importance:
 1. Facts that differ between the English and the Chinese text of the same field (a price, time, day, address, phone number, name).

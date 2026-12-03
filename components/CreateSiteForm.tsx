@@ -18,9 +18,10 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   const [demo, setDemo] = useState(false);
   const [manual, setManual] = useState(false);
   const [source, setSource] = useState("");
+  const [me, setMe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiKey | null>(null);
-  const useAi = !demo && manual && about.trim().length >= 20;
+  const useAi = !me && !demo && manual && about.trim().length >= 20;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,12 +31,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
       const res = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(demo ? { name, slug, template: "demo" } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
+        body: JSON.stringify(me ? { name, slug, kind: "personal" } : demo ? { name, slug, template: "demo" } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
       });
       if (res.ok) {
         const made = await res.json().catch(() => ({}));
         // The AI builder picks this up when the editor opens and builds the site from it.
-        if (!demo && !manual && source.trim().length >= 20) {
+        if ((me || (!demo && !manual)) && source.trim().length >= 20) {
           try {
             sessionStorage.setItem(`sk-import:${slug}`, source.trim());
           } catch {}
@@ -53,8 +54,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   return (
     <form className="create" onSubmit={submit}>
       <h2>{ui("newSite", lang)}</h2>
+      <div className="kind" role="group" aria-label={ui("kindLabel", lang)}>
+        <button type="button" aria-pressed={!me} onClick={() => setMe(false)}><Icon name="shop" size={16} /> {ui("kindBiz", lang)}</button>
+        <button type="button" aria-pressed={me} onClick={() => setMe(true)}><Icon name="person" size={16} /> {ui("kindMe", lang)}</button>
+      </div>
       <label>
-        <span>{ui("bizName", lang)}</span>
+        <span>{ui(me ? "yourName" : "bizName", lang)}</span>
         <input
           value={name}
           maxLength={80}
@@ -84,23 +89,23 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         </div>
         <small id="slug-hint">{ui("addressHint", lang)}</small>
       </label>
-      {!demo && !manual && (
+      {(me || (!demo && !manual)) && (
         <>
-          <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui("startAiHint", lang)}</span></p>
+          <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui(me ? "startAiHintMe" : "startAiHint", lang)}</span></p>
           <label className="about-box">
             <span><Icon name="spark" size={15} /> {ui("pasteOpt", lang)}</span>
             <textarea rows={5} maxLength={8000} value={source} onChange={(e) => setSource(e.target.value)} aria-describedby="paste-hint" />
-            <small id="paste-hint">{ui("pasteHint", lang)}</small>
+            <small id="paste-hint">{ui(me ? "pasteHintMe" : "pasteHint", lang)}</small>
           </label>
         </>
       )}
-      {!demo && (
+      {!me && !demo && (
         <label className="radio">
           <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           {ui("manual", lang)}
         </label>
       )}
-      {!demo && manual && (
+      {!me && !demo && manual && (
         <>
           <fieldset>
             <legend>{ui("needs", lang)}</legend>
@@ -140,12 +145,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
           </label>
         </>
       )}
-      <label className="radio">
+      {!me && <label className="radio">
         <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
         {ui("demoInstead", lang)}
-      </label>
+      </label>}
       {error && <p className="form-error" role="alert">{ui(error, lang)}</p>}
-      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(manual || demo ? "create" : "startAi", lang)}</button>
+      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(!me && (manual || demo) ? "create" : "startAi", lang)}</button>
     </form>
   );
 }

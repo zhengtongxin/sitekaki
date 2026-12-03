@@ -511,6 +511,115 @@ export const BLOCKS: BlockDef[] = [
       after: l("Send us a screenshot of the payment so we can confirm your order.", "付款后请把截图发给我们，以便确认您的订单。"),
     }),
   },
+  {
+    type: "links",
+    label: l("Links", "链接"),
+    blurb: l("Buttons to your profiles, CV, shop or email", "通往个人主页、简历、店铺或电邮的按钮"),
+    icon: "link",
+    fields: [
+      { key: "title", label: l("Heading (optional)", "标题（可选）"), kind: "text" },
+      {
+        key: "items",
+        label: l("Links", "链接"),
+        kind: "list",
+        itemLabel: l("Link", "链接"),
+        fields: [
+          { key: "label", label: l("Button text", "按钮文字"), kind: "text" },
+          { key: "url", label: l("Address", "地址"), kind: "plain", hint: l("A web address or an email address.", "网址或电邮地址。") },
+        ],
+        newItem: () => ({ label: l("My link", "我的链接"), url: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Find me here", "在这里找到我"),
+      items: [
+        { id: newId(), label: l("LinkedIn", "领英"), url: "" },
+        { id: newId(), label: l("Email me", "给我发电邮"), url: "" },
+      ],
+    }),
+  },
+  {
+    type: "experience",
+    label: l("Experience and education", "经历与教育"),
+    blurb: l("Jobs, studies and roles, newest first", "工作、学习和职务，由近到远"),
+    icon: "work",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      {
+        key: "items",
+        label: l("Entries", "条目"),
+        kind: "list",
+        itemLabel: l("Entry", "条目"),
+        fields: [
+          { key: "role", label: l("Role or course", "职位或课程"), kind: "text" },
+          { key: "org", label: l("Company or school", "公司或学校"), kind: "text" },
+          { key: "period", label: l("When", "时间"), kind: "plain", hint: l("For example 2021 – now.", "例如 2021 – 至今。") },
+          { key: "desc", label: l("What you did (optional)", "做了什么（可选）"), kind: "long" },
+        ],
+        newItem: () => ({ role: l("Your role", "您的职位"), org: l("Company or school", "公司或学校"), period: "", desc: l("", "") }),
+      },
+    ],
+    create: () => ({
+      title: l("Experience", "经历"),
+      items: [
+        { id: newId(), role: l("Your role", "您的职位"), org: l("Company or school", "公司或学校"), period: "2022 – now", desc: l("One or two lines about what you did.", "用一两句话说明您做了什么。") },
+        { id: newId(), role: l("Your role", "您的职位"), org: l("Company or school", "公司或学校"), period: "2019 – 2022", desc: l("One or two lines about what you did.", "用一两句话说明您做了什么。") },
+      ],
+    }),
+  },
+  {
+    type: "projects",
+    label: l("Projects and work", "项目与作品"),
+    blurb: l("Things you made, with a picture and a link", "您的作品，可附图片和链接"),
+    icon: "layers",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      {
+        key: "items",
+        label: l("Projects", "项目"),
+        kind: "list",
+        itemLabel: l("Project", "项目"),
+        fields: [
+          { key: "name", label: l("Name", "名称"), kind: "text" },
+          { key: "desc", label: l("What it is", "简介"), kind: "long" },
+          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain" },
+          { key: "image", label: l("Picture link (optional)", "图片链接（可选）"), kind: "plain" },
+        ],
+        newItem: () => ({ name: l("Project name", "项目名称"), desc: l("", ""), url: "", image: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Projects", "项目"),
+      items: [
+        { id: newId(), name: l("Project name", "项目名称"), desc: l("What it is and what you did on it.", "这是什么，以及您负责的部分。"), url: "", image: "" },
+        { id: newId(), name: l("Project name", "项目名称"), desc: l("What it is and what you did on it.", "这是什么，以及您负责的部分。"), url: "", image: "" },
+      ],
+    }),
+  },
+  {
+    type: "skills",
+    label: l("Skills", "技能"),
+    blurb: l("What you are good at, as short tags", "您的专长，以短标签显示"),
+    icon: "tag",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      {
+        key: "items",
+        label: l("Skills", "技能"),
+        kind: "list",
+        itemLabel: l("Skill", "技能"),
+        fields: [{ key: "name", label: l("Skill", "技能"), kind: "text" }],
+        newItem: () => ({ name: l("A skill", "一项技能") }),
+      },
+    ],
+    create: () => ({
+      title: l("Skills", "技能"),
+      items: [
+        { id: newId(), name: l("A skill", "一项技能") },
+        { id: newId(), name: l("Another skill", "另一项技能") },
+      ],
+    }),
+  },
 ];
 
 export const BLOCK_MAP = Object.fromEntries(BLOCKS.map((b) => [b.type, b])) as Record<BlockType, BlockDef>;
@@ -555,4 +664,4 @@ export const MODULES: Module[] = [
 ];
 
 /** The order components appear on a new page, whatever order they were ticked in. */
-export const PAGE_ORDER: BlockType[] = ["hero", "offer", "about", "services", "timetable", "team", "reviews", "trust", "faq", "payment", "locations", "hours", "contact", "legal"];
+export const PAGE_ORDER: BlockType[] = ["hero", "offer", "about", "skills", "experience", "projects", "services", "timetable", "team", "reviews", "trust", "faq", "payment", "locations", "hours", "links", "contact", "legal"];
