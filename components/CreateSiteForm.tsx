@@ -18,7 +18,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   const [demo, setDemo] = useState(false);
   const [manual, setManual] = useState(false);
   const [source, setSource] = useState("");
-  const [me, setMe] = useState(false);
+  const [me, setMe] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiKey | null>(null);
   const useAi = !me && !demo && manual && about.trim().length >= 20;
