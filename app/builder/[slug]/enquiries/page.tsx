@@ -6,6 +6,7 @@ import { getSite, listLeads } from "@/lib/store";
 import { pick } from "@/lib/types";
 import { parseLang, ui, UI_COOKIE } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import LeadReply from "@/components/LeadReply";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function Enquiries({ params }: { params: Promise<{ slug: st
                 <th>{ui("from", lang)}</th>
                 <th>{ui("contact", lang)}</th>
                 <th>{ui("message", lang)}</th>
+                <th>{ui("lrCol", lang)}</th>
               </tr>
             </thead>
             <tbody>
@@ -47,6 +49,7 @@ export default async function Enquiries({ params }: { params: Promise<{ slug: st
                   <td>{x.name}</td>
                   <td>{x.contact}</td>
                   <td className="pre">{x.message}</td>
+                  <td className="lr-cell"><LeadReply slug={slug} id={x.id} contact={x.contact} lang={lang} /></td>
                 </tr>
               ))}
             </tbody>

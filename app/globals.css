@@ -343,3 +343,12 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .pc-note { margin: 10px 20px 0; font-size: 12px; color: #6b6f85; }
 .pc-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 16px; }
 @media (max-width: 520px) { .pc-item { grid-template-columns: 10px 1fr; } .pc-acts { grid-column: 2; } }
+
+/* AI reply drafts on the enquiries page */
+.leads td.lr-cell { min-width: 300px; width: 38%; }
+.lr { display: grid; gap: 6px; justify-items: start; }
+.lr-go { display: inline-flex; align-items: center; gap: 5px; color: #fff; border-color: transparent; background: var(--ai); }
+.lr textarea { width: 100%; padding: 9px 10px; font: inherit; font-size: 13.5px; line-height: 1.45; border-radius: 9px; border: 1px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--ai) border-box; resize: vertical; }
+.lr-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.lr-warn { margin: 0; font-size: 12.5px; color: #9a5b00; }
+.lr-note { margin: 0; font-size: 12px; color: var(--muted); }
