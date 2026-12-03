@@ -1,0 +1,31 @@
+import { BLOCK_MAP } from "./blocks";
+import { SiteDoc } from "./types";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+/** Checks the shape of a site document sent by the builder before it is stored. */
+export function parseDoc(input: any): SiteDoc | null {
+  if (!input || typeof input !== "object") return null;
+  const { name, theme, blocks } = input;
+  if (!name || typeof name.en !== "string" || typeof name.zh !== "string") return null;
+  if (!theme || !/^#[0-9a-fA-F]{6}$/.test(theme.primary)) return null;
+  if (!Array.isArray(blocks) || blocks.length > 60) return null;
+  for (const b of blocks) {
+    if (!b || typeof b.id !== "string" || !BLOCK_MAP[b.type as keyof typeof BLOCK_MAP]) return null;
+    if (!b.data || typeof b.data !== "object") return null;
+  }
+  if (JSON.stringify(input).length > 400_000) return null;
+  return {
+    name: { en: name.en.slice(0, 80), zh: name.zh.slice(0, 80) },
+    theme: { primary: theme.primary, dark: !!theme.dark },
+    whatsapp: String(input.whatsapp ?? "").replace(/\D/g, "").slice(0, 15),
+    demo: !!input.demo,
+    blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: b.data })),
+  };
+}
+
+/** Only http(s) links and same-site paths are allowed as image or map links. */
+export const safeUrl = (u: unknown): string => {
+  const s = String(u ?? "").trim();
+  return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : "";
+};

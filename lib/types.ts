@@ -1,0 +1,76 @@
+export type Lang = "en" | "zh";
+export const LANGS: Lang[] = ["en", "zh"];
+
+/** A piece of text the owner writes once per language. */
+export type L = { en: string; zh: string };
+
+export type BlockType =
+  | "hero"
+  | "about"
+  | "services"
+  | "team"
+  | "reviews"
+  | "gallery"
+  | "hours"
+  | "contact"
+  | "legal";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface Block {
+  id: string;
+  type: BlockType;
+  data: Record<string, any>;
+}
+
+export interface Theme {
+  primary: string;
+  dark: boolean;
+}
+
+/** Everything that describes how a site looks and reads. */
+export interface SiteDoc {
+  name: L;
+  theme: Theme;
+  whatsapp: string;
+  demo: boolean;
+  blocks: Block[];
+}
+
+export interface Site {
+  slug: string;
+  draft: SiteDoc;
+  published: SiteDoc | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Lead {
+  id: string;
+  slug: string;
+  name: string;
+  contact: string;
+  message: string;
+  lang: Lang;
+  createdAt: string;
+}
+
+export const pick = (v: L | string | undefined, lang: Lang): string => {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  return v[lang] || v.en || v.zh || "";
+};
+
+export const newId = () =>
+  (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 10);
+
+export const RESERVED_SLUGS = ["www", "app", "api", "admin", "builder", "s", "static"];
+export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);

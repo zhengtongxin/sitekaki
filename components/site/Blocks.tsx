@@ -1,0 +1,278 @@
+import type { CSSProperties, ReactNode } from "react";
+import { Block, Lang, SiteDoc, pick } from "@/lib/types";
+import { safeUrl } from "@/lib/validate";
+import { st } from "@/lib/siteText";
+import LeadForm from "./LeadForm";
+
+/* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
+
+interface Ctx {
+  lang: Lang;
+  slug: string;
+  doc: SiteDoc;
+  /** true inside the builder: links and forms are shown but do nothing */
+  inert?: boolean;
+}
+
+const list = (v: any): any[] => (Array.isArray(v) ? v : []);
+const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase() || "·";
+
+function Section({ block, title, children, narrow, alt }: { block: Block; title?: string; children: ReactNode; narrow?: boolean; alt?: boolean }) {
+  return (
+    <section id={`b-${block.id}`} className={`s-sec s-${block.type}${alt ? " s-alt" : ""}`}>
+      <div className={narrow ? "s-wrap s-narrow" : "s-wrap"}>
+        {title && <h2>{title}</h2>}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function contactTarget(doc: SiteDoc): string {
+  const b = doc.blocks.find((x) => x.type === "contact");
+  if (b) return `#b-${b.id}`;
+  return doc.whatsapp ? `https://wa.me/${doc.whatsapp}` : "#";
+}
+
+export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx; index?: number }) {
+  const { lang, doc } = ctx;
+  const alt = index % 2 === 1;
+  const d = block.data;
+  const t = (v: any) => pick(v, lang);
+
+  switch (block.type) {
+    case "hero": {
+      const img = safeUrl(d.image);
+      return (
+        <section
+          id={`b-${block.id}`}
+          className={`s-hero${img ? " s-hero-img" : ""}`}
+          style={img ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${img}")` } : undefined}
+        >
+          <div className="s-wrap">
+            {t(d.eyebrow) && <p className="s-eyebrow">{t(d.eyebrow)}</p>}
+            <h1>{t(d.title)}</h1>
+            {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
+            {t(d.cta) && (
+              <a className="s-btn s-btn-lg" href={contactTarget(doc)}>
+                {t(d.cta)}
+              </a>
+            )}
+          </div>
+        </section>
+      );
+    }
+    case "about":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          <p className="s-prose">{t(d.body)}</p>
+        </Section>
+      );
+    case "services":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          {t(d.intro) && <p className="s-intro">{t(d.intro)}</p>}
+          <div className="s-grid">
+            {list(d.items).map((it) => (
+              <article className="s-card" key={it.id}>
+                <div className="s-card-head">
+                  <h3>{t(it.name)}</h3>
+                  {it.price && <span className="s-price">{it.price}</span>}
+                </div>
+                {t(it.desc) && <p>{t(it.desc)}</p>}
+              </article>
+            ))}
+          </div>
+        </Section>
+      );
+    case "team":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-grid">
+            {list(d.items).map((it) => (
+              <article className="s-person" key={it.id}>
+                {safeUrl(it.photo) ? (
+                  <img className="s-avatar" src={safeUrl(it.photo)} alt="" />
+                ) : (
+                  <div className="s-avatar" aria-hidden="true">{initials(String(it.name ?? ""))}</div>
+                )}
+                <div>
+                  <h3>{it.name}</h3>
+                  <p className="s-role">{t(it.role)}</p>
+                  {t(it.bio) && <p>{t(it.bio)}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </Section>
+      );
+    case "reviews":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-grid">
+            {list(d.items).map((it) => {
+              const n = Math.max(1, Math.min(5, Number(it.rating) || 5));
+              return (
+                <figure className="s-card s-review" key={it.id}>
+                  <div className="s-stars" role="img" aria-label={`${n} / 5`}>
+                    {"★".repeat(n)}
+                    <span>{"★".repeat(5 - n)}</span>
+                  </div>
+                  <blockquote>{t(it.quote)}</blockquote>
+                  {it.author && <figcaption>{it.author}</figcaption>}
+                </figure>
+              );
+            })}
+          </div>
+        </Section>
+      );
+    case "gallery":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-grid s-gallery-grid">
+            {list(d.items).map((it) => (
+              <figure key={it.id}>
+                {safeUrl(it.url) ? (
+                  <img src={safeUrl(it.url)} alt={t(it.caption)} loading="lazy" />
+                ) : (
+                  <div className="s-ph">{st("photo", lang)}</div>
+                )}
+                {t(it.caption) && <figcaption>{t(it.caption)}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </Section>
+      );
+    case "hours": {
+      const address = t(d.address);
+      const map = safeUrl(d.mapUrl) || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : "");
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-two">
+            <div>
+              <p className="s-address">{address}</p>
+              {map && (
+                <a className="s-link" href={map} target="_blank" rel="noopener noreferrer">
+                  {st("map", lang)} ↗
+                </a>
+              )}
+            </div>
+            <table className="s-hours-table">
+              <tbody>
+                {list(d.rows).map((r) => (
+                  <tr key={r.id}>
+                    <th scope="row">{t(r.days)}</th>
+                    <td>{r.time}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      );
+    }
+    case "contact":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-two">
+            <div>
+              {t(d.intro) && <p className="s-prose">{t(d.intro)}</p>}
+              <ul className="s-contact-list">
+                {d.email && (
+                  <li>
+                    {st("email", lang)}: <a href={`mailto:${d.email}`}>{d.email}</a>
+                  </li>
+                )}
+                {d.phone && (
+                  <li>
+                    {st("phone", lang)}: <a href={`tel:${String(d.phone).replace(/[^\d+]/g, "")}`}>{d.phone}</a>
+                  </li>
+                )}
+                {doc.whatsapp && (
+                  <li>
+                    <a href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
+                      {st("whatsapp", lang)} ↗
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </div>
+            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} />
+          </div>
+        </Section>
+      );
+    case "legal":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          {list(d.items).map((it) => (
+            <details key={it.id}>
+              <summary>{t(it.name)}</summary>
+              <p>{t(it.body)}</p>
+            </details>
+          ))}
+        </Section>
+      );
+  }
+}
+
+const NAV_TYPES = ["about", "services", "team", "reviews", "gallery", "hours", "contact"];
+
+export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
+  const { doc, lang } = ctx;
+  const links = doc.blocks.filter((b) => NAV_TYPES.includes(b.type) && pick(b.data.title, lang)).slice(0, 6);
+  return (
+    <>
+      {doc.demo && <div className="s-demo">{st("demo", lang)}</div>}
+      <header className="s-header">
+        <div className="s-wrap s-header-in">
+          <a className="s-brand" href="#top">{pick(doc.name, lang)}</a>
+          <nav aria-label="Sections">
+            {links.map((b) => (
+              <a key={b.id} href={`#b-${b.id}`}>{pick(b.data.title, lang)}</a>
+            ))}
+          </nav>
+          <div className="s-lang" role="group" aria-label="Language">
+            <a href={langHref("en")} aria-current={lang === "en" ? "true" : undefined} lang="en">EN</a>
+            <a href={langHref("zh")} aria-current={lang === "zh" ? "true" : undefined} lang="zh">中文</a>
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}
+
+export function SiteFooter({ ctx }: { ctx: Ctx }) {
+  const { doc, lang } = ctx;
+  return (
+    <>
+      <footer className="s-footer">
+        <div className="s-wrap">
+          © {new Date().getFullYear()} {pick(doc.name, lang)}. {st("rights", lang)}
+        </div>
+      </footer>
+      {doc.whatsapp && (
+        <a className="s-wa" href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
+          {st("whatsapp", lang)}
+        </a>
+      )}
+    </>
+  );
+}
+
+/** Works out readable text colours for the owner's chosen brand colour. */
+export function themeVars(doc: SiteDoc): CSSProperties {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(doc.theme.primary) ? doc.theme.primary : "#2563eb";
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return { "--s-primary": hex, "--s-on-primary": lum > 0.4 ? "#111418" : "#ffffff" } as CSSProperties;
+}
+
+export function SiteShell({ doc, lang, children }: { doc: SiteDoc; lang: Lang; children: ReactNode }) {
+  return (
+    <div id="top" className={`site${doc.theme.dark ? " site-dark" : ""}`} style={themeVars(doc)} lang={lang === "zh" ? "zh-Hans" : "en"}>
+      {children}
+    </div>
+  );
+}

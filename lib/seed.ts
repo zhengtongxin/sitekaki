@@ -1,0 +1,131 @@
+import { SiteDoc, L, newId } from "./types";
+import { createBlock } from "./blocks";
+
+const l = (en: string, zh: string): L => ({ en, zh });
+const id = () => newId();
+
+/**
+ * Demo tenant. Tembusu Fight Lab is an invented business: the name, people,
+ * prices, address and reviews are all sample content written for this demo.
+ */
+export const demoDoc = (name?: string): SiteDoc => ({
+  name: name ? l(name, name) : l("Tembusu Fight Lab", "Tembusu 搏击工坊"),
+  theme: { primary: "#0f766e", dark: false },
+  whatsapp: "6500000000",
+  demo: true,
+  blocks: [
+    {
+      id: id(),
+      type: "hero",
+      data: {
+        eyebrow: l("Boxing · Kickboxing · Muay Thai — Singapore", "拳击 · 踢拳 · 泰拳 — 新加坡"),
+        title: l("Small classes. Real technique. No ego.", "小班教学，扎实技术，不讲架子。"),
+        subtitle: l(
+          "A friendly fight gym for complete beginners and returning fighters. Eight people per class, so your coach actually watches you.",
+          "一间适合零基础和回归拳手的亲切拳馆。每班最多八人，教练真正看得到您的每个动作。"
+        ),
+        cta: l("Book a trial class", "预约体验课"),
+        image: "",
+      },
+    },
+    {
+      id: id(),
+      type: "about",
+      data: {
+        title: l("Why we started", "我们的初衷"),
+        body: l(
+          "We opened Tembusu Fight Lab because most gyms felt either too intimidating or too crowded to learn in. Here you get patient coaching, clean equipment and a room full of people who started exactly where you are.",
+          "我们创办 Tembusu 搏击工坊，是因为多数拳馆不是让人望而却步，就是人多到学不到东西。在这里，您会得到耐心的指导、干净的器材，以及一群和您一样从零开始的伙伴。"
+        ),
+      },
+    },
+    {
+      id: id(),
+      type: "services",
+      data: {
+        title: l("Classes and prices", "课程与价格"),
+        intro: l("All prices in Singapore dollars. Gloves are free to borrow.", "所有价格以新元计。拳套可免费借用。"),
+        items: [
+          { id: id(), name: l("Trial class", "体验课"), desc: l("Your first 60-minute group class, any discipline.", "首堂 60 分钟团体课，项目任选。"), price: "S$18" },
+          { id: id(), name: l("Group class pack", "团体课配套"), desc: l("Eight group classes to use within two months.", "八堂团体课，两个月内有效。"), price: "S$216" },
+          { id: id(), name: l("Unlimited month", "月度无限"), desc: l("Every group class on the timetable for 30 days.", "30 天内不限次数参加所有团体课。"), price: "S$188" },
+          { id: id(), name: l("One-to-one coaching", "一对一私教"), desc: l("A 60-minute private session planned around your goal.", "60 分钟私人课程，按您的目标量身安排。"), price: "S$95" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "team",
+      data: {
+        title: l("Your coaches", "教练团队"),
+        items: [
+          { id: id(), name: "Coach Mei", role: l("Boxing and kickboxing", "拳击与踢拳"), bio: l("Twelve years of coaching. Known for fixing footwork in one session.", "十二年执教经验，擅长一堂课纠正步法。"), photo: "" },
+          { id: id(), name: "Coach Arjun", role: l("Muay Thai", "泰拳"), bio: l("Former amateur competitor who loves teaching first-timers.", "前业余选手，最喜欢带新手入门。"), photo: "" },
+          { id: id(), name: "Coach Dani", role: l("Strength and conditioning", "体能训练"), bio: l("Builds the engine behind your punches.", "为您的出拳打造强劲体能。"), photo: "" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "gallery",
+      data: {
+        title: l("Inside the lab", "工坊一览"),
+        items: [
+          { id: id(), url: "/demo/ring.svg", caption: l("The training floor", "训练区") },
+          { id: id(), url: "/demo/bags.svg", caption: l("Heavy bag row", "沙包区") },
+          { id: id(), url: "/demo/gloves.svg", caption: l("Loan gloves, cleaned daily", "每日清洁的借用拳套") },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "reviews",
+      data: {
+        title: l("What members say", "学员评价"),
+        items: [
+          { id: id(), quote: l("Sample review: I had never thrown a punch before. Three months in, I look forward to every class.", "示例评价：我以前从没打过拳。三个月后，我每堂课都很期待。"), author: "Sample member A", rating: 5 },
+          { id: id(), quote: l("Sample review: Small classes make a huge difference. The coaches remember what you worked on last week.", "示例评价：小班教学差别很大。教练记得您上周练过什么。"), author: "Sample member B", rating: 5 },
+          { id: id(), quote: l("Sample review: Clean, friendly and properly technical.", "示例评价：干净、亲切，而且技术讲解到位。"), author: "Sample member C", rating: 4 },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "hours",
+      data: {
+        title: l("Find us", "到访我们"),
+        address: l("12 Demo Lane, #02-01, Singapore 000000", "新加坡 Demo Lane 12 号 #02-01，邮区 000000"),
+        mapUrl: "",
+        rows: [
+          { id: id(), days: l("Monday – Friday", "星期一至星期五"), time: "7am – 10pm" },
+          { id: id(), days: l("Saturday", "星期六"), time: "9am – 6pm" },
+          { id: id(), days: l("Sunday", "星期日"), time: "9am – 1pm" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "contact",
+      data: {
+        title: l("Book a trial or ask a question", "预约体验课或提问"),
+        intro: l("Tell us which discipline you are curious about. We reply within one working day.", "告诉我们您对哪个项目感兴趣。我们会在一个工作日内回复。"),
+        email: "hello@tembusu-demo.example",
+        phone: "",
+      },
+    },
+    createBlock("legal"),
+  ],
+});
+
+export const blankDoc = (name: string): SiteDoc => ({
+  name: { en: name, zh: name },
+  theme: { primary: "#2563eb", dark: false },
+  whatsapp: "",
+  demo: false,
+  blocks: [],
+});
+
+export const starterDoc = (name: string): SiteDoc => ({
+  ...blankDoc(name),
+  blocks: [createBlock("hero"), createBlock("about"), createBlock("services"), createBlock("hours"), createBlock("contact")],
+});

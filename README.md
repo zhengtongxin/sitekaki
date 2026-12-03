@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shopfront (working name)
 
-## Getting Started
+A website builder for small businesses. Owners drag in the components they
+need, edit the wording in English and 中文, and publish to their own subdomain.
 
-First, run the development server:
+This is phase 1: the builder, the core components and publishing.
+
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in your Supabase URL and publishable key
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and create an account. Locally each published site
+is served at `http://<name>.localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it fits together
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it is |
+|---|---|
+| `lib/blocks.ts` | The component registry. Each entry lists a component's fields and default content; the editing panel is generated from it. |
+| `components/site/Blocks.tsx` | How each component looks on a site. Used by both the builder preview and the published page. |
+| `components/builder/` | The drag-and-drop builder and its editing panel. |
+| `app/s/[slug]` | The published site. |
+| `proxy.ts` | Sends `<slug>.<root domain>` to that tenant's published site. |
+| `lib/store.ts` | All database access (Supabase). |
+| `supabase/migrations/` | Tables and the access rules that keep each owner's sites private. |
+| `app/login`, `app/auth` | Owner sign-up, sign-in and sign-out (Supabase Auth). |
+| `lib/seed.ts` | Starter layouts and the invented demo business. |
 
-## Learn More
+To add a component: add an entry to `lib/blocks.ts`, a `case` in
+`components/site/Blocks.tsx`, and its type to `BlockType` in `lib/types.ts`.
 
-To learn more about Next.js, take a look at the following resources:
+## Hosting notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Without a custom domain, published sites live at `/s/<name>`. To give each
+  site its own subdomain, attach a wildcard domain (`*.yourdomain`) in Vercel
+  and set `ROOT_DOMAIN` and `NEXT_PUBLIC_ROOT_DOMAIN` to `yourdomain`.
+- In Supabase, set Authentication -> URL Configuration -> Site URL to the
+  deployed address so sign-up confirmation emails link back to it.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Not built yet
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Password reset.
+- Image upload. Images are added by link.
+- Rate limiting on the public enquiry form.
+- AI chat, booking, payments and shop components (phases 2 and 3).
