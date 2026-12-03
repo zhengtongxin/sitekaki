@@ -4,6 +4,8 @@ import { Lang } from "./types";
 const T = {
   name: { en: "Your name", zh: "您的姓名" },
   contact: { en: "Phone or email", zh: "电话或电邮" },
+  messageMe: { en: "What would you like to say?", zh: "您想说些什么？" },
+  consentMe: { en: "I use these details only to reply to you.", zh: "我仅使用这些资料回复您。" },
   message: { en: "How can we help?", zh: "我们能帮您什么？" },
   send: { en: "Send message", zh: "发送留言" },
   sending: { en: "Sending…", zh: "发送中…" },

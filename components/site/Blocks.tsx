@@ -211,7 +211,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 )}
               </ul>
             </div>
-            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} />
+            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} personal={doc.kind === "personal"} />
           </div>
         </Section>
       );

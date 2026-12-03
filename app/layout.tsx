@@ -3,8 +3,8 @@ import "./globals.css";
 import "./site.css";
 
 export const metadata: Metadata = {
-  title: "SiteKaki — website builder for small businesses",
-  description: "Drag in the components your business needs and publish a bilingual website.",
+  title: "SiteKaki — AI website builder for small businesses and individuals",
+  description: "Describe your business or paste your CV. AI builds a bilingual website with a chat assistant built in.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

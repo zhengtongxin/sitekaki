@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Lang } from "@/lib/types";
 import { st } from "@/lib/siteText";
 
-export default function LeadForm({ slug, lang, inert }: { slug: string; lang: Lang; inert?: boolean }) {
+export default function LeadForm({ slug, lang, inert, personal }: { slug: string; lang: Lang; inert?: boolean; personal?: boolean }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -40,14 +40,14 @@ export default function LeadForm({ slug, lang, inert }: { slug: string; lang: La
         <input name="contact" required maxLength={160} tabIndex={inert ? -1 : 0} />
       </label>
       <label>
-        <span>{st("message", lang)}</span>
+        <span>{st(personal ? "messageMe" : "message", lang)}</span>
         <textarea name="message" rows={4} maxLength={2000} tabIndex={inert ? -1 : 0} />
       </label>
       <input name="website" className="s-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button className="s-btn" type="submit" disabled={state === "sending"} tabIndex={inert ? -1 : 0}>
         {state === "sending" ? st("sending", lang) : st("send", lang)}
       </button>
-      <p className="s-fine">{st("consent", lang)}</p>
+      <p className="s-fine">{st(personal ? "consentMe" : "consent", lang)}</p>
       {state === "failed" && <p className="s-error" role="alert">{st("failed", lang)}</p>}
     </form>
   );
