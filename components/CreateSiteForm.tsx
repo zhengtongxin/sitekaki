@@ -17,6 +17,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   const [about, setAbout] = useState("");
   const [demo, setDemo] = useState(false);
   const [manual, setManual] = useState(false);
+  const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiKey | null>(null);
   const useAi = !demo && manual && about.trim().length >= 20;
@@ -33,6 +34,12 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
       });
       if (res.ok) {
         const made = await res.json().catch(() => ({}));
+        // The AI builder picks this up when the editor opens and builds the site from it.
+        if (!demo && !manual && source.trim().length >= 20) {
+          try {
+            sessionStorage.setItem(`sk-import:${slug}`, source.trim());
+          } catch {}
+        }
         return router.push(`/builder/${slug}${made.ai === false ? "?ai=0" : ""}`);
       }
       const code = (await res.json().catch(() => ({}))).error;
@@ -78,7 +85,14 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         <small id="slug-hint">{ui("addressHint", lang)}</small>
       </label>
       {!demo && !manual && (
-        <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui("startAiHint", lang)}</span></p>
+        <>
+          <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui("startAiHint", lang)}</span></p>
+          <label className="about-box">
+            <span><Icon name="spark" size={15} /> {ui("pasteOpt", lang)}</span>
+            <textarea rows={5} maxLength={8000} value={source} onChange={(e) => setSource(e.target.value)} aria-describedby="paste-hint" />
+            <small id="paste-hint">{ui("pasteHint", lang)}</small>
+          </label>
+        </>
       )}
       {!demo && (
         <label className="radio">

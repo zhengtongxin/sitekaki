@@ -33,15 +33,19 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const started = useRef(false);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [msgs, busy]);
 
-  async function send(message: string) {
+  /** `source` is pasted material (a listing, an old website) for the AI to build the site from. */
+  async function send(message: string, source?: string) {
     const q = message.trim();
     if (!q || busy) return;
+    setImporting(false);
     const history = msgs.filter((m) => !m.failed).slice(-10).map(({ role, text }) => ({ role, text }));
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setText("");
@@ -50,7 +54,7 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
       const res = await fetch(`/api/sites/${slug}/copilot`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: q, history, doc: getDoc() }),
+        body: JSON.stringify({ message: q, history, doc: getDoc(), source }),
       });
       if (!res.ok) throw new Error(String(res.status));
       const data: { reply: string; ops: Op[] } = await res.json();
@@ -62,6 +66,19 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
     }
     setBusy(false);
   }
+
+  // Material pasted on the create form: build from it as soon as the editor opens.
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    let source: string | null = null;
+    try {
+      source = sessionStorage.getItem(`sk-import:${slug}`);
+      sessionStorage.removeItem(`sk-import:${slug}`);
+    } catch {}
+    if (source) send(ui("cpImportMsg", uiLang), source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const last = msgs[msgs.length - 1];
   return (
@@ -85,8 +102,11 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
           <Icon name="undo" size={14} /> {ui("cpUndo", uiLang)}
         </button>
       ) : null}
-      {!busy && (
+      {!busy && !importing && (
         <div className="chips cp-quick">
+          <button type="button" className="cp-import" onClick={() => { setText(""); setImporting(true); }}>
+            <Icon name="spark" size={13} /> {ui("cpImport", uiLang)}
+          </button>
           {QUICK.map((k) => (
             <button key={k} type="button" onClick={() => send(ui(k, uiLang))}>{ui(k, uiLang)}</button>
           ))}
@@ -96,25 +116,29 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
         className="cp-form"
         onSubmit={(e) => {
           e.preventDefault();
-          send(text);
+          if (importing) send(ui("cpImportMsg", uiLang), text);
+          else send(text);
         }}
       >
         <label htmlFor="cp-in" className="sr-only">{ui("cpPlaceholder", uiLang)}</label>
         <textarea
           id="cp-in"
-          rows={3}
+          rows={importing ? 9 : 3}
           value={text}
-          maxLength={4000}
-          placeholder={ui("cpPlaceholder", uiLang)}
+          maxLength={importing ? 8000 : 4000}
+          placeholder={ui(importing ? "cpImportPh" : "cpPlaceholder", uiLang)}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (!importing && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               send(text);
             }
           }}
         />
-        <button className="btn primary" disabled={busy || !text.trim()}>{ui("cpSend", uiLang)}</button>
+        {importing && (
+          <button type="button" className="btn quiet" onClick={() => { setImporting(false); setText(""); }}>{ui("cpCancel", uiLang)}</button>
+        )}
+        <button className="btn primary" disabled={busy || !text.trim()}>{ui(importing ? "cpImportGo" : "cpSend", uiLang)}</button>
       </form>
       <p className="cp-note">{ui("cpNote", uiLang)}</p>
     </div>

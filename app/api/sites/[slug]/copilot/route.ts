@@ -23,6 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const message = String(body?.message ?? "").trim().slice(0, 4000);
   // The browser's copy is newer than the saved one while edits are waiting to save.
   const doc = parseDoc(body?.doc) ?? site.draft;
+  const source = String(body?.source ?? "").trim().slice(0, 8000);
   if (!message) return NextResponse.json({ error: "empty" }, { status: 400 });
   const history: CopilotTurn[] = (Array.isArray(body?.history) ? body.history.slice(-10) : [])
     .map((t: { role?: string; text?: string }) => ({
@@ -35,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const gaps = [...new Set(logs.filter((x) => !x.answered).map((x) => x.question.trim().slice(0, 200)))].slice(0, 8);
 
   try {
-    return NextResponse.json(await copilot(doc, history, message, gaps));
+    return NextResponse.json(await copilot(doc, history, message, gaps, source));
   } catch (e) {
     console.error("copilot failed", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "failed" }, { status: 502 });

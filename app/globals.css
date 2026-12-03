@@ -316,3 +316,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .dash-top a { color: #fff; }
 .bld-top .btn.active { background: #2a2666; border-color: #5a4fe0; }
 @media (max-width: 980px) { .bld { grid-template-columns: minmax(0, 1fr); } .cp-log { max-height: 50vh; } }
+.chips .cp-import { display: inline-flex; align-items: center; gap: 5px; border-color: transparent; color: #fff; background: var(--ai); }
+.chips .cp-import:hover:not([disabled]) { background: var(--ai); filter: brightness(1.08); }
+.cp-form:has(.btn.quiet) { grid-template-columns: 1fr auto auto; }
+.cp-form:has(.btn.quiet) textarea { grid-column: 1 / -1; }
