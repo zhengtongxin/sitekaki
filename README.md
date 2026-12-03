@@ -1,4 +1,4 @@
-# Shopfront (working name)
+# SiteKaki
 
 A website builder for small businesses. Owners drag in the components they
 need, edit the wording in English and 中文, and publish to their own subdomain.

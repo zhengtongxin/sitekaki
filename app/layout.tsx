@@ -3,7 +3,7 @@ import "./globals.css";
 import "./site.css";
 
 export const metadata: Metadata = {
-  title: "Shopfront — website builder for small businesses",
+  title: "SiteKaki — website builder for small businesses",
   description: "Drag in the components your business needs and publish a bilingual website.",
 };
 

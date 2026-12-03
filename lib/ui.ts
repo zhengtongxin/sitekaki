@@ -2,7 +2,7 @@ import { Lang } from "./types";
 
 /** Wording for the platform itself (dashboard and builder), in both languages. */
 const UI = {
-  product: { en: "Shopfront", zh: "Shopfront" },
+  product: { en: "SiteKaki", zh: "SiteKaki" },
   tagline: { en: "Build your business website by dragging in the parts you need.", zh: "拖入所需的组件，即可搭建您的商业网站。" },
   yourSites: { en: "Your sites", zh: "您的网站" },
   newSite: { en: "Create a site", zh: "创建网站" },
