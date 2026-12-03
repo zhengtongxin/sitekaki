@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lang, slugify } from "@/lib/types";
+import { MODULES } from "@/lib/blocks";
+import { Lang, pick, slugify } from "@/lib/types";
 import { ui, UiKey } from "@/lib/ui";
+import Icon from "./Icon";
 
 /** `root` is the text shown beside the address box; `prefix` puts it before the box instead of after. */
 export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; root: string; prefix?: boolean }) {
@@ -11,21 +13,27 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
-  const [template, setTemplate] = useState("starter");
+  const [modules, setModules] = useState<string[]>(MODULES.filter((m) => m.on).map((m) => m.key));
+  const [about, setAbout] = useState("");
+  const [demo, setDemo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiKey | null>(null);
+  const useAi = !demo && about.trim().length >= 20;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    setBusy(true);
     try {
       const res = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, slug, template }),
+        body: JSON.stringify(demo ? { name, slug, template: "demo" } : { name, slug, modules, about }),
       });
-      if (res.ok) return router.push(`/builder/${slug}`);
+      if (res.ok) {
+        const made = await res.json().catch(() => ({}));
+        return router.push(`/builder/${slug}${made.ai === false ? "?ai=0" : ""}`);
+      }
       const code = (await res.json().catch(() => ({}))).error;
       setError(code === "taken" ? "errTaken" : code === "slug" ? "errSlug" : code === "name" ? "errName" : code === "limit" ? "errLimit" : "errGeneric");
     } catch {
@@ -68,23 +76,52 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         </div>
         <small id="slug-hint">{ui("addressHint", lang)}</small>
       </label>
-      <fieldset>
-        <legend>{ui("startWith", lang)}</legend>
-        <label className="radio">
-          <input type="radio" name="tpl" checked={template === "starter"} onChange={() => setTemplate("starter")} />
-          {ui("starter", lang)}
-        </label>
-        <label className="radio">
-          <input type="radio" name="tpl" checked={template === "blank"} onChange={() => setTemplate("blank")} />
-          {ui("blank", lang)}
-        </label>
-        <label className="radio">
-          <input type="radio" name="tpl" checked={template === "demo"} onChange={() => setTemplate("demo")} />
-          {ui("demoTpl", lang)}
-        </label>
-      </fieldset>
+      {!demo && (
+        <>
+          <fieldset>
+            <legend>{ui("needs", lang)}</legend>
+            <small>{ui("needsHint", lang)}</small>
+            <div className="needs">
+              {MODULES.map((m) => {
+                const on = modules.includes(m.key);
+                return (
+                  <label key={m.key} className={`need${on ? " on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => setModules((cur) => (on ? cur.filter((k) => k !== m.key) : [...cur, m.key]))}
+                    />
+                    <Icon name={m.icon} size={17} />
+                    <span>
+                      <strong>{pick(m.label, lang)}</strong>
+                      <small>{pick(m.blurb, lang)}</small>
+                    </span>
+                  </label>
+                );
+              })}
+              <div className="need ai">
+                <Icon name="check" size={15} />
+                <Icon name="spark" size={17} />
+                <span>
+                  <strong>{ui("aiAuto", lang)}</strong>
+                  <small>{ui("aiAutoHint", lang)}</small>
+                </span>
+              </div>
+            </div>
+          </fieldset>
+          <label className="about-box">
+            <span><Icon name="spark" size={15} /> {ui("aboutOpt", lang)}</span>
+            <textarea rows={4} maxLength={2000} value={about} onChange={(e) => setAbout(e.target.value)} aria-describedby="about-hint" />
+            <small id="about-hint">{ui("aboutBizHint", lang)}</small>
+          </label>
+        </>
+      )}
+      <label className="radio">
+        <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+        {ui("demoInstead", lang)}
+      </label>
       {error && <p className="form-error" role="alert">{ui(error, lang)}</p>}
-      <button className="btn primary" disabled={busy}>{busy ? ui("creating", lang) : ui("create", lang)}</button>
+      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui("create", lang)}</button>
     </form>
   );
 }

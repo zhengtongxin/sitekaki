@@ -35,7 +35,7 @@ export const BLOCKS: BlockDef[] = [
     type: "hero",
     label: l("Welcome banner", "首页横幅"),
     blurb: l("Headline, short pitch and a button", "标题、简介和按钮"),
-    icon: "◧",
+    icon: "hero",
     fields: [
       { key: "eyebrow", label: l("Small line above headline", "标题上方小字"), kind: "text" },
       { key: "title", label: l("Headline", "主标题"), kind: "text" },
@@ -69,7 +69,7 @@ export const BLOCKS: BlockDef[] = [
     type: "about",
     label: l("About us", "关于我们"),
     blurb: l("Your story in a few sentences", "用几句话讲述您的故事"),
-    icon: "¶",
+    icon: "about",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       { key: "body", label: l("Text", "正文"), kind: "long" },
@@ -86,7 +86,7 @@ export const BLOCKS: BlockDef[] = [
     type: "services",
     label: l("Services and prices", "服务与价格"),
     blurb: l("What you offer, with optional prices", "您提供的服务，可附价格"),
-    icon: "▤",
+    icon: "services",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       { key: "intro", label: l("Intro line", "简介"), kind: "text" },
@@ -121,7 +121,7 @@ export const BLOCKS: BlockDef[] = [
     type: "team",
     label: l("Team", "团队"),
     blurb: l("The people customers will meet", "顾客将见到的团队成员"),
-    icon: "☺",
+    icon: "team",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       {
@@ -150,7 +150,7 @@ export const BLOCKS: BlockDef[] = [
     type: "reviews",
     label: l("Reviews", "顾客评价"),
     blurb: l("What customers say about you", "顾客对您的评价"),
-    icon: "★",
+    icon: "reviews",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       {
@@ -178,7 +178,7 @@ export const BLOCKS: BlockDef[] = [
     type: "gallery",
     label: l("Photo gallery", "照片集"),
     blurb: l("Show your space, work or products", "展示您的场地、作品或产品"),
-    icon: "▦",
+    icon: "gallery",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       {
@@ -206,7 +206,7 @@ export const BLOCKS: BlockDef[] = [
     type: "hours",
     label: l("Location and hours", "地址与营业时间"),
     blurb: l("Where to find you and when you are open", "您的位置和营业时间"),
-    icon: "⌖",
+    icon: "hours",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       { key: "address", label: l("Address", "地址"), kind: "long" },
@@ -243,7 +243,7 @@ export const BLOCKS: BlockDef[] = [
     type: "contact",
     label: l("Enquiry form", "咨询表单"),
     blurb: l("Customers leave a message; you see it in Enquiries", "顾客留言后，您可在“咨询”中查看"),
-    icon: "✉",
+    icon: "contact",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       { key: "intro", label: l("Intro line", "简介"), kind: "long" },
@@ -261,7 +261,7 @@ export const BLOCKS: BlockDef[] = [
     type: "legal",
     label: l("Terms and privacy", "条款与隐私"),
     blurb: l("Fold-out notices at the bottom of the page", "页面底部可展开的声明"),
-    icon: "§",
+    icon: "legal",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       {
@@ -299,7 +299,7 @@ export const BLOCKS: BlockDef[] = [
     type: "announce",
     label: l("Announcement bar", "公告栏"),
     blurb: l("One line for a promo, notice or cut-off time", "一行促销、通知或截单时间"),
-    icon: "▬",
+    icon: "announce",
     fields: [
       { key: "text", label: l("Announcement", "公告内容"), kind: "text" },
       { key: "linkText", label: l("Link text (optional)", "链接文字（可选）"), kind: "text" },
@@ -320,7 +320,7 @@ export const BLOCKS: BlockDef[] = [
     type: "offer",
     label: l("First-visit offer", "首次体验优惠"),
     blurb: l("A trial or first-time deal with one clear button", "体验课或新客优惠，配一个明确的按钮"),
-    icon: "✦",
+    icon: "offer",
     fields: [
       { key: "badge", label: l("Small label", "小标签"), kind: "text" },
       { key: "title", label: l("Offer headline", "优惠标题"), kind: "text" },
@@ -344,7 +344,7 @@ export const BLOCKS: BlockDef[] = [
     type: "trust",
     label: l("Trust strip", "信誉标志"),
     blurb: l("Licences, awards, press mentions and client logos", "执照、奖项、媒体报道和客户标志"),
-    icon: "✓",
+    icon: "trust",
     fields: [
       { key: "title", label: l("Heading (optional)", "标题（可选）"), kind: "text" },
       {
@@ -373,7 +373,7 @@ export const BLOCKS: BlockDef[] = [
     type: "faq",
     label: l("Questions and answers", "常见问题"),
     blurb: l("Fold-out answers; the AI assistant uses them too", "可展开的问答；AI 助手也会参考"),
-    icon: "?",
+    icon: "faq",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       {
@@ -401,7 +401,7 @@ export const BLOCKS: BlockDef[] = [
     type: "locations",
     label: l("Outlets and map", "分店与地图"),
     blurb: l("Each outlet with address, nearest MRT, contact and a map", "每间分店的地址、最近地铁站、联系方式和地图"),
-    icon: "⚑",
+    icon: "locations",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
       { key: "showMap", label: l("Show a map for each outlet", "为每间分店显示地图"), kind: "toggle" },
@@ -437,15 +437,89 @@ export const BLOCKS: BlockDef[] = [
       ],
     }),
   },
+  {
+    type: "timetable",
+    label: l("Timetable", "时间表"),
+    blurb: l("Classes, sessions or slots by day and time", "按日期和时间列出课程、场次或时段"),
+    icon: "booking",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      { key: "note", label: l("Line under the heading (optional)", "标题下方说明（可选）"), kind: "text" },
+      {
+        key: "rows",
+        label: l("Sessions", "场次"),
+        kind: "list",
+        itemLabel: l("Session", "场次"),
+        fields: [
+          { key: "name", label: l("What it is", "名称"), kind: "text" },
+          { key: "day", label: l("Day", "日期"), kind: "text" },
+          { key: "time", label: l("Time", "时间"), kind: "plain" },
+          { key: "who", label: l("With (optional)", "负责人（可选）"), kind: "plain" },
+        ],
+        newItem: () => ({ name: l("New session", "新场次"), day: l("Monday", "星期一"), time: "7pm – 8pm", who: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Timetable", "时间表"),
+      note: l("", ""),
+      rows: [
+        { id: newId(), name: l("Session one", "场次一"), day: l("Monday", "星期一"), time: "7pm – 8pm", who: "" },
+        { id: newId(), name: l("Session two", "场次二"), day: l("Wednesday", "星期三"), time: "7pm – 8pm", who: "" },
+        { id: newId(), name: l("Session three", "场次三"), day: l("Saturday", "星期六"), time: "10am – 11am", who: "" },
+      ],
+    }),
+  },
+  {
+    type: "payment",
+    label: l("How to pay", "付款方式"),
+    blurb: l("PayNow details, your QR code and other ways to pay", "PayNow 资料、收款码和其他付款方式"),
+    icon: "pay",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      { key: "intro", label: l("Intro line", "简介"), kind: "long" },
+      { key: "payee", label: l("Name customers will see when paying", "顾客付款时看到的收款名称"), kind: "plain" },
+      { key: "paynow", label: l("PayNow UEN or mobile number", "PayNow UEN 或手机号码"), kind: "plain" },
+      {
+        key: "qr",
+        label: l("PayNow QR image link (optional)", "PayNow 收款码图片链接（可选）"),
+        kind: "plain",
+        hint: l("Save the QR from your banking app and paste a link to the image.", "从银行应用保存收款码，然后粘贴图片链接。"),
+      },
+      {
+        key: "methods",
+        label: l("Other ways to pay", "其他付款方式"),
+        kind: "list",
+        itemLabel: l("Method", "方式"),
+        fields: [
+          { key: "name", label: l("Method", "方式"), kind: "text" },
+          { key: "detail", label: l("Details (optional)", "说明（可选）"), kind: "text" },
+        ],
+        newItem: () => ({ name: l("Cash", "现金"), detail: l("", "") }),
+      },
+      { key: "after", label: l("What to do after paying", "付款后的步骤"), kind: "long" },
+    ],
+    create: () => ({
+      title: l("How to pay", "付款方式"),
+      intro: l("Pay by PayNow, or choose another way below.", "可使用 PayNow 付款，或选择以下其他方式。"),
+      payee: "",
+      paynow: "",
+      qr: "",
+      methods: [
+        { id: newId(), name: l("Cash", "现金"), detail: l("At our outlet", "到店支付") },
+        { id: newId(), name: l("Bank transfer", "银行转账"), detail: l("Ask us for account details", "请向我们索取帐户资料") },
+      ],
+      after: l("Send us a screenshot of the payment so we can confirm your order.", "付款后请把截图发给我们，以便确认您的订单。"),
+    }),
+  },
 ];
 
 export const BLOCK_MAP = Object.fromEntries(BLOCKS.map((b) => [b.type, b])) as Record<BlockType, BlockDef>;
 
 /** Components that arrive in later phases; shown in the palette as "coming soon". */
 export const COMING_SOON: { label: L; phase: number; icon: string }[] = [
-  { label: l("Booking and timetable", "预约与时间表"), phase: 3, icon: "◷" },
-  { label: l("Payments and packages", "付款与配套"), phase: 3, icon: "$" },
-  { label: l("Product shop", "商品店铺"), phase: 3, icon: "▣" },
+  { label: l("Online booking with time slots", "在线预约时段"), phase: 3, icon: "booking" },
+  { label: l("Card checkout", "刷卡结账"), phase: 3, icon: "pay" },
+  { label: l("Product shop", "商品店铺"), phase: 3, icon: "shop" },
 ];
 
 export const createBlock = (type: BlockType): Block => ({
@@ -453,3 +527,32 @@ export const createBlock = (type: BlockType): Block => ({
   type,
   data: BLOCK_MAP[type].create(),
 });
+
+/**
+ * What an owner ticks when creating a site: business needs, each of which
+ * adds one or more components. The AI assistant is built from whatever is chosen.
+ */
+export interface Module {
+  key: string;
+  label: L;
+  blurb: L;
+  icon: string;
+  blocks: BlockType[];
+  on?: boolean;
+}
+
+export const MODULES: Module[] = [
+  { key: "basics", label: l("Basic information", "基本信息"), blurb: l("Who you are, address and opening hours", "简介、地址和营业时间"), icon: "about", blocks: ["about", "hours"], on: true },
+  { key: "prices", label: l("Price list", "价格表"), blurb: l("Services or products with prices", "服务或产品及价格"), icon: "services", blocks: ["services"], on: true },
+  { key: "timetable", label: l("Timetable", "时间表"), blurb: l("Classes or sessions by day and time", "按日期和时间列出课程或场次"), icon: "booking", blocks: ["timetable"] },
+  { key: "payment", label: l("Payment", "付款"), blurb: l("PayNow details and other ways to pay", "PayNow 资料和其他付款方式"), icon: "pay", blocks: ["payment"] },
+  { key: "offer", label: l("First-visit offer", "首次体验优惠"), blurb: l("A trial or new-customer deal", "体验课或新客优惠"), icon: "offer", blocks: ["offer"] },
+  { key: "faq", label: l("Questions and answers", "常见问题"), blurb: l("What customers always ask", "顾客常问的问题"), icon: "faq", blocks: ["faq"], on: true },
+  { key: "team", label: l("Team", "团队"), blurb: l("The people customers will meet", "顾客将见到的团队成员"), icon: "team", blocks: ["team"] },
+  { key: "reviews", label: l("Reviews and trust", "评价与信誉"), blurb: l("Customer reviews, licences and awards", "顾客评价、执照和奖项"), icon: "reviews", blocks: ["reviews", "trust"] },
+  { key: "outlets", label: l("Outlets and map", "分店与地图"), blurb: l("More than one location", "多于一个地点"), icon: "locations", blocks: ["locations"] },
+  { key: "enquiry", label: l("Enquiry form", "咨询表单"), blurb: l("Customers leave you a message", "顾客给您留言"), icon: "contact", blocks: ["contact"], on: true },
+];
+
+/** The order components appear on a new page, whatever order they were ticked in. */
+export const PAGE_ORDER: BlockType[] = ["hero", "offer", "about", "services", "timetable", "team", "reviews", "trust", "faq", "payment", "locations", "hours", "contact", "legal"];

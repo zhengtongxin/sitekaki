@@ -3,6 +3,7 @@
 import { Field } from "@/lib/blocks";
 import { L, Lang, newId, pick } from "@/lib/types";
 import { ui } from "@/lib/ui";
+import Icon from "@/components/Icon";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -98,9 +99,9 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
                   <summary>
                     <span className="item-name">{heading}</span>
                     <span className="item-tools">
-                      <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={i === 0} onClick={(e) => { e.preventDefault(); move(i, -1); }}>↑</button>
-                      <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={i === items.length - 1} onClick={(e) => { e.preventDefault(); move(i, 1); }}>↓</button>
-                      <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={(e) => { e.preventDefault(); setItems(items.filter((_, j) => j !== i)); }}>✕</button>
+                      <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={i === 0} onClick={(e) => { e.preventDefault(); move(i, -1); }}><Icon name="up" size={14} /></button>
+                      <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={i === items.length - 1} onClick={(e) => { e.preventDefault(); move(i, 1); }}><Icon name="down" size={14} /></button>
+                      <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={(e) => { e.preventDefault(); setItems(items.filter((_, j) => j !== i)); }}><Icon name="close" size={14} /></button>
                     </span>
                   </summary>
                   <FieldsEditor

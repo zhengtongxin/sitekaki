@@ -363,10 +363,79 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           </div>
         </Section>
       );
+    case "timetable": {
+      const rows = list(d.rows);
+      const days: string[] = [];
+      for (const r of rows) if (!days.includes(t(r.day))) days.push(t(r.day));
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          {t(d.note) && <p className="s-intro">{t(d.note)}</p>}
+          <div className="s-tt">
+            {days.map((day) => (
+              <div className="s-tt-day" key={day}>
+                <h3>{day}</h3>
+                <ul>
+                  {rows.filter((r) => t(r.day) === day).map((r) => (
+                    <li key={r.id}>
+                      <span className="s-tt-time">{r.time}</span>
+                      <span>
+                        <strong>{t(r.name)}</strong>
+                        {r.who && <small>{r.who}</small>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Section>
+      );
+    }
+    case "payment": {
+      const qr = safeUrl(d.qr);
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-two">
+            <div>
+              {t(d.intro) && <p className="s-prose">{t(d.intro)}</p>}
+              <dl className="s-pay">
+                {d.paynow && (
+                  <div>
+                    <dt>PayNow</dt>
+                    <dd>
+                      <strong>{d.paynow}</strong>
+                      {d.payee && <small>{d.payee}</small>}
+                    </dd>
+                  </div>
+                )}
+                {list(d.methods).map((m) => (
+                  <div key={m.id}>
+                    <dt>{t(m.name)}</dt>
+                    <dd>{t(m.detail)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {t(d.after) && <p className="s-pay-after">{t(d.after)}</p>}
+              {doc.whatsapp && (
+                <a className="s-link" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
+                  {st("whatsapp", lang)} ↗
+                </a>
+              )}
+            </div>
+            {qr && (
+              <figure className="s-qr">
+                <img src={qr} alt={st("qrAlt", lang)} loading="lazy" />
+                <figcaption>{st("scanPay", lang)}</figcaption>
+              </figure>
+            )}
+          </div>
+        </Section>
+      );
+    }
   }
 }
 
-const NAV_TYPES = ["about", "services", "team", "reviews", "gallery", "hours", "locations", "faq", "contact"];
+const NAV_TYPES = ["about", "services", "team", "reviews", "timetable", "gallery", "hours", "locations", "faq", "payment", "contact"];
 
 export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
   const { doc, lang } = ctx;

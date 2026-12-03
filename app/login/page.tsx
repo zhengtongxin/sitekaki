@@ -5,8 +5,16 @@ import { getPublished } from "@/lib/store";
 import { parseLang, ui, UI_COOKIE } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
 import LoginForm from "@/components/LoginForm";
+import Icon from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
+
+const FEATURES = [
+  ["spark", "f1t", "f1d"],
+  ["chat", "f2t", "f2d"],
+  ["faq", "f3t", "f3d"],
+  ["layers", "f4t", "f4d"],
+] as const;
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await currentUser()) redirect("/");
@@ -14,22 +22,36 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { error } = await searchParams;
   const hasDemo = !!(await getPublished("tembusu"));
   return (
-    <div className="auth" lang={lang === "zh" ? "zh-Hans" : "en"}>
-      <div className="auth-top">
+    <div className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
+      <section className="land-pitch">
         <p className="logo">{ui("product", lang)}</p>
-        <UiLangToggle lang={lang} />
-      </div>
-      <LoginForm lang={lang} initialError={error === "link" ? "errLink" : undefined} />
-      <ol className="steps">
-        <li>{ui("pitch1", lang)}</li>
-        <li>{ui("pitch2", lang)}</li>
-        <li>{ui("pitch3", lang)}</li>
-      </ol>
-      {hasDemo && (
-        <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
-          {ui("seeDemo", lang)} ↗
-        </a>
-      )}
+        <div>
+          <h1>{ui("heroLine", lang)}</h1>
+          <p className="sub">{ui("heroSub", lang)}</p>
+        </div>
+        <ul className="feat">
+          {FEATURES.map(([icon, t, d]) => (
+            <li key={t}>
+              <Icon name={icon} size={20} />
+              <strong>{ui(t, lang)}</strong>
+              <span>{ui(d, lang)}</span>
+            </li>
+          ))}
+        </ul>
+        {hasDemo && (
+          <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
+            {ui("seeDemo", lang)} <Icon name="external" size={15} />
+          </a>
+        )}
+      </section>
+      <section className="land-form">
+        <div className="auth">
+          <div className="auth-top">
+            <UiLangToggle lang={lang} />
+          </div>
+          <LoginForm lang={lang} initialError={error === "link" ? "errLink" : undefined} />
+        </div>
+      </section>
     </div>
   );
 }

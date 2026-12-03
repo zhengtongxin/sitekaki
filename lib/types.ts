@@ -18,7 +18,9 @@ export type BlockType =
   | "offer"
   | "trust"
   | "faq"
-  | "locations";
+  | "locations"
+  | "timetable"
+  | "payment";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Block {

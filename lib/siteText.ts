@@ -33,6 +33,8 @@ const T = {
   chatDraft: { en: "Test mode: answering from your unpublished draft.", zh: "测试模式：根据未发布的草稿回答。" },
   onGoogle: { en: "on Google", zh: "谷歌评分" },
   reviewsWord: { en: "reviews", zh: "条评价" },
+  qrAlt: { en: "PayNow QR code", zh: "PayNow 收款码" },
+  scanPay: { en: "Scan with your banking app", zh: "使用银行应用扫码" },
   hours: { en: "Hours", zh: "营业时间" },
   directions: { en: "Get directions", zh: "查看路线" },
   mapOf: { en: "Map of", zh: "地图：" },

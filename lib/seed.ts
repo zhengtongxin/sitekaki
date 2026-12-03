@@ -1,5 +1,5 @@
-import { SiteDoc, L, newId } from "./types";
-import { createBlock } from "./blocks";
+import { BlockType, SiteDoc, L, newId } from "./types";
+import { createBlock, MODULES, PAGE_ORDER } from "./blocks";
 
 const l = (en: string, zh: string): L => ({ en, zh });
 const id = () => newId();
@@ -183,5 +183,38 @@ export const blankDoc = (name: string): SiteDoc => ({
 
 export const starterDoc = (name: string): SiteDoc => ({
   ...blankDoc(name),
+  chat: {
+    enabled: true,
+    greeting: { en: "Hi! Ask me anything about us.", zh: "您好！有什么想了解的，尽管问我。" },
+    notes: [],
+  },
   blocks: [createBlock("hero"), createBlock("about"), createBlock("services"), createBlock("hours"), createBlock("contact")],
 });
+
+/** Wording the AI wrote for a new site: per-component data plus a few site-wide lines. */
+export interface Draft {
+  colour?: string;
+  whatsappMsg?: L;
+  greeting?: L;
+  data: Partial<Record<BlockType, Record<string, unknown>>>;
+}
+
+/**
+ * Builds a new site from the business needs the owner ticked. The chat
+ * assistant is switched on from the start: it answers from these components.
+ */
+export function moduleDoc(name: string, moduleKeys: string[], draft?: Draft): SiteDoc {
+  const wanted = new Set<BlockType>(["hero", "legal"]);
+  for (const m of MODULES) if (moduleKeys.includes(m.key)) m.blocks.forEach((b) => wanted.add(b));
+  const base = starterDoc(name);
+  return {
+    ...base,
+    theme: { primary: draft?.colour ?? base.theme.primary, dark: false },
+    ...(draft?.whatsappMsg ? { whatsappMsg: draft.whatsappMsg } : {}),
+    blocks: PAGE_ORDER.filter((t) => wanted.has(t)).map((t) => {
+      const b = createBlock(t);
+      return { ...b, data: { ...b.data, ...(draft?.data[t] ?? {}) } };
+    }),
+    chat: { enabled: true, greeting: draft?.greeting ?? base.chat!.greeting, notes: [] },
+  };
+}

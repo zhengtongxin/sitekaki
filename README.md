@@ -70,4 +70,4 @@ pull` fetches a short-lived sign-in token.
 - Image upload. Images are added by link.
 - Rate limiting on the public enquiry form.
 - File upload and website import for the assistant's knowledge.
-- Booking, payments and shop components (phase 3).
+- Online booking with time slots, card checkout and shop components (phase 3).

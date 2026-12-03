@@ -24,6 +24,7 @@ import { liveUrl, ui } from "@/lib/ui";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 import UiLangToggle from "@/components/UiLangToggle";
 import FieldsEditor from "./Inspector";
+import Icon from "@/components/Icon";
 
 const NEW = "new:";
 const END = "canvas-end";
@@ -35,7 +36,7 @@ function PaletteItem({ def, uiLang, onAdd }: { def: BlockDef; uiLang: Lang; onAd
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: NEW + def.type });
   return (
     <button ref={setNodeRef} type="button" className={`pal-item${isDragging ? " dragging" : ""}`} onClick={onAdd} {...listeners} {...attributes}>
-      <span className="pal-icon" aria-hidden="true">{def.icon}</span>
+      <span className="pal-icon"><Icon name={def.icon} /></span>
       <span>
         <strong>{pick(def.label, uiLang)}</strong>
         <small>{pick(def.blurb, uiLang)}</small>
@@ -81,12 +82,12 @@ function BlockFrame({ block, index, count, selected, dropBefore, uiLang, childre
           onClick={onSelect}
           aria-label={`${label}: ${ui("dragHandle", uiLang)}`}
         >
-          <span aria-hidden="true">⠿</span> {label}
+          <Icon name="grip" size={14} /> {label}
         </button>
-        <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={index === 0} onClick={() => onMove(-1)}>↑</button>
-        <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={index === count - 1} onClick={() => onMove(1)}>↓</button>
-        <button type="button" title={ui("duplicate", uiLang)} aria-label={ui("duplicate", uiLang)} onClick={onDuplicate}>⧉</button>
-        <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={onRemove}>✕</button>
+        <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={index === 0} onClick={() => onMove(-1)}><Icon name="up" size={14} /></button>
+        <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={index === count - 1} onClick={() => onMove(1)}><Icon name="down" size={14} /></button>
+        <button type="button" title={ui("duplicate", uiLang)} aria-label={ui("duplicate", uiLang)} onClick={onDuplicate}><Icon name="copy" size={14} /></button>
+        <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={onRemove}><Icon name="close" size={14} /></button>
       </div>
       <div className="blk-body" inert>
         {children}
@@ -111,7 +112,7 @@ function cloneBlock(b: Block): Block {
   return { id: newId(), type: b.type, data };
 }
 
-export default function Builder({ site, uiLang, host }: { site: Site; uiLang: Lang; host: string }) {
+export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site; uiLang: Lang; host: string; aiFellBack?: boolean }) {
   const slug = site.slug;
   const [doc, setDoc] = useState<SiteDoc>(site.draft);
   const [sel, setSel] = useState<string | null>(null);
@@ -122,6 +123,11 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
   const [publishing, setPublishing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"edit" | "ai">("edit");
+  const [ask, setAsk] = useState("");
+  const [rw, setRw] = useState<"idle" | "busy" | "failed">("idle");
+  const [undo, setUndo] = useState<{ id: string; data: Block["data"] } | null>(null);
+  const [notice, setNotice] = useState(!!aiFellBack);
 
   const docRef = useRef(doc);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -212,6 +218,32 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
   };
 
   const selected = doc.blocks.find((b) => b.id === sel) ?? null;
+
+  const rewrite = async (instruction: string) => {
+    const target = selected;
+    if (!target || !instruction.trim() || rw === "busy") return;
+    setRw("busy");
+    try {
+      const res = await fetch(`/api/sites/${slug}/ai`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: target.type, data: target.data, instruction }),
+      });
+      if (!res.ok) throw new Error();
+      const { data } = await res.json();
+      setUndo({ id: target.id, data: target.data });
+      setBlocks((blocks) => blocks.map((b) => (b.id === target.id ? { ...b, data } : b)));
+      setAsk("");
+      setRw("idle");
+    } catch {
+      setRw("failed");
+    }
+  };
+  const hasText = !!selected && BLOCK_MAP[selected.type].fields.some((f) => f.kind === "text" || f.kind === "long" || f.kind === "list");
+  const openAi = () => {
+    setSel(null);
+    setTab("ai");
+  };
   const dirty = pub !== null && pub !== JSON.stringify(doc);
   const ctx = { lang: pv, slug, doc, inert: true };
   const paletteDrag = activeId?.startsWith(NEW) ?? false;
@@ -236,7 +268,7 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
     >
       <div className="bld" lang={uiLang === "zh" ? "zh-Hans" : "en"}>
         <header className="bld-top">
-          <Link href="/" className="btn quiet">← {ui("back", uiLang)}</Link>
+          <Link href="/" className="btn quiet"><Icon name="back" size={16} /> {ui("back", uiLang)}</Link>
           <strong className="bld-name">{pick(doc.name, uiLang)}</strong>
           <span className={`save ${save}`} role="status">{ui(save === "failed" ? "saveFailed" : save, uiLang)}</span>
           <span className="spacer" />
@@ -249,40 +281,44 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
             <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}>{ui("phone", uiLang)}</button>
           </div>
           <UiLangToggle lang={uiLang} />
+          <button type="button" className={`btn ai${tab === "ai" && !selected ? " active" : ""}`} onClick={openAi}>
+            <Icon name="spark" size={16} /> {ui("tabAi", uiLang)}
+            <span className={`dot${chat.enabled ? " on" : ""}`} aria-hidden="true" />
+            <span className="sr-only">{ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}</span>
+          </button>
           <Link href={`/builder/${slug}/enquiries`} className="btn">{ui("enquiries", uiLang)}</Link>
           {pub !== null && host && (
-            <a className="btn" href={liveUrl(slug, host, pv)} target="_blank" rel="noopener noreferrer">{ui("viewLive", uiLang)} ↗</a>
+            <a className="btn" href={liveUrl(slug, host, pv)} target="_blank" rel="noopener noreferrer">{ui("viewLive", uiLang)} <Icon name="external" size={14} /></a>
           )}
           <button type="button" className="btn primary" disabled={publishing || (pub !== null && !dirty)} onClick={() => publish(true)}>
             {pub === null ? ui("publish", uiLang) : dirty ? ui("publishChanges", uiLang) : ui("published", uiLang)}
           </button>
         </header>
 
+        {notice && (
+          <div className="bld-notice" role="status">
+            {ui("aiFellBack", uiLang)}
+            <button type="button" aria-label={ui("remove", uiLang)} onClick={() => setNotice(false)}><Icon name="close" size={14} /></button>
+          </div>
+        )}
         <aside className="bld-left" aria-label={ui("components", uiLang)}>
+          <button type="button" className={`ai-card${chat.enabled ? " on" : ""}`} onClick={openAi}>
+            <span className="ai-card-top">
+              <Icon name="spark" size={16} /> {ui("assistant", uiLang)}
+              <span className="pill-mini">{ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}</span>
+            </span>
+            <small>{ui("assistantBlurb", uiLang)}</small>
+            <span className="ai-card-link">{ui("assistantOpen", uiLang)} →</span>
+          </button>
           <h2>{ui("components", uiLang)}</h2>
           <p className="hint">{ui("paletteHint", uiLang)}</p>
           {BLOCKS.map((def) => (
             <PaletteItem key={def.type} def={def} uiLang={uiLang} onAdd={() => insert(def.type, null)} />
           ))}
-          <button
-            type="button"
-            className={`pal-item setup${chat.enabled ? " on" : ""}`}
-            onClick={() => {
-              setSel(null);
-              if (!chat.enabled) setChat({ enabled: true });
-              setTimeout(() => document.getElementById("chat-settings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-            }}
-          >
-            <span className="pal-icon" aria-hidden="true">✦</span>
-            <span>
-              <strong>{ui("assistant", uiLang)}</strong>
-              <small>{ui("assistantBlurb", uiLang)}</small>
-            </span>
-          </button>
           <h3>{ui("comingSoon", uiLang)}</h3>
           {COMING_SOON.map((c) => (
             <div className="pal-item soon" key={c.label.en}>
-              <span className="pal-icon" aria-hidden="true">{c.icon}</span>
+              <span className="pal-icon"><Icon name={c.icon} /></span>
               <span>
                 <strong>{pick(c.label, uiLang)}</strong>
                 <small>{ui("phase", uiLang)} {c.phase}</small>
@@ -307,7 +343,11 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                     selected={sel === b.id}
                     dropBefore={paletteDrag && overId === b.id}
                     uiLang={uiLang}
-                    onSelect={() => setSel(b.id)}
+                    onSelect={() => {
+                      setSel(b.id);
+                      setTab("edit");
+                      setRw("idle");
+                    }}
                     onMove={(d) => setBlocks((blocks) => arrayMove(blocks, i, i + d))}
                     onDuplicate={() => {
                       const copy = cloneBlock(b);
@@ -332,8 +372,44 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
         <aside className="bld-right">
           {selected ? (
             <>
-              <button type="button" className="btn quiet small" onClick={() => setSel(null)}>← {ui("done", uiLang)}</button>
+              <button type="button" className="btn quiet small" onClick={() => setSel(null)}><Icon name="back" size={14} /> {ui("done", uiLang)}</button>
               <h2>{pick(BLOCK_MAP[selected.type].label, uiLang)}</h2>
+              {hasText && (
+                <form
+                  className="ai-box"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    rewrite(ask);
+                  }}
+                >
+                  <p className="ai-box-title"><Icon name="spark" size={15} /> {ui("rewrite", uiLang)}</p>
+                  <div className="chips">
+                    {(["qPro", "qShort", "qZh", "qEn"] as const).map((k) => (
+                      <button key={k} type="button" disabled={rw === "busy"} onClick={() => rewrite(ui(k, "en"))}>{ui(k, uiLang)}</button>
+                    ))}
+                  </div>
+                  <label htmlFor="ai-ask" className="sr-only">{ui("rewriteAsk", uiLang)}</label>
+                  <div className="ai-row">
+                    <input id="ai-ask" value={ask} maxLength={300} placeholder={ui("rewritePh", uiLang)} onChange={(e) => setAsk(e.target.value)} />
+                    <button className="btn primary small" disabled={rw === "busy" || !ask.trim()}>{ui(rw === "busy" ? "rewriting" : "rewriteGo", uiLang)}</button>
+                  </div>
+                  {rw === "failed" && <p className="form-error" role="alert">{ui("rewriteFail", uiLang)}</p>}
+                  {undo?.id === selected.id && rw !== "busy" && (
+                    <button
+                      type="button"
+                      className="btn quiet small"
+                      onClick={() => {
+                        const prev = undo.data;
+                        setBlocks((blocks) => blocks.map((b) => (b.id === selected.id ? { ...b, data: prev } : b)));
+                        setUndo(null);
+                      }}
+                    >
+                      <Icon name="undo" size={14} /> {ui("rewriteUndo", uiLang)}
+                    </button>
+                  )}
+                  <small>{ui("rewriteHint", uiLang)}</small>
+                </form>
+              )}
               <FieldsEditor
                 key={selected.id}
                 idPrefix={selected.id}
@@ -343,9 +419,110 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                 onChange={(k, v) => setBlocks((blocks) => blocks.map((b) => (b.id === selected.id ? { ...b, data: { ...b.data, [k]: v } } : b)))}
               />
             </>
+          ) : tab === "ai" ? (
+            <>
+              <div className="tabs2" role="tablist">
+                <button type="button" role="tab" aria-selected={false} onClick={() => setTab("edit")}>{ui("siteSettings", uiLang)}</button>
+                <button type="button" role="tab" aria-selected={true}><Icon name="spark" size={14} /> {ui("tabAi", uiLang)}</button>
+              </div>
+              <h2>{ui("aiPanelTitle", uiLang)}</h2>
+              <div className="fields">
+                <section className="chat-box" id="chat-settings">
+                  <label className="field check">
+                    <input type="checkbox" checked={chat.enabled} onChange={(e) => setChat({ enabled: e.target.checked })} />
+                    {ui("assistantOn", uiLang)}
+                  </label>
+                  <p className="hint">{ui("assistantHint", uiLang)}</p>
+                  {chat.enabled && (
+                    <>
+                      <FieldsEditor
+                        idPrefix="chat"
+                        uiLang={uiLang}
+                        fields={[{ key: "greeting", kind: "text", label: { en: ui("greeting", "en"), zh: ui("greeting", "zh") } }]}
+                        data={chat}
+                        onChange={(_, v) => setChat({ greeting: { en: String(v.en).slice(0, 200), zh: String(v.zh).slice(0, 200) } })}
+                      />
+                      <div className="field list">
+                        <p className="list-title">{ui("notes", uiLang)}</p>
+                        <p className="hint">{ui("notesHint", uiLang)}</p>
+                        {chat.notes.map((n, i) => (
+                          <details className="item" key={n.id}>
+                            <summary>
+                              <span className="item-name">{n.title || `${ui("note", uiLang)} ${i + 1}`}</span>
+                              <span className="item-tools">
+                                <button
+                                  type="button"
+                                  title={ui("remove", uiLang)}
+                                  aria-label={ui("remove", uiLang)}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setChat({ notes: chat.notes.filter((x) => x.id !== n.id) });
+                                  }}
+                                ><Icon name="close" size={14} /></button>
+                              </span>
+                            </summary>
+                            <div className="note-edit">
+                              <label htmlFor={`nt-${n.id}`} className="sr-only">{ui("noteTitle", uiLang)}</label>
+                              <input
+                                id={`nt-${n.id}`}
+                                placeholder={ui("noteTitle", uiLang)}
+                                maxLength={120}
+                                value={n.title}
+                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, title: e.target.value } : x)) })}
+                              />
+                              <label htmlFor={`nb-${n.id}`} className="sr-only">{ui("noteBody", uiLang)}</label>
+                              <textarea
+                                id={`nb-${n.id}`}
+                                placeholder={ui("noteBody", uiLang)}
+                                maxLength={4000}
+                                value={n.body}
+                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, body: e.target.value } : x)) })}
+                              />
+                            </div>
+                          </details>
+                        ))}
+                        <button
+                          type="button"
+                          className="btn small"
+                          disabled={chat.notes.length >= 40}
+                          onClick={() => setChat({ notes: [...chat.notes, { id: newId(), title: "", body: "" }] })}
+                        >
+                          + {ui("add", uiLang)} {ui("note", uiLang)}
+                        </button>
+                      </div>
+                      <div className="ai-facts">
+                        <p className="list-title">{ui("aiKnows", uiLang)}</p>
+                        <p><Icon name="layers" size={15} /> {doc.blocks.filter((b) => b.type !== "reviews" && b.type !== "gallery").length} {ui("aiKnowsLine", uiLang)}</p>
+                        <p><Icon name="about" size={15} /> {chat.notes.filter((n) => n.body.trim()).length} {ui("aiNotesLine", uiLang)}</p>
+                      </div>
+                      <div className="ai-facts">
+                        <p className="list-title">{ui("aiTry", uiLang)}</p>
+                        <p className="hint">{ui("tryIt", uiLang)}</p>
+                        <button
+                          type="button"
+                          className="btn small"
+                          onClick={() => {
+                            const btn = document.querySelector<HTMLButtonElement>(".bld-frame .s-chat-btn");
+                            btn?.scrollIntoView({ block: "center" });
+                            btn?.click();
+                          }}
+                        >
+                          <Icon name="chat" size={14} /> {ui("aiTryBtn", uiLang)}
+                        </button>
+                      </div>
+                      <Link href={`/builder/${slug}/chats`} className="btn small">{ui("chats", uiLang)}</Link>
+                    </>
+                  )}
+                </section>
+              </div>
+            </>
           ) : (
             <>
-              <h2>{ui("siteSettings", uiLang)}</h2>
+              <div className="tabs2" role="tablist">
+                <button type="button" role="tab" aria-selected={true}>{ui("siteSettings", uiLang)}</button>
+                <button type="button" role="tab" aria-selected={false} onClick={() => setTab("ai")}><Icon name="spark" size={14} /> {ui("tabAi", uiLang)}</button>
+              </div>
+              <h2 className="sr-only">{ui("siteSettings", uiLang)}</h2>
               <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
               <div className="fields">
                 <FieldsEditor
@@ -380,75 +557,6 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                   <input type="checkbox" checked={doc.demo} onChange={(e) => setDoc((d) => ({ ...d, demo: e.target.checked }))} />
                   {ui("demoBanner", uiLang)}
                 </label>
-                <section className="chat-box" id="chat-settings">
-                  <h3><span aria-hidden="true">✦</span> {ui("assistant", uiLang)}</h3>
-                  <label className="field check">
-                    <input type="checkbox" checked={chat.enabled} onChange={(e) => setChat({ enabled: e.target.checked })} />
-                    {ui("assistantOn", uiLang)}
-                  </label>
-                  <p className="hint">{ui("assistantHint", uiLang)}</p>
-                  {chat.enabled && (
-                    <>
-                      <FieldsEditor
-                        idPrefix="chat"
-                        uiLang={uiLang}
-                        fields={[{ key: "greeting", kind: "text", label: { en: ui("greeting", "en"), zh: ui("greeting", "zh") } }]}
-                        data={chat}
-                        onChange={(_, v) => setChat({ greeting: { en: String(v.en).slice(0, 200), zh: String(v.zh).slice(0, 200) } })}
-                      />
-                      <div className="field list">
-                        <p className="list-title">{ui("notes", uiLang)}</p>
-                        <p className="hint">{ui("notesHint", uiLang)}</p>
-                        {chat.notes.map((n, i) => (
-                          <details className="item" key={n.id}>
-                            <summary>
-                              <span className="item-name">{n.title || `${ui("note", uiLang)} ${i + 1}`}</span>
-                              <span className="item-tools">
-                                <button
-                                  type="button"
-                                  title={ui("remove", uiLang)}
-                                  aria-label={ui("remove", uiLang)}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    setChat({ notes: chat.notes.filter((x) => x.id !== n.id) });
-                                  }}
-                                >✕</button>
-                              </span>
-                            </summary>
-                            <div className="note-edit">
-                              <label htmlFor={`nt-${n.id}`} className="sr-only">{ui("noteTitle", uiLang)}</label>
-                              <input
-                                id={`nt-${n.id}`}
-                                placeholder={ui("noteTitle", uiLang)}
-                                maxLength={120}
-                                value={n.title}
-                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, title: e.target.value } : x)) })}
-                              />
-                              <label htmlFor={`nb-${n.id}`} className="sr-only">{ui("noteBody", uiLang)}</label>
-                              <textarea
-                                id={`nb-${n.id}`}
-                                placeholder={ui("noteBody", uiLang)}
-                                maxLength={4000}
-                                value={n.body}
-                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, body: e.target.value } : x)) })}
-                              />
-                            </div>
-                          </details>
-                        ))}
-                        <button
-                          type="button"
-                          className="btn small"
-                          disabled={chat.notes.length >= 40}
-                          onClick={() => setChat({ notes: [...chat.notes, { id: newId(), title: "", body: "" }] })}
-                        >
-                          + {ui("add", uiLang)} {ui("note", uiLang)}
-                        </button>
-                      </div>
-                      <p className="hint">{ui("tryIt", uiLang)}</p>
-                      <Link href={`/builder/${slug}/chats`} className="btn small">{ui("chats", uiLang)}</Link>
-                    </>
-                  )}
-                </section>
                 {pub !== null && (
                   <button type="button" className="btn small danger" disabled={publishing} onClick={() => publish(false)}>{ui("unpublish", uiLang)}</button>
                 )}
@@ -461,7 +569,7 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
       <DragOverlay dropAnimation={null}>
         {activeDef && (
           <div className="drag-chip">
-            <span aria-hidden="true">{activeDef.icon}</span> {pick(activeDef.label, uiLang)}
+            <Icon name={activeDef.icon} size={16} /> {pick(activeDef.label, uiLang)}
           </div>
         )}
       </DragOverlay>
