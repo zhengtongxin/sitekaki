@@ -294,7 +294,6 @@ export const BLOCK_MAP = Object.fromEntries(BLOCKS.map((b) => [b.type, b])) as R
 
 /** Components that arrive in later phases; shown in the palette as "coming soon". */
 export const COMING_SOON: { label: L; phase: number; icon: string }[] = [
-  { label: l("AI chat assistant", "AI 聊天助手"), phase: 2, icon: "✦" },
   { label: l("Booking and timetable", "预约与时间表"), phase: 3, icon: "◷" },
   { label: l("Payments and packages", "付款与配套"), phase: 3, icon: "$" },
   { label: l("Product shop", "商品店铺"), phase: 3, icon: "▣" },

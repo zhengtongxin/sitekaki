@@ -40,5 +40,5 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   // Published sites (/s/...) and static files need neither step.
-  matcher: ["/((?!_next/|api/sites/[^/]+/leads|s/|demo/|favicon.ico).*)"],
+  matcher: ["/((?!_next/|api/sites/[^/]+/(?:leads|chat)|s/|demo/|favicon.ico).*)"],
 };

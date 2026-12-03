@@ -106,7 +106,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .bld-frame.phone { max-width: 390px; }
 .bld-frame .site { min-height: 60vh; }
 .bld-frame .s-header { position: static; }
-.bld-frame .s-wa { position: sticky; display: block; width: fit-content; margin: -70px 18px 18px auto; }
+.bld-frame .s-float { position: sticky; width: fit-content; margin: -70px 18px 18px auto; }
 
 .blk { position: relative; cursor: pointer; touch-action: pan-y; }
 .blk::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; z-index: 2; }
@@ -180,3 +180,16 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .who span { color: var(--muted); font-size: 13px; }
 .who form { margin: 0; }
+
+/* Assistant settings and chat log */
+.chat-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 12px; background: #fafbfc; }
+.chat-box h3 { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.chat-box .hint { margin: 0; }
+.note-edit { display: grid; gap: 6px; padding: 10px; }
+.note-edit input, .note-edit textarea { width: 100%; border: 1px solid #aeb5c0; border-radius: 7px; padding: 7px 9px; background: #fff; font-size: 14px; }
+.note-edit textarea { min-height: 90px; resize: vertical; }
+.pal-item.setup { cursor: pointer; }
+.pal-item.setup.on { border-color: var(--brand); background: #f3f4fe; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.leads td.q { min-width: 200px; }
+.tabs .btn[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }

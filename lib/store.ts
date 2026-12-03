@@ -1,12 +1,13 @@
 import "server-only";
 import { db } from "./supabase/server";
-import { Lead, Site, SiteDoc } from "./types";
+import { ChatLog, Lead, Site, SiteDoc } from "./types";
 
 /**
  * All database access. Three tables (see supabase/migrations):
  *   sites            the owner's working copy, visible only to the owner
  *   published_sites  the copy the public sees, written on Publish
  *   leads            enquiry form messages, readable only by the site owner
+ *   chat_logs        questions asked of the AI assistant, readable only by the owner
  * Access rules are enforced by the database, not by this file.
  */
 
@@ -100,4 +101,24 @@ export async function countLeads(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const x of data ?? []) out[x.slug] = (out[x.slug] ?? 0) + 1;
   return out;
+}
+
+/** Counts one assistant message against the site's daily allowance; false when used up. */
+export async function chatTake(slug: string): Promise<boolean> {
+  const { data, error } = await (await db()).rpc("chat_take", { p_slug: slug });
+  return !error && data === true;
+}
+
+export async function logChat(row: Omit<ChatLog, "id" | "createdAt"> & { slug: string }): Promise<void> {
+  await (await db()).from("chat_logs").insert(row);
+}
+
+export async function listChatLogs(slug: string): Promise<ChatLog[]> {
+  const { data } = await (await db())
+    .from("chat_logs")
+    .select("id, question, answer, answered, lang, created_at")
+    .eq("slug", slug)
+    .order("created_at", { ascending: false })
+    .limit(300);
+  return (data ?? []).map((x: any) => ({ ...x, createdAt: x.created_at }));
 }

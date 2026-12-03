@@ -27,6 +27,25 @@ export interface Theme {
   dark: boolean;
 }
 
+/** Extra facts the AI assistant may use, beyond what is on the page. */
+export interface ChatNote {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export interface ChatConfig {
+  enabled: boolean;
+  greeting: L;
+  notes: ChatNote[];
+}
+
+export const defaultChat = (): ChatConfig => ({
+  enabled: false,
+  greeting: { en: "Hi! Ask me anything about us.", zh: "您好！有什么想了解的，尽管问我。" },
+  notes: [],
+});
+
 /** Everything that describes how a site looks and reads. */
 export interface SiteDoc {
   name: L;
@@ -34,6 +53,16 @@ export interface SiteDoc {
   whatsapp: string;
   demo: boolean;
   blocks: Block[];
+  chat?: ChatConfig;
+}
+
+export interface ChatLog {
+  id: string;
+  question: string;
+  answer: string;
+  answered: boolean;
+  lang: Lang;
+  createdAt: string;
 }
 
 export interface Site {

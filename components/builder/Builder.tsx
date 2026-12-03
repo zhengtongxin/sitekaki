@@ -19,7 +19,7 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { BLOCK_MAP, BLOCKS, BlockDef, COMING_SOON, createBlock } from "@/lib/blocks";
-import { Block, BlockType, Lang, newId, pick, Site, SiteDoc } from "@/lib/types";
+import { Block, BlockType, ChatConfig, defaultChat, Lang, newId, pick, Site, SiteDoc } from "@/lib/types";
 import { liveUrl, ui } from "@/lib/ui";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 import UiLangToggle from "@/components/UiLangToggle";
@@ -166,6 +166,9 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const chat = doc.chat ?? defaultChat();
+  const setChat = (patch: Partial<ChatConfig>) => setDoc((d) => ({ ...d, chat: { ...(d.chat ?? defaultChat()), ...patch } }));
+
   const setBlocks = (fn: (b: Block[]) => Block[]) => setDoc((d) => ({ ...d, blocks: fn(d.blocks) }));
 
   const insert = (type: BlockType, before: string | null) => {
@@ -261,6 +264,21 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
           {BLOCKS.map((def) => (
             <PaletteItem key={def.type} def={def} uiLang={uiLang} onAdd={() => insert(def.type, null)} />
           ))}
+          <button
+            type="button"
+            className={`pal-item setup${chat.enabled ? " on" : ""}`}
+            onClick={() => {
+              setSel(null);
+              if (!chat.enabled) setChat({ enabled: true });
+              setTimeout(() => document.getElementById("chat-settings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+            }}
+          >
+            <span className="pal-icon" aria-hidden="true">✦</span>
+            <span>
+              <strong>{ui("assistant", uiLang)}</strong>
+              <small>{ui("assistantBlurb", uiLang)}</small>
+            </span>
+          </button>
           <h3>{ui("comingSoon", uiLang)}</h3>
           {COMING_SOON.map((c) => (
             <div className="pal-item soon" key={c.label.en}>
@@ -306,9 +324,7 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                 ))}
               </SortableContext>
               <CanvasEnd empty={doc.blocks.length === 0} uiLang={uiLang} active={paletteDrag} />
-              <div inert>
-                <SiteFooter ctx={ctx} />
-              </div>
+              <SiteFooter ctx={ctx} draftChat />
             </SiteShell>
           </div>
         </main>
@@ -356,6 +372,75 @@ export default function Builder({ site, uiLang, host }: { site: Site; uiLang: La
                   <input type="checkbox" checked={doc.demo} onChange={(e) => setDoc((d) => ({ ...d, demo: e.target.checked }))} />
                   {ui("demoBanner", uiLang)}
                 </label>
+                <section className="chat-box" id="chat-settings">
+                  <h3><span aria-hidden="true">✦</span> {ui("assistant", uiLang)}</h3>
+                  <label className="field check">
+                    <input type="checkbox" checked={chat.enabled} onChange={(e) => setChat({ enabled: e.target.checked })} />
+                    {ui("assistantOn", uiLang)}
+                  </label>
+                  <p className="hint">{ui("assistantHint", uiLang)}</p>
+                  {chat.enabled && (
+                    <>
+                      <FieldsEditor
+                        idPrefix="chat"
+                        uiLang={uiLang}
+                        fields={[{ key: "greeting", kind: "text", label: { en: ui("greeting", "en"), zh: ui("greeting", "zh") } }]}
+                        data={chat}
+                        onChange={(_, v) => setChat({ greeting: { en: String(v.en).slice(0, 200), zh: String(v.zh).slice(0, 200) } })}
+                      />
+                      <div className="field list">
+                        <p className="list-title">{ui("notes", uiLang)}</p>
+                        <p className="hint">{ui("notesHint", uiLang)}</p>
+                        {chat.notes.map((n, i) => (
+                          <details className="item" key={n.id}>
+                            <summary>
+                              <span className="item-name">{n.title || `${ui("note", uiLang)} ${i + 1}`}</span>
+                              <span className="item-tools">
+                                <button
+                                  type="button"
+                                  title={ui("remove", uiLang)}
+                                  aria-label={ui("remove", uiLang)}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setChat({ notes: chat.notes.filter((x) => x.id !== n.id) });
+                                  }}
+                                >✕</button>
+                              </span>
+                            </summary>
+                            <div className="note-edit">
+                              <label htmlFor={`nt-${n.id}`} className="sr-only">{ui("noteTitle", uiLang)}</label>
+                              <input
+                                id={`nt-${n.id}`}
+                                placeholder={ui("noteTitle", uiLang)}
+                                maxLength={120}
+                                value={n.title}
+                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, title: e.target.value } : x)) })}
+                              />
+                              <label htmlFor={`nb-${n.id}`} className="sr-only">{ui("noteBody", uiLang)}</label>
+                              <textarea
+                                id={`nb-${n.id}`}
+                                placeholder={ui("noteBody", uiLang)}
+                                maxLength={4000}
+                                value={n.body}
+                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, body: e.target.value } : x)) })}
+                              />
+                            </div>
+                          </details>
+                        ))}
+                        <button
+                          type="button"
+                          className="btn small"
+                          disabled={chat.notes.length >= 40}
+                          onClick={() => setChat({ notes: [...chat.notes, { id: newId(), title: "", body: "" }] })}
+                        >
+                          + {ui("add", uiLang)} {ui("note", uiLang)}
+                        </button>
+                      </div>
+                      <p className="hint">{ui("tryIt", uiLang)}</p>
+                      <Link href={`/builder/${slug}/chats`} className="btn small">{ui("chats", uiLang)}</Link>
+                    </>
+                  )}
+                </section>
                 {pub !== null && (
                   <button type="button" className="btn small danger" disabled={publishing} onClick={() => publish(false)}>{ui("unpublish", uiLang)}</button>
                 )}

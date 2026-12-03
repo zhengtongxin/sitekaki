@@ -115,6 +115,15 @@ export const demoDoc = (name?: string): SiteDoc => ({
     },
     createBlock("legal"),
   ],
+  chat: {
+    enabled: true,
+    greeting: l("Hi! Ask me about classes, prices or how to get started.", "您好！可以问我课程、价格或如何开始。"),
+    notes: [
+      { id: id(), title: "What to bring", body: "Wear comfortable sports clothes and bring a water bottle and a small towel. Gloves and wraps are free to borrow. Train barefoot on the mats." },
+      { id: id(), title: "Cancelling a class", body: "Cancel at least 12 hours before the class starts and the class goes back into your pack. Later cancellations and no-shows use up the class." },
+      { id: id(), title: "Beginners and age", body: "Complete beginners are welcome in every group class. Members must be 16 or older. Under-18s need a parent or guardian to sign the waiver." },
+    ],
+  },
 });
 
 export const blankDoc = (name: string): SiteDoc => ({

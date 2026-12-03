@@ -71,6 +71,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <Link className="btn" href={`/builder/${s.slug}/enquiries`}>
                       {ui("enquiries", lang)} ({leads[s.slug] ?? 0})
                     </Link>
+                    {s.draft.chat?.enabled && (
+                      <Link className="btn" href={`/builder/${s.slug}/chats`}>{ui("chats", lang)}</Link>
+                    )}
                     <DeleteSiteButton slug={s.slug} lang={lang} />
                   </div>
                 </li>

@@ -1,5 +1,5 @@
 import { BLOCK_MAP } from "./blocks";
-import { SiteDoc } from "./types";
+import { ChatConfig, SiteDoc } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -21,6 +21,20 @@ export function parseDoc(input: any): SiteDoc | null {
     whatsapp: String(input.whatsapp ?? "").replace(/\D/g, "").slice(0, 15),
     demo: !!input.demo,
     blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: b.data })),
+    ...(input.chat ? { chat: parseChat(input.chat) } : {}),
+  };
+}
+
+function parseChat(c: any): ChatConfig {
+  const notes = Array.isArray(c?.notes) ? c.notes.slice(0, 40) : [];
+  return {
+    enabled: !!c?.enabled,
+    greeting: { en: String(c?.greeting?.en ?? "").slice(0, 200), zh: String(c?.greeting?.zh ?? "").slice(0, 200) },
+    notes: notes.map((n: any) => ({
+      id: String(n?.id ?? "").slice(0, 20),
+      title: String(n?.title ?? "").slice(0, 120),
+      body: String(n?.body ?? "").slice(0, 4000),
+    })),
   };
 }
 

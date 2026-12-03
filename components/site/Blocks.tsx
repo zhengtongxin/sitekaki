@@ -3,6 +3,7 @@ import { Block, Lang, SiteDoc, pick } from "@/lib/types";
 import { safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
+import ChatWidget from "./ChatWidget";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -242,8 +243,10 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
   );
 }
 
-export function SiteFooter({ ctx }: { ctx: Ctx }) {
+/** `draftChat`: inside the builder, the assistant answers from the unpublished draft. */
+export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }) {
   const { doc, lang } = ctx;
+  const form = doc.blocks.find((b) => b.type === "contact");
   return (
     <>
       <footer className="s-footer">
@@ -251,10 +254,24 @@ export function SiteFooter({ ctx }: { ctx: Ctx }) {
           © {new Date().getFullYear()} {pick(doc.name, lang)}. {st("rights", lang)}
         </div>
       </footer>
-      {doc.whatsapp && (
-        <a className="s-wa" href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
-          {st("whatsapp", lang)}
-        </a>
+      {(doc.whatsapp || doc.chat?.enabled) && (
+        <div className="s-float">
+          {doc.chat?.enabled && (
+            <ChatWidget
+              slug={ctx.slug}
+              lang={lang}
+              greeting={pick(doc.chat.greeting, lang)}
+              whatsapp={doc.whatsapp || undefined}
+              formHref={form ? `#b-${form.id}` : undefined}
+              draft={draftChat}
+            />
+          )}
+          {doc.whatsapp && (
+            <a className="s-wa" href={`https://wa.me/${doc.whatsapp}`} target="_blank" rel="noopener noreferrer">
+              {st("whatsapp", lang)}
+            </a>
+          )}
+        </div>
       )}
     </>
   );
