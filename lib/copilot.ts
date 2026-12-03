@@ -5,7 +5,7 @@ import { Block, BlockType, L, SiteDoc, newId } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const MODEL = process.env.CHAT_MODEL || "openai/gpt-oss-120b";
+export const MODEL = process.env.CHAT_MODEL || "openai/gpt-oss-120b";
 
 /** One change the AI builder wants made to the site. The browser applies these to the draft. */
 export type Op =
@@ -67,7 +67,7 @@ const shape = (fields: Field[]): string =>
 const CATALOGUE = BLOCKS.map((b) => `- ${b.type} — ${b.label.en}: ${b.blurb.en}. data {${shape(b.fields)}}`).join("\n");
 
 /** The site as the model sees it: list item ids are dropped to keep it short. */
-function view(doc: SiteDoc) {
+export function view(doc: SiteDoc) {
   const strip = (v: any): any =>
     Array.isArray(v) ? v.map(strip) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "id").map(([k, x]) => [k, strip(x)])) : v;
   return {

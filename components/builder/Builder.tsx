@@ -25,6 +25,7 @@ import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/sit
 import UiLangToggle from "@/components/UiLangToggle";
 import FieldsEditor from "./Inspector";
 import Copilot from "./Copilot";
+import PublishCheck from "./PublishCheck";
 import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
 
@@ -132,6 +133,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [rw, setRw] = useState<"idle" | "busy" | "failed">("idle");
   const [undo, setUndo] = useState<{ id: string; data: Block["data"] } | null>(null);
   const [notice, setNotice] = useState(!!aiFellBack);
+  const [checking, setChecking] = useState(false);
+  const [cpAsk, setCpAsk] = useState<{ n: number; text: string } | null>(null);
 
   const docRef = useRef(doc);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -349,7 +352,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           {pub !== null && host && (
             <a className="btn" href={liveUrl(slug, host, pv)} target="_blank" rel="noopener noreferrer">{ui("viewLive", uiLang)} <Icon name="external" size={14} /></a>
           )}
-          <button type="button" className="btn primary" disabled={publishing || (pub !== null && !dirty)} onClick={() => publish(true)}>
+          <button type="button" className="btn primary" disabled={publishing || (pub !== null && !dirty)} onClick={() => setChecking(true)}>
             {pub === null ? ui("publish", uiLang) : dirty ? ui("publishChanges", uiLang) : ui("published", uiLang)}
           </button>
         </header>
@@ -487,6 +490,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               fresh={fresh}
               getDoc={() => docRef.current}
               onApply={applyOps}
+              ask={cpAsk}
               onUndo={
                 aiUndo
                   ? () => {
@@ -645,6 +649,32 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           </div>
         )}
       </DragOverlay>
+      {checking && (
+        <PublishCheck
+          slug={slug}
+          uiLang={uiLang}
+          doc={doc}
+          publishing={publishing}
+          live={pub !== null}
+          onClose={() => setChecking(false)}
+          onPublish={async () => {
+            await publish(true);
+            setChecking(false);
+          }}
+          onShow={(id) => {
+            setChecking(false);
+            setSel(id);
+            setTab("edit");
+            setRw("idle");
+            setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+          }}
+          onFix={(text) => {
+            setChecking(false);
+            openBuild();
+            setCpAsk({ n: Date.now(), text });
+          }}
+        />
+      )}
     </DndContext>
   );
 }

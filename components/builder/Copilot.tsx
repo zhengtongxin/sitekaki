@@ -24,12 +24,14 @@ interface Props {
   onApply: (ops: Op[]) => void;
   /** undoes the AI's most recent set of changes; null when there is nothing to undo */
   onUndo: (() => void) | null;
+  /** an instruction from elsewhere in the editor (the publish check); a new `n` sends it */
+  ask?: { n: number; text: string } | null;
 }
 
 const QUICK: UiKey[] = ["cpReview", "cpGaps", "cpTranslate", "cpPromo"];
 
 /** The owner's conversation with the AI builder, which edits the site itself. */
-export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }: Props) {
+export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, ask }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,14 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo }
     if (source) send(ui("cpImportMsg", uiLang), source);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!ask || ask.n === asked.current) return;
+    asked.current = ask.n;
+    send(ask.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
 
   const last = msgs[msgs.length - 1];
   return (
