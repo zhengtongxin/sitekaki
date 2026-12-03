@@ -81,9 +81,22 @@ export async function deleteSite(slug: string): Promise<boolean> {
   return !error && (data?.length ?? 0) > 0;
 }
 
-export async function addLead(lead: Omit<Lead, "id" | "createdAt">): Promise<boolean> {
-  const { error } = await (await db()).from("leads").insert(lead);
-  return !error;
+/**
+ * With SERVER_TOKEN set, visitors' writes go through database functions that
+ * check the token, so only this server can make them and the limits in them
+ * (per visitor, per site) cannot be skipped by calling the database directly.
+ * Without it the older direct writes are used.
+ */
+const TOKEN = process.env.SERVER_TOKEN || "";
+
+/** Stores an enquiry. "ip" and "limit" mean a visitor or a site has sent too many. */
+export async function addLead(lead: Omit<Lead, "id" | "createdAt">, ip: string): Promise<"ok" | "ip" | "limit" | "failed"> {
+  const client = await db();
+  if (!TOKEN) return (await client.from("leads").insert(lead)).error ? "failed" : "ok";
+  const { data, error } = await client.rpc("guest_add_lead", {
+    p_token: TOKEN, p_slug: lead.slug, p_name: lead.name, p_contact: lead.contact, p_message: lead.message, p_lang: lead.lang, p_ip: ip,
+  });
+  return !error && (data === "ok" || data === "ip" || data === "limit") ? data : "failed";
 }
 
 export async function listLeads(slug: string): Promise<Lead[]> {
@@ -103,14 +116,30 @@ export async function countLeads(): Promise<Record<string, number>> {
   return out;
 }
 
-/** Counts one assistant message against the site's daily allowance; false when used up. */
-export async function chatTake(slug: string): Promise<boolean> {
-  const { data, error } = await (await db()).rpc("chat_take", { p_slug: slug });
-  return !error && data === true;
+/** Counts one visitor message. "ip": this visitor is sending too many; "limit": the site's day is used up. */
+export async function chatTake(slug: string, ip: string): Promise<"ok" | "ip" | "limit"> {
+  const client = await db();
+  if (!TOKEN) {
+    const { data, error } = await client.rpc("chat_take", { p_slug: slug });
+    return !error && data === true ? "ok" : "limit";
+  }
+  const { data, error } = await client.rpc("guest_chat_take", { p_token: TOKEN, p_slug: slug, p_ip: ip });
+  return !error && data === "ok" ? "ok" : data === "ip" ? "ip" : "limit";
 }
 
 export async function logChat(row: Omit<ChatLog, "id" | "createdAt"> & { slug: string }): Promise<void> {
-  await (await db()).from("chat_logs").insert(row);
+  const client = await db();
+  if (!TOKEN) await client.from("chat_logs").insert(row);
+  else await client.rpc("guest_log_chat", { p_token: TOKEN, p_slug: row.slug, p_question: row.question, p_answer: row.answer, p_answered: row.answered, p_lang: row.lang });
+}
+
+/**
+ * Counts one AI request by the signed-in owner against their allowance
+ * (12 a minute, 200 a day, kept in the database). False when it is used up.
+ */
+export async function aiTake(): Promise<boolean> {
+  const { data, error } = await (await db()).rpc("ai_take");
+  return !error && data === true;
 }
 
 export async function listChatLogs(slug: string): Promise<ChatLog[]> {

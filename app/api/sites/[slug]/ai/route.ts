@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { rewriteSection } from "@/lib/ai";
 import { BLOCK_MAP } from "@/lib/blocks";
 import { allow } from "@/lib/rateLimit";
-import { getSite } from "@/lib/store";
+import { aiTake, getSite } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { BlockType } from "@/lib/types";
 
@@ -15,6 +15,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const site = await getSite((await params).slug);
   if (!site) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (!allow(`rewrite:${user.id}`, 6)) return NextResponse.json({ error: "busy" }, { status: 429 });
+  // The lasting allowance (per minute and per day) is counted in the database.
+  if (!(await aiTake())) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const body = await req.json().catch(() => null);
   const type = String(body?.type ?? "") as BlockType;

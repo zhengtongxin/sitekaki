@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { allow } from "@/lib/rateLimit";
 import { draftReply } from "@/lib/replyDraft";
-import { getSite, listLeads } from "@/lib/store";
+import { aiTake, getSite, listLeads } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -14,6 +14,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const site = await getSite(slug);
   if (!site) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (!allow(`reply:${user.id}`, 10)) return NextResponse.json({ error: "busy" }, { status: 429 });
+  // The lasting allowance (per minute and per day) is counted in the database.
+  if (!(await aiTake())) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const body = await req.json().catch(() => null);
   const lead = (await listLeads(slug)).find((x) => x.id === String(body?.id ?? ""));

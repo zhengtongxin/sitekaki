@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { answer, Turn } from "@/lib/chat";
 import { redact } from "@/lib/knowledge";
 import { allow, clientIp } from "@/lib/rateLimit";
-import { addLead, chatTake, getPublished, getSite, logChat } from "@/lib/store";
+import { addLead, aiTake, chatTake, getPublished, getSite, logChat } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
@@ -26,35 +26,41 @@ export async function POST(req: Request, { params }: Ctx) {
   if (origin && new URL(origin).host !== req.headers.get("host")) {
     return NextResponse.json({ error: "origin" }, { status: 403 });
   }
-  if (!allow(`chat:${clientIp(req)}`, 8)) {
-    return NextResponse.json({ reply: say(lang, "You're sending messages very quickly. Please wait a minute and try again.", "您发送得太快了，请稍等一分钟再试。"), answered: true }, { status: 429 });
-  }
+  const ip = clientIp(req);
+  const slow = () =>
+    NextResponse.json({ reply: say(lang, "You're sending messages very quickly. Please wait a while and try again.", "您发送得太快了，请稍后再试。"), answered: true }, { status: 429 });
+  if (!allow(`chat:${ip}`, 8)) return slow();
 
   const draft = body?.draft === true;
   if (draft && !(await currentUser())) return NextResponse.json({ error: "auth" }, { status: 401 });
   const doc = draft ? (await getSite(slug))?.draft : await getPublished(slug);
   if (!doc?.chat?.enabled) return NextResponse.json({ error: "not found" }, { status: 404 });
 
-  if (!draft && !(await chatTake(slug))) {
+  // Testing a draft spends the owner's own AI allowance; visitors spend the site's.
+  const taken = draft ? ((await aiTake()) ? "ok" : "ip") : await chatTake(slug, ip);
+  if (taken === "ip") return slow();
+  if (taken === "limit") {
     return NextResponse.json({
       reply: say(lang, "The assistant has reached today's message limit. Please contact us directly.", "助手已达到今日的消息上限。请直接联系我们。"),
       answered: false,
     });
   }
 
-  const history: Turn[] = (Array.isArray(body?.history) ? body.history.slice(-8) : [])
-    .map((t: { role?: string; text?: string }) => ({
-      role: t?.role === "assistant" ? ("assistant" as const) : ("user" as const),
-      text: String(t?.text ?? "").slice(0, 1000),
-    }))
-    .filter((t: Turn) => t.text);
+  // The browser sends the conversation so far, and a browser can send anything. Only the
+  // visitor's own earlier messages are used: lines claiming to be the assistant's are
+  // dropped, so nobody can script what the assistant "already said".
+  const history: Turn[] = (Array.isArray(body?.history) ? body.history.slice(-12) : [])
+    .filter((t: { role?: string }) => t?.role !== "assistant")
+    .map((t: { text?: string }) => ({ role: "user" as const, text: String(t?.text ?? "").slice(0, 500) }))
+    .filter((t: Turn) => t.text)
+    .slice(-6);
 
   try {
     const { lead, ...result } = await answer(doc, question, history, lang);
     // A booking or contact request taken in chat lands in the owner's Enquiries, like the form.
     let state: "saved" | "failed" | "test" | undefined;
-    if (lead) state = draft ? "test" : (await addLead({ slug, name: lead.name, contact: lead.contact, message: `[${lang === "zh" ? "聊天" : "Chat"}] ${lead.message}`, lang })) ? "saved" : "failed";
-    if (!draft) await logChat({ slug, question: redact(question), answer: result.reply.slice(0, 4000), answered: result.answered, lang });
+    if (lead) state = draft ? "test" : (await addLead({ slug, name: lead.name, contact: lead.contact, message: `[${lang === "zh" ? "聊天" : "Chat"}] ${lead.message}`, lang }, ip)) === "ok" ? "saved" : "failed";
+    if (!draft) await logChat({ slug, question: redact(question), answer: redact(result.reply).slice(0, 4000), answered: result.answered, lang });
     return NextResponse.json({ ...result, ...(state ? { lead: state } : {}) });
   } catch (e) {
     console.error("chat failed", e instanceof Error ? e.message : e);

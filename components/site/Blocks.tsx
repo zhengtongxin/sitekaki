@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Block, Lang, SiteDoc, pick, waLink } from "@/lib/types";
-import { linkUrl, safeUrl } from "@/lib/validate";
+import { linkUrl, safeEmail, safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
@@ -210,9 +210,9 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             <div>
               {t(d.intro) && <p className="s-prose">{t(d.intro)}</p>}
               <ul className="s-contact-list">
-                {d.email && (
+                {safeEmail(d.email) && (
                   <li>
-                    {st("email", lang)}: <a href={`mailto:${d.email}`}>{d.email}</a>
+                    {st("email", lang)}: <a href={`mailto:${safeEmail(d.email)}`}>{safeEmail(d.email)}</a>
                   </li>
                 )}
                 {d.phone && (

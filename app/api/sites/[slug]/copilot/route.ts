@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { copilot, CopilotTurn } from "@/lib/copilot";
 import { allow } from "@/lib/rateLimit";
-import { getSite, listChatLogs } from "@/lib/store";
+import { aiTake, getSite, listChatLogs } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { parseDoc } from "@/lib/validate";
 
@@ -18,6 +18,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const site = await getSite(slug);
   if (!site) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (!allow(`copilot:${user.id}`, 10)) return NextResponse.json({ error: "busy" }, { status: 429 });
+  // The lasting allowance (per minute and per day) is counted in the database.
+  if (!(await aiTake())) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const body = await req.json().catch(() => null);
   const message = String(body?.message ?? "").trim().slice(0, 4000);

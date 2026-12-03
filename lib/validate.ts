@@ -1,4 +1,5 @@
 import { BLOCK_MAP } from "./blocks";
+import { sanitizeData } from "./sanitize";
 import { ChatConfig, SiteDoc } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -11,7 +12,7 @@ export function parseDoc(input: any): SiteDoc | null {
   if (!theme || !/^#[0-9a-fA-F]{6}$/.test(theme.primary)) return null;
   if (!Array.isArray(blocks) || blocks.length > 60) return null;
   for (const b of blocks) {
-    if (!b || typeof b.id !== "string" || !BLOCK_MAP[b.type as keyof typeof BLOCK_MAP]) return null;
+    if (!b || typeof b.id !== "string" || !/^[\w-]{1,24}$/.test(b.id) || !BLOCK_MAP[b.type as keyof typeof BLOCK_MAP]) return null;
     if (!b.data || typeof b.data !== "object") return null;
   }
   if (JSON.stringify(input).length > 400_000) return null;
@@ -24,7 +25,7 @@ export function parseDoc(input: any): SiteDoc | null {
       : {}),
     demo: !!input.demo,
     ...(input.kind === "personal" ? { kind: "personal" as const } : {}),
-    blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: b.data })),
+    blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: sanitizeData(BLOCK_MAP[b.type as keyof typeof BLOCK_MAP].fields, b.data) })),
     ...(input.chat ? { chat: parseChat(input.chat) } : {}),
   };
 }
@@ -46,12 +47,23 @@ function parseChat(c: any): ChatConfig {
 /** Links a person puts on their own page: websites, email and phone. */
 export const linkUrl = (u: unknown): string => {
   const s = String(u ?? "").trim();
+  if (/["'<>\\\s]/.test(s)) return "";
   if (/^(https?:\/\/|mailto:|tel:)/i.test(s)) return s;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return `mailto:${s}`;
   return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? `https://${s}` : "";
 };
 
+/**
+ * Quotes, brackets, backslashes and spaces are refused too: these links are
+ * also placed inside a CSS url("…"), where such characters could end it early.
+ */
 export const safeUrl = (u: unknown): string => {
   const s = String(u ?? "").trim();
-  return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : "";
+  return /^(https?:\/\/|\/(?!\/))/i.test(s) && !/["'()\\<>\s]/.test(s) ? s : "";
+};
+
+/** An email address safe to place after mailto:, or "" when it is not one. */
+export const safeEmail = (u: unknown): string => {
+  const s = String(u ?? "").trim();
+  return /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(s) ? s : "";
 };

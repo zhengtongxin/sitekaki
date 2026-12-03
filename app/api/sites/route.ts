@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSite, listSites } from "@/lib/store";
+import { aiTake, createSite, listSites } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { blankDoc, demoDoc, Draft, moduleDoc, personalDemoDoc, personalDoc } from "@/lib/seed";
 import { MODULES } from "@/lib/blocks";
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     let draft: Draft | undefined;
     if (about.length >= 20) {
       ai = false;
-      if (allow(`draft:${user.id}`, 4)) {
+      if (allow(`draft:${user.id}`, 4) && (await aiTake())) {
         try {
           draft = await draftSite(name, about);
           ai = true;

@@ -116,7 +116,7 @@ const UI = {
   cpChanges: { en: "changes made", zh: "处修改" },
   cpUndo: { en: "Undo the AI's last changes", zh: "撤销 AI 刚才的修改" },
   cpFailed: { en: "I could not do that just now. Please try again.", zh: "暂时无法完成，请再试一次。" },
-  cpBusy: { en: "That's a lot of requests. Please wait a minute and try again.", zh: "请求太频繁了，请稍等一分钟再试。" },
+  cpBusy: { en: "You have reached the AI limit for now (12 requests a minute, 200 a day). Please try again later.", zh: "已达到目前的 AI 使用上限（每分钟 12 次，每天 200 次）。请稍后再试。" },
   cpNote: { en: "AI can make mistakes. Check prices, times and contact details before you publish.", zh: "AI 可能出错。发布前请核对价格、时间和联系方式。" },
   cpReview: { en: "Review my site and tell me what is missing", zh: "检查我的网站，告诉我缺什么" },
   cpGaps: { en: "What did visitors ask that the chatbot could not answer?", zh: "访客问了哪些聊天机器人答不上的问题？" },
