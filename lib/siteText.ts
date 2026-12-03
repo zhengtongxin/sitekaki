@@ -31,6 +31,10 @@ const T = {
   chatForm: { en: "Leave a message", zh: "留言" },
   chatError: { en: "Something went wrong. Please try again.", zh: "出了点问题，请再试一次。" },
   chatDraft: { en: "Test mode: answering from your unpublished draft.", zh: "测试模式：根据未发布的草稿回答。" },
+  hours: { en: "Hours", zh: "营业时间" },
+  directions: { en: "Get directions", zh: "查看路线" },
+  mapOf: { en: "Map of", zh: "地图：" },
+  usual: { en: "Usual price", zh: "原价" },
   email: { en: "Email", zh: "电邮" },
   phone: { en: "Phone", zh: "电话" },
 } as const;

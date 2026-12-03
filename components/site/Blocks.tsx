@@ -214,10 +214,147 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           ))}
         </Section>
       );
+    case "announce": {
+      const href = safeUrl(d.linkUrl) || contactTarget(doc);
+      return (
+        <aside id={`b-${block.id}`} className="s-announce">
+          <div className="s-wrap">
+            <span>{t(d.text)}</span>
+            {t(d.linkText) && <a href={href}>{t(d.linkText)} →</a>}
+          </div>
+        </aside>
+      );
+    }
+    case "offer":
+      return (
+        <section id={`b-${block.id}`} className={`s-sec s-offer${alt ? " s-alt" : ""}`}>
+          <div className="s-wrap">
+            <div className="s-offer-card">
+              <div>
+                {t(d.badge) && <p className="s-badge">{t(d.badge)}</p>}
+                <h2>{t(d.title)}</h2>
+                {t(d.body) && <p className="s-prose">{t(d.body)}</p>}
+                {t(d.terms) && <p className="s-fine">{t(d.terms)}</p>}
+              </div>
+              <div className="s-offer-side">
+                {d.price && (
+                  <p className="s-offer-price">
+                    {d.price}
+                    {d.was && (
+                      <s>
+                        <span className="s-sr">{st("usual", lang)} </span>
+                        {d.was}
+                      </s>
+                    )}
+                  </p>
+                )}
+                {t(d.cta) && (
+                  <a className="s-btn" href={contactTarget(doc)}>
+                    {t(d.cta)}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    case "trust":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <ul className="s-trust-list">
+            {list(d.items).map((it) => (
+              <li key={it.id}>
+                {safeUrl(it.logo) ? (
+                  <img src={safeUrl(it.logo)} alt="" loading="lazy" />
+                ) : (
+                  <span className="s-tick" aria-hidden="true">✓</span>
+                )}
+                <span>
+                  <strong>{t(it.name)}</strong>
+                  {t(it.detail) && <small>{t(it.detail)}</small>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      );
+    case "faq":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)} narrow>
+          {list(d.items).map((it) => (
+            <details key={it.id}>
+              <summary>{t(it.q)}</summary>
+              <p>{t(it.a)}</p>
+            </details>
+          ))}
+        </Section>
+      );
+    case "locations":
+      return (
+        <Section alt={alt} block={block} title={t(d.title)}>
+          <div className="s-grid s-loc-grid">
+            {list(d.items).map((it) => {
+              const address = t(it.address);
+              const q = encodeURIComponent(address);
+              const wa = String(it.whatsapp ?? "").replace(/\D/g, "");
+              return (
+                <article className="s-card s-loc" key={it.id}>
+                  <h3>{t(it.name)}</h3>
+                  {address && <p className="s-loc-address">{address}</p>}
+                  <dl>
+                    {t(it.mrt) && (
+                      <div>
+                        <dt>MRT</dt>
+                        <dd>{t(it.mrt)}</dd>
+                      </div>
+                    )}
+                    {t(it.hours) && (
+                      <div>
+                        <dt>{st("hours", lang)}</dt>
+                        <dd>{t(it.hours)}</dd>
+                      </div>
+                    )}
+                    {it.phone && (
+                      <div>
+                        <dt>{st("phone", lang)}</dt>
+                        <dd>
+                          <a href={`tel:${String(it.phone).replace(/[^\d+]/g, "")}`}>{it.phone}</a>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                  <p className="s-loc-links">
+                    {address && (
+                      <a className="s-link" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">
+                        {st("directions", lang)} ↗
+                      </a>
+                    )}
+                    {wa && (
+                      <a className="s-link" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">
+                        {st("whatsapp", lang)} ↗
+                      </a>
+                    )}
+                  </p>
+                  {d.showMap && address && (
+                    <iframe
+                      className="s-map"
+                      title={`${st("mapOf", lang)} ${t(it.name)}`}
+                      src={`https://www.google.com/maps?q=${q}&output=embed`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      style={ctx.inert ? { pointerEvents: "none" } : undefined}
+                    />
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </Section>
+      );
   }
 }
 
-const NAV_TYPES = ["about", "services", "team", "reviews", "gallery", "hours", "contact"];
+const NAV_TYPES = ["about", "services", "team", "reviews", "gallery", "hours", "locations", "faq", "contact"];
 
 export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
   const { doc, lang } = ctx;

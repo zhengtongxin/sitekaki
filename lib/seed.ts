@@ -16,6 +16,15 @@ export const demoDoc = (name?: string): SiteDoc => ({
   blocks: [
     {
       id: id(),
+      type: "announce",
+      data: {
+        text: l("New members: your first class is S$18, gloves included.", "新学员：首堂课 S$18，含拳套。"),
+        linkText: l("Book a trial", "预约体验课"),
+        linkUrl: "",
+      },
+    },
+    {
+      id: id(),
       type: "hero",
       data: {
         eyebrow: l("Boxing · Kickboxing · Muay Thai — Singapore", "拳击 · 踢拳 · 泰拳 — 新加坡"),
@@ -55,6 +64,19 @@ export const demoDoc = (name?: string): SiteDoc => ({
     },
     {
       id: id(),
+      type: "offer",
+      data: {
+        badge: l("First visit", "首次光临"),
+        title: l("Trial class for S$18", "体验课 S$18"),
+        body: l("One 60-minute group class in any discipline, with loan gloves and wraps. Stay after for a chat with your coach about where to start.", "一堂 60 分钟团体课，项目任选，含借用拳套和绑手带。课后可与教练聊聊从哪里开始。"),
+        price: "S$18",
+        was: "S$27",
+        cta: l("Book my trial", "预约体验课"),
+        terms: l("New members only. One trial per person.", "仅限新学员，每人一次。"),
+      },
+    },
+    {
+      id: id(),
       type: "team",
       data: {
         title: l("Your coaches", "教练团队"),
@@ -86,6 +108,30 @@ export const demoDoc = (name?: string): SiteDoc => ({
           { id: id(), quote: l("Sample review: I had never thrown a punch before. Three months in, I look forward to every class.", "示例评价：我以前从没打过拳。三个月后，我每堂课都很期待。"), author: "Sample member A", rating: 5 },
           { id: id(), quote: l("Sample review: Small classes make a huge difference. The coaches remember what you worked on last week.", "示例评价：小班教学差别很大。教练记得您上周练过什么。"), author: "Sample member B", rating: 5 },
           { id: id(), quote: l("Sample review: Clean, friendly and properly technical.", "示例评价：干净、亲切，而且技术讲解到位。"), author: "Sample member C", rating: 4 },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "trust",
+      data: {
+        title: l("Why train with us", "选择我们的理由"),
+        items: [
+          { id: id(), name: l("Sample badge: first-aid trained coaches", "示例标志：教练均受急救训练"), detail: l("Replace with your real certificates", "请替换为您的真实证书"), logo: "" },
+          { id: id(), name: l("Sample badge: eight people per class", "示例标志：每班最多八人"), detail: l("", ""), logo: "" },
+          { id: id(), name: l("Sample badge: equipment cleaned daily", "示例标志：器材每日清洁"), detail: l("", ""), logo: "" },
+        ],
+      },
+    },
+    {
+      id: id(),
+      type: "faq",
+      data: {
+        title: l("Common questions", "常见问题"),
+        items: [
+          { id: id(), q: l("I have never trained before. Is that fine?", "我完全没有基础，可以吗？"), a: l("Yes. Every group class is open to complete beginners, and classes are capped at eight people so your coach can guide you.", "可以。所有团体课都欢迎零基础学员，每班最多八人，教练能照顾到每个人。") },
+          { id: id(), q: l("What should I bring?", "需要带什么？"), a: l("Comfortable sports clothes, a water bottle and a small towel. Gloves and wraps are free to borrow.", "舒适的运动服、水瓶和小毛巾。拳套和绑手带可免费借用。") },
+          { id: id(), q: l("Can I cancel a class?", "可以取消课程吗？"), a: l("Cancel at least 12 hours before the class and it goes back into your pack.", "开课前至少 12 小时取消，课程会退回您的配套。") },
         ],
       },
     },

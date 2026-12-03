@@ -288,6 +288,148 @@ export const BLOCKS: BlockDef[] = [
       ],
     }),
   },
+  {
+    type: "announce",
+    label: l("Announcement bar", "公告栏"),
+    blurb: l("One line for a promo, notice or cut-off time", "一行促销、通知或截单时间"),
+    icon: "▬",
+    fields: [
+      { key: "text", label: l("Announcement", "公告内容"), kind: "text" },
+      { key: "linkText", label: l("Link text (optional)", "链接文字（可选）"), kind: "text" },
+      {
+        key: "linkUrl",
+        label: l("Link address (optional)", "链接地址（可选）"),
+        kind: "plain",
+        hint: l("Leave empty to point to your enquiry form or WhatsApp.", "留空则指向咨询表单或 WhatsApp。"),
+      },
+    ],
+    create: () => ({
+      text: l("Free delivery for orders above S$60 this month.", "本月订单满 S$60 免运费。"),
+      linkText: l("", ""),
+      linkUrl: "",
+    }),
+  },
+  {
+    type: "offer",
+    label: l("First-visit offer", "首次体验优惠"),
+    blurb: l("A trial or first-time deal with one clear button", "体验课或新客优惠，配一个明确的按钮"),
+    icon: "✦",
+    fields: [
+      { key: "badge", label: l("Small label", "小标签"), kind: "text" },
+      { key: "title", label: l("Offer headline", "优惠标题"), kind: "text" },
+      { key: "body", label: l("What is included", "包含内容"), kind: "long" },
+      { key: "price", label: l("Offer price", "优惠价"), kind: "plain" },
+      { key: "was", label: l("Usual price (optional)", "原价（可选）"), kind: "plain" },
+      { key: "cta", label: l("Button text", "按钮文字"), kind: "text" },
+      { key: "terms", label: l("Conditions (optional)", "条件（可选）"), kind: "text" },
+    ],
+    create: () => ({
+      badge: l("First visit", "首次光临"),
+      title: l("Try us for less", "优惠体验"),
+      body: l("Say what a new customer gets and how long it lasts.", "说明新顾客能得到什么，以及有效期多长。"),
+      price: "S$20",
+      was: "S$40",
+      cta: l("Claim this offer", "领取优惠"),
+      terms: l("New customers only. One per person.", "仅限新顾客，每人一次。"),
+    }),
+  },
+  {
+    type: "trust",
+    label: l("Trust strip", "信誉标志"),
+    blurb: l("Licences, awards, press mentions and client logos", "执照、奖项、媒体报道和客户标志"),
+    icon: "✓",
+    fields: [
+      { key: "title", label: l("Heading (optional)", "标题（可选）"), kind: "text" },
+      {
+        key: "items",
+        label: l("Badges", "标志"),
+        kind: "list",
+        itemLabel: l("Badge", "标志"),
+        fields: [
+          { key: "name", label: l("Name", "名称"), kind: "text" },
+          { key: "detail", label: l("Small line (optional)", "补充说明（可选）"), kind: "text" },
+          { key: "logo", label: l("Logo image link (optional)", "标志图片链接（可选）"), kind: "plain" },
+        ],
+        newItem: () => ({ name: l("Licence or award", "执照或奖项"), detail: l("", ""), logo: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Why customers trust us", "顾客信赖我们的原因"),
+      items: [
+        { id: newId(), name: l("Your licence or registration", "您的执照或注册"), detail: l("Number or year", "编号或年份"), logo: "" },
+        { id: newId(), name: l("An award you won", "您获得的奖项"), detail: l("Year", "年份"), logo: "" },
+        { id: newId(), name: l("Where you were featured", "报道过您的媒体"), detail: l("", ""), logo: "" },
+      ],
+    }),
+  },
+  {
+    type: "faq",
+    label: l("Questions and answers", "常见问题"),
+    blurb: l("Fold-out answers; the AI assistant uses them too", "可展开的问答；AI 助手也会参考"),
+    icon: "?",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      {
+        key: "items",
+        label: l("Questions", "问题"),
+        kind: "list",
+        itemLabel: l("Question", "问题"),
+        fields: [
+          { key: "q", label: l("Question", "问题"), kind: "text" },
+          { key: "a", label: l("Answer", "回答"), kind: "long" },
+        ],
+        newItem: () => ({ q: l("New question", "新问题"), a: l("", "") }),
+      },
+    ],
+    create: () => ({
+      title: l("Common questions", "常见问题"),
+      items: [
+        { id: newId(), q: l("Do I need to book ahead?", "需要提前预约吗？"), a: l("Write your answer here.", "在此填写回答。") },
+        { id: newId(), q: l("How can I pay?", "可以怎样付款？"), a: l("Write your answer here.", "在此填写回答。") },
+        { id: newId(), q: l("Can I cancel or reschedule?", "可以取消或改期吗？"), a: l("Write your answer here.", "在此填写回答。") },
+      ],
+    }),
+  },
+  {
+    type: "locations",
+    label: l("Outlets and map", "分店与地图"),
+    blurb: l("Each outlet with address, nearest MRT, contact and a map", "每间分店的地址、最近地铁站、联系方式和地图"),
+    icon: "⚑",
+    fields: [
+      { key: "title", label: l("Heading", "标题"), kind: "text" },
+      { key: "showMap", label: l("Show a map for each outlet", "为每间分店显示地图"), kind: "toggle" },
+      {
+        key: "items",
+        label: l("Outlets", "分店"),
+        kind: "list",
+        itemLabel: l("Outlet", "分店"),
+        fields: [
+          { key: "name", label: l("Outlet name", "分店名称"), kind: "text" },
+          { key: "address", label: l("Address", "地址"), kind: "long" },
+          { key: "mrt", label: l("Nearest MRT (optional)", "最近地铁站（可选）"), kind: "text" },
+          { key: "hours", label: l("Opening hours (optional)", "营业时间（可选）"), kind: "text" },
+          { key: "phone", label: l("Phone (optional)", "电话（可选）"), kind: "plain" },
+          { key: "whatsapp", label: l("WhatsApp number (optional)", "WhatsApp 号码（可选）"), kind: "plain", hint: l("With country code, for example 6591234567.", "含国家代码，例如 6591234567。") },
+        ],
+        newItem: () => ({ name: l("New outlet", "新分店"), address: l("", ""), mrt: l("", ""), hours: l("", ""), phone: "", whatsapp: "" }),
+      },
+    ],
+    create: () => ({
+      title: l("Where to find us", "我们的位置"),
+      showMap: true,
+      items: [
+        {
+          id: newId(),
+          name: l("Main outlet", "总店"),
+          address: l("Your street address, Singapore 000000", "您的地址，新加坡 000000"),
+          mrt: l("5 minutes from your nearest MRT", "距最近地铁站 5 分钟"),
+          hours: l("Daily, 10am – 8pm", "每天上午 10 点至晚上 8 点"),
+          phone: "",
+          whatsapp: "",
+        },
+      ],
+    }),
+  },
 ];
 
 export const BLOCK_MAP = Object.fromEntries(BLOCKS.map((b) => [b.type, b])) as Record<BlockType, BlockDef>;

@@ -13,7 +13,12 @@ export type BlockType =
   | "gallery"
   | "hours"
   | "contact"
-  | "legal";
+  | "legal"
+  | "announce"
+  | "offer"
+  | "trust"
+  | "faq"
+  | "locations";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Block {
