@@ -289,3 +289,30 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .create input[type="checkbox"] { width: auto !important; flex-shrink: 0; border: 0; padding: 0; margin: 0; }
 .create .need > span { flex: 1; min-width: 0; }
 .create .radio { cursor: pointer; }
+
+/* ---- AI builder chat ---- */
+.bld { grid-template-columns: 252px minmax(0, 1fr) 372px; }
+.bld-right { display: flex; flex-direction: column; }
+.bld-right > * { flex-shrink: 0; }
+.cp-wrap { flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
+.cp-wrap[hidden] { display: none; }
+.cp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.cp-log { flex: 1; min-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.cp-msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cp-msg.bot { align-self: flex-start; background: var(--ai-soft); color: #1d1a45; border-bottom-left-radius: 3px; }
+.cp-msg.me { align-self: flex-end; background: var(--night); color: #fff; border-bottom-right-radius: 3px; }
+.cp-msg.failed { background: #fdeceb; color: #7a1a12; }
+.cp-msg.typing { color: var(--ai-ink); font-style: italic; }
+.cp-done { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; font-weight: 650; color: #0d5c31; }
+.cp-undo { align-self: flex-start; }
+.cp-quick button { text-align: left; }
+.cp-form { display: grid; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--ai) border-box; }
+.cp-form textarea { border: 0; outline: 0; resize: none; width: 100%; font-size: 14px; background: transparent; }
+.cp-form:focus-within { box-shadow: 0 0 0 3px rgba(124,108,255,.22); }
+.cp-form .btn { justify-self: end; }
+.cp-note { font-size: 11.5px; color: var(--muted); }
+.start-ai { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 8px; border: 1px solid transparent; background: linear-gradient(#fbfaff, #fbfaff) padding-box, var(--ai) border-box; font-size: 13px; color: var(--ai-ink); }
+.start-ai .ic { margin-top: 2px; }
+.dash-top a { color: #fff; }
+.bld-top .btn.active { background: #2a2666; border-color: #5a4fe0; }
+@media (max-width: 980px) { .bld { grid-template-columns: minmax(0, 1fr); } .cp-log { max-height: 50vh; } }

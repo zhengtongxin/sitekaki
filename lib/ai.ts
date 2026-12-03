@@ -1,6 +1,7 @@
 import "server-only";
 import { generateText } from "ai";
 import { BLOCK_MAP, createBlock, Field } from "./blocks";
+import { looseJson } from "./copilot";
 import { Draft } from "./seed";
 import { BlockType, L, newId } from "./types";
 
@@ -18,10 +19,9 @@ async function askJson(instructions: string, prompt: string): Promise<any> {
     temperature: 0.4,
     timeout: 55000,
   });
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("no json");
-  return JSON.parse(text.slice(start, end + 1));
+  const out = looseJson(text);
+  if (!out) throw new Error("no json");
+  return out;
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");

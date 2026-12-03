@@ -9,6 +9,8 @@ interface Msg {
   text: string;
   /** the assistant could not answer: offer ways to reach a person */
   handover?: boolean;
+  /** the assistant passed the visitor's request to the business */
+  lead?: "saved" | "failed" | "test";
 }
 
 interface Props {
@@ -20,9 +22,11 @@ interface Props {
   formHref?: string;
   /** owner testing an unpublished draft inside the builder */
   draft?: boolean;
+  /** one-tap starter questions, chosen from the sections the site has */
+  topics?: string[];
 }
 
-export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHref, draft }: Props) {
+export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHref, draft, topics }: Props) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -38,9 +42,9 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [msgs, busy]);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    const q = text.trim();
+  async function send(e: React.FormEvent | null, preset?: string) {
+    e?.preventDefault();
+    const q = (preset ?? text).trim();
     if (!q || busy) return;
     const history = msgs.slice(-8).map(({ role, text }) => ({ role, text }));
     setMsgs((m) => [...m, { role: "user", text: q }]);
@@ -54,7 +58,7 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
       });
       const data = await res.json().catch(() => null);
       if (!data?.reply) throw new Error();
-      setMsgs((m) => [...m, { role: "assistant", text: data.reply, handover: data.answered === false }]);
+      setMsgs((m) => [...m, { role: "assistant", text: data.reply, handover: data.answered === false || data.lead === "failed", lead: data.lead }]);
     } catch {
       setMsgs((m) => [...m, { role: "assistant", text: st("chatError", lang), handover: true }]);
     }
@@ -73,9 +77,19 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
           <div className="s-chat-log" ref={logRef} role="log" aria-live="polite">
             {draft && <p className="s-chat-note">{st("chatDraft", lang)}</p>}
             <p className="s-chat-msg bot">{greeting}</p>
+            {msgs.length === 0 && !!topics?.length && (
+              <div className="s-chat-topics">
+                {topics.map((q) => (
+                  <button key={q} type="button" onClick={() => send(null, q)}>{q}</button>
+                ))}
+              </div>
+            )}
             {msgs.map((m, i) => (
               <div key={i} className={`s-chat-msg ${m.role === "user" ? "me" : "bot"}`}>
                 {m.text}
+                {m.lead && m.lead !== "failed" && (
+                  <span className="s-chat-lead">✓ {st(m.lead === "test" ? "chatLeadTest" : "chatLead", lang)}</span>
+                )}
                 {m.handover && (whatsappHref || formHref) && (
                   <span className="s-chat-actions">
                     {whatsappHref && (

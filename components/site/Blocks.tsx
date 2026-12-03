@@ -465,6 +465,15 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
 export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }) {
   const { doc, lang } = ctx;
   const form = doc.blocks.find((b) => b.type === "contact");
+  const has = (...types: string[]) => doc.blocks.some((b) => types.includes(b.type));
+  const topics = [
+    has("services") && st("tPrices", lang),
+    has("timetable") && st("tTimetable", lang),
+    has("payment") && st("tPay", lang),
+    has("hours", "locations") && st("tHours", lang),
+    has("offer") && st("tOffer", lang),
+    st("tBook", lang),
+  ].filter(Boolean) as string[];
   return (
     <>
       <footer className="s-footer">
@@ -482,6 +491,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
               whatsappHref={doc.whatsapp ? siteWa(doc, lang) : undefined}
               formHref={form ? `#b-${form.id}` : undefined}
               draft={draftChat}
+              topics={topics.slice(0, 5)}
             />
           )}
           {doc.whatsapp && (

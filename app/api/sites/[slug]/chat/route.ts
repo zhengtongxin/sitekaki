@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { answer, Turn } from "@/lib/chat";
 import { redact } from "@/lib/knowledge";
 import { allow, clientIp } from "@/lib/rateLimit";
-import { chatTake, getPublished, getSite, logChat } from "@/lib/store";
+import { addLead, chatTake, getPublished, getSite, logChat } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
@@ -50,9 +50,12 @@ export async function POST(req: Request, { params }: Ctx) {
     .filter((t: Turn) => t.text);
 
   try {
-    const result = await answer(doc, question, history, lang);
+    const { lead, ...result } = await answer(doc, question, history, lang);
+    // A booking or contact request taken in chat lands in the owner's Enquiries, like the form.
+    let state: "saved" | "failed" | "test" | undefined;
+    if (lead) state = draft ? "test" : (await addLead({ slug, name: lead.name, contact: lead.contact, message: `[${lang === "zh" ? "聊天" : "Chat"}] ${lead.message}`, lang })) ? "saved" : "failed";
     if (!draft) await logChat({ slug, question: redact(question), answer: result.reply.slice(0, 4000), answered: result.answered, lang });
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, ...(state ? { lead: state } : {}) });
   } catch (e) {
     console.error("chat failed", e instanceof Error ? e.message : e);
     return NextResponse.json({

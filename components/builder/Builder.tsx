@@ -24,6 +24,8 @@ import { liveUrl, ui } from "@/lib/ui";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 import UiLangToggle from "@/components/UiLangToggle";
 import FieldsEditor from "./Inspector";
+import Copilot from "./Copilot";
+import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
 
 const NEW = "new:";
@@ -123,7 +125,9 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [publishing, setPublishing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"edit" | "ai">("edit");
+  const [tab, setTab] = useState<"build" | "edit" | "ai">("build");
+  const [aiUndo, setAiUndo] = useState<SiteDoc | null>(null);
+  const [fresh] = useState(site.draft.blocks.length <= 2);
   const [ask, setAsk] = useState("");
   const [rw, setRw] = useState<"idle" | "busy" | "failed">("idle");
   const [undo, setUndo] = useState<{ id: string; data: Block["data"] } | null>(null);
@@ -239,10 +243,54 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
       setRw("failed");
     }
   };
+  /** Applies the AI builder's changes to the draft; autosave then stores them. */
+  const applyOps = (ops: Op[]) => {
+    setAiUndo(docRef.current);
+    setDoc((d) => {
+      let next = { ...d, blocks: [...d.blocks] };
+      for (const o of ops) {
+        if (o.op === "add") {
+          const i = o.before ? next.blocks.findIndex((b) => b.id === o.before) : -1;
+          next.blocks.splice(i < 0 ? next.blocks.length : i, 0, o.block);
+        } else if (o.op === "update") next.blocks = next.blocks.map((b) => (b.id === o.id ? { ...b, data: o.data } : b));
+        else if (o.op === "remove") next.blocks = next.blocks.filter((b) => b.id !== o.id);
+        else if (o.op === "move") {
+          const b = next.blocks.find((x) => x.id === o.id);
+          if (!b) continue;
+          const rest = next.blocks.filter((x) => x.id !== o.id);
+          const i = o.before ? rest.findIndex((x) => x.id === o.before) : -1;
+          rest.splice(i < 0 ? rest.length : i, 0, b);
+          next.blocks = rest;
+        } else if (o.op === "site") {
+          const c = next.chat ?? defaultChat();
+          next = {
+            ...next,
+            name: o.name ?? next.name,
+            theme: { primary: o.colour ?? next.theme.primary, dark: o.dark ?? next.theme.dark },
+            whatsapp: o.whatsapp ?? next.whatsapp,
+            ...(o.whatsappMsg ? { whatsappMsg: o.whatsappMsg } : {}),
+            ...(o.greeting ? { chat: { ...c, greeting: o.greeting } } : {}),
+          };
+        } else if (o.op === "note") {
+          const c = next.chat ?? defaultChat();
+          if (c.notes.length < 40) next = { ...next, chat: { ...c, notes: [...c.notes, { id: newId(), title: o.title, body: o.body }] } };
+        }
+      }
+      return next;
+    });
+    const first = ops.find((o) => o.op === "add" || o.op === "update");
+    const id = first?.op === "add" ? first.block.id : first?.op === "update" ? first.id : null;
+    if (id) setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+  };
+
   const hasText = !!selected && BLOCK_MAP[selected.type].fields.some((f) => f.kind === "text" || f.kind === "long" || f.kind === "list");
   const openAi = () => {
     setSel(null);
     setTab("ai");
+  };
+  const openBuild = () => {
+    setSel(null);
+    setTab("build");
   };
   const dirty = pub !== null && pub !== JSON.stringify(doc);
   const ctx = { lang: pv, slug, doc, inert: true };
@@ -252,6 +300,14 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
       ? BLOCK_MAP[activeId.slice(NEW.length) as BlockType]
       : BLOCK_MAP[doc.blocks.find((b) => b.id === activeId)?.type ?? "hero"]
     : null;
+
+  const tabsEl = (
+    <div className="tabs2" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === "build"} onClick={() => setTab("build")}><Icon name="spark" size={14} /> {ui("tabBuild", uiLang)}</button>
+      <button type="button" role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")}><Icon name="chat" size={14} /> {ui("tabBot", uiLang)}</button>
+      <button type="button" role="tab" aria-selected={tab === "edit"} onClick={() => setTab("edit")}>{ui("tabSettings", uiLang)}</button>
+    </div>
+  );
 
   return (
     <DndContext
@@ -281,8 +337,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}>{ui("phone", uiLang)}</button>
           </div>
           <UiLangToggle lang={uiLang} />
-          <button type="button" className={`btn ai${tab === "ai" && !selected ? " active" : ""}`} onClick={openAi}>
-            <Icon name="spark" size={16} /> {ui("tabAi", uiLang)}
+          <button type="button" className={`btn ai${tab === "build" && !selected ? " active" : ""}`} onClick={openBuild}>
+            <Icon name="spark" size={16} /> {ui("tabBuild", uiLang)}
+          </button>
+          <button type="button" className={`btn${tab === "ai" && !selected ? " active" : ""}`} onClick={openAi}>
+            <Icon name="chat" size={16} /> {ui("tabBot", uiLang)}
             <span className={`dot${chat.enabled ? " on" : ""}`} aria-hidden="true" />
             <span className="sr-only">{ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}</span>
           </button>
@@ -419,12 +478,28 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                 onChange={(k, v) => setBlocks((blocks) => blocks.map((b) => (b.id === selected.id ? { ...b, data: { ...b.data, [k]: v } } : b)))}
               />
             </>
-          ) : tab === "ai" ? (
+          ) : null}
+          <div className="cp-wrap" hidden={!!selected || tab !== "build"}>
+              {tabsEl}
+            <Copilot
+              slug={slug}
+              uiLang={uiLang}
+              fresh={fresh}
+              getDoc={() => docRef.current}
+              onApply={applyOps}
+              onUndo={
+                aiUndo
+                  ? () => {
+                      setDoc(aiUndo);
+                      setAiUndo(null);
+                    }
+                  : null
+              }
+            />
+          </div>
+          {selected || tab === "build" ? null : tab === "ai" ? (
             <>
-              <div className="tabs2" role="tablist">
-                <button type="button" role="tab" aria-selected={false} onClick={() => setTab("edit")}>{ui("siteSettings", uiLang)}</button>
-                <button type="button" role="tab" aria-selected={true}><Icon name="spark" size={14} /> {ui("tabAi", uiLang)}</button>
-              </div>
+              {tabsEl}
               <h2>{ui("aiPanelTitle", uiLang)}</h2>
               <div className="fields">
                 <section className="chat-box" id="chat-settings">
@@ -518,10 +593,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             </>
           ) : (
             <>
-              <div className="tabs2" role="tablist">
-                <button type="button" role="tab" aria-selected={true}>{ui("siteSettings", uiLang)}</button>
-                <button type="button" role="tab" aria-selected={false} onClick={() => setTab("ai")}><Icon name="spark" size={14} /> {ui("tabAi", uiLang)}</button>
-              </div>
+              {tabsEl}
               <h2 className="sr-only">{ui("siteSettings", uiLang)}</h2>
               <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
               <div className="fields">

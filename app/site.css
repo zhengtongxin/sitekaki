@@ -190,6 +190,10 @@
 .s-chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--s-line); }
 .s-chat-form input { flex: 1; min-width: 0; font: inherit; color: var(--s-text); background: var(--s-bg); border: 1px solid var(--s-muted); border-radius: 9px; padding: 9px 11px; }
 .s-chat-form .s-btn { padding: 9px 14px; }
+.s-chat-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-chat-topics button { font: inherit; font-size: 13.5px; text-align: left; color: var(--s-accent-text); background: transparent; border: 1px solid color-mix(in srgb, var(--s-primary) 45%, var(--s-line)); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.s-chat-topics button:hover { background: color-mix(in srgb, var(--s-primary) 10%, transparent); }
+.s-chat-lead { display: block; margin-top: 8px; font-size: 13px; font-weight: 650; color: var(--s-accent-text); }
 .s-chat-note { font-size: 12px; color: var(--s-muted); padding: 0 12px 10px; text-align: center; }
 .s-chat-log .s-chat-note { padding: 0 0 4px; }
 
