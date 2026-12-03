@@ -40,14 +40,14 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </ul>
         {(hasDemo || hasDemoMe) && (
           <p className="demo-links">
-            {hasDemo && (
-              <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
-                {ui("seeDemo", lang)} <Icon name="external" size={15} />
-              </a>
-            )}
             {hasDemoMe && (
               <a className="demo-link" href={`/s/rae-lim${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
                 {ui("seeDemoMe", lang)} <Icon name="external" size={15} />
+              </a>
+            )}
+            {hasDemo && (
+              <a className="demo-link" href={`/s/tembusu${lang === "zh" ? "?lang=zh" : ""}`} target="_blank" rel="noopener noreferrer">
+                {ui("seeDemo", lang)} <Icon name="external" size={15} />
               </a>
             )}
           </p>

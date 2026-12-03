@@ -55,8 +55,8 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
     <form className="create" onSubmit={submit}>
       <h2>{ui("newSite", lang)}</h2>
       <div className="kind" role="group" aria-label={ui("kindLabel", lang)}>
-        <button type="button" aria-pressed={!me} onClick={() => setMe(false)}><Icon name="shop" size={16} /> {ui("kindBiz", lang)}</button>
         <button type="button" aria-pressed={me} onClick={() => setMe(true)}><Icon name="person" size={16} /> {ui("kindMe", lang)}</button>
+        <button type="button" aria-pressed={!me} onClick={() => setMe(false)}><Icon name="shop" size={16} /> {ui("kindBiz", lang)}</button>
       </div>
       <label>
         <span>{ui(me ? "yourName" : "bizName", lang)}</span>
