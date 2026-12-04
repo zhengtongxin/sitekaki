@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Lang } from "@/lib/types";
 import { st } from "@/lib/siteText";
 
 export default function LeadForm({ slug, lang, inert, personal }: { slug: string; lang: Lang; inert?: boolean; personal?: boolean }) {
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed" | "busy">("idle");
+
+  const doneRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (state === "sent") doneRef.current?.focus();
+  }, [state]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,6 +25,10 @@ export default function LeadForm({ slug, lang, inert, personal }: { slug: string
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...body, lang }),
       });
+      if (res.status === 429) {
+        setState("busy");
+        return;
+      }
       if (!res.ok) throw new Error();
       form.reset();
       setState("sent");
@@ -27,7 +37,7 @@ export default function LeadForm({ slug, lang, inert, personal }: { slug: string
     }
   }
 
-  if (state === "sent") return <p className="s-form-done" role="status">{st("sent", lang)}</p>;
+  if (state === "sent") return <p className="s-form-done" role="status" tabIndex={-1} ref={doneRef}>{st("sent", lang)}</p>;
 
   return (
     <form className="s-form" onSubmit={submit}>
@@ -37,7 +47,7 @@ export default function LeadForm({ slug, lang, inert, personal }: { slug: string
       </label>
       <label>
         <span>{st("contact", lang)}</span>
-        <input name="contact" required maxLength={160} tabIndex={inert ? -1 : 0} />
+        <input name="contact" required maxLength={160} autoComplete="off" inputMode="text" tabIndex={inert ? -1 : 0} />
       </label>
       <label>
         <span>{st(personal ? "messageMe" : "message", lang)}</span>
@@ -49,6 +59,7 @@ export default function LeadForm({ slug, lang, inert, personal }: { slug: string
       </button>
       <p className="s-fine">{st(personal ? "consentMe" : "consent", lang)}</p>
       {state === "failed" && <p className="s-error" role="alert">{st("failed", lang)}</p>}
+      {state === "busy" && <p className="s-error" role="alert">{st("busy", lang)}</p>}
     </form>
   );
 }

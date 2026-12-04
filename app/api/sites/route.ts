@@ -5,13 +5,14 @@ import { blankDoc, demoDoc, Draft, moduleDoc, personalDemoDoc, personalDoc } fro
 import { MODULES } from "@/lib/blocks";
 import { RESERVED_SLUGS, SLUG_RE, SiteDoc } from "@/lib/types";
 import { draftSite } from "@/lib/ai";
-import { allow } from "@/lib/rateLimit";
+import { allow, sameOrigin } from "@/lib/rateLimit";
 
 export const maxDuration = 90;
 
 const MAX_SITES = 10;
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "auth" }, { status: 401 });
   const body = await req.json().catch(() => null);

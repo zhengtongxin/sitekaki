@@ -1,7 +1,10 @@
 import "server-only";
 import { generateText } from "ai";
 import { selectChunks, siteChunks } from "./knowledge";
+import { parseReply, type Reply } from "./chatReply";
 import { Lang, SiteDoc } from "./types";
+
+export type { Reply };
 
 /**
  * Any Vercel AI Gateway model ID; the deployment signs in by itself (OIDC).
@@ -13,14 +16,6 @@ const MODEL = process.env.CHAT_MODEL || "openai/gpt-oss-120b";
 export interface Turn {
   role: "user" | "assistant";
   text: string;
-}
-
-export interface Reply {
-  reply: string;
-  /** false when the site's information did not cover the question */
-  answered: boolean;
-  /** contact details the visitor gave so the business can follow up */
-  lead?: { name: string; contact: string; message: string };
 }
 
 function instructions(doc: SiteDoc, info: string, hasForm: boolean): string {
@@ -65,27 +60,6 @@ export async function answer(doc: SiteDoc, question: string, history: Turn[], la
     timeout: 25000,
   });
 
-  const match = text.trim().match(/^(ANSWERED|UNANSWERED)\s*\n?([\s\S]*)$/);
-  let rest = (match ? match[2] : text).trim();
-  let lead: Reply["lead"];
-  const lm = rest.match(/^LEAD:\s*(\{.*\})\s*\n?([\s\S]*)$/);
-  if (lm) {
-    rest = lm[2].trim();
-    try {
-      const j = JSON.parse(lm[1]);
-      const name = String(j.name ?? "").trim().slice(0, 120);
-      const contact = String(j.contact ?? "").trim().slice(0, 160);
-      if (name && contact) lead = { name, contact, message: String(j.message ?? "").trim().slice(0, 1000) };
-    } catch {
-      // a malformed line just means no enquiry is recorded
-    }
-  }
-  const reply = rest;
-  if (!reply) {
-    return {
-      reply: lang === "zh" ? "抱歉，我暂时无法回答。请直接联系我们。" : "Sorry, I can't answer that right now. Please contact us directly.",
-      answered: false,
-    };
-  }
-  return { reply, answered: match ? match[1] === "ANSWERED" : true, ...(lead ? { lead } : {}) };
+  // The visitor's own words: a lead's contact must appear here to be recorded.
+  return parseReply(text, lang, [...earlier, question].join("\n"));
 }

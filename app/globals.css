@@ -296,6 +296,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .bld-right > * { flex-shrink: 0; }
 .cp-wrap { flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
 .cp-wrap[hidden] { display: none; }
+.bld-tabpanel { display: flex; flex-direction: column; min-height: 0; }
+.bld-right > .bld-tabpanel > * { flex-shrink: 0; }
+.cp-wrap > .bld-tabpanel { flex: 1 1 auto; }
+.tabs2 button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; position: relative; z-index: 1; }
+.blk-bar button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--ink); background: rgba(255,255,255,.18); }
+.blk:focus-within .blk-bar { opacity: 1; }
+.item-tools button:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; color: var(--ink); }
+.bld-canvas:focus { outline: none; }
+.bld-canvas:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .cp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .cp-log { flex: 1; min-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
 .cp-msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }

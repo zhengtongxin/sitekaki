@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   closestCenter,
@@ -28,17 +28,47 @@ import Copilot from "./Copilot";
 import PublishCheck from "./PublishCheck";
 import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
+import { useAutosave } from "./useAutosave";
+import { emptyHistory, record, redo as historyRedo, undo as historyUndo } from "@/lib/history";
 
 const NEW = "new:";
+
+const PUB_ERR = {
+  failed: { en: "Publishing failed. Check your connection and try again.", zh: "发布失败，请检查网络后重试。" },
+  invalid: { en: "Your draft is no longer valid for publishing. Review your sections and try again.", zh: "草稿已不符合发布要求，请检查各区块后重试。" },
+};
+const HIST = {
+  undo: { en: "Undo", zh: "撤销" },
+  redo: { en: "Redo", zh: "重做" },
+  undoKey: { en: "Undo (Ctrl+Z)", zh: "撤销 (Ctrl+Z)" },
+  redoKey: { en: "Redo (Ctrl+Shift+Z)", zh: "重做 (Ctrl+Shift+Z)" },
+};
 const END = "canvas-end";
+/** Matches the server's cap in parseDoc; a longer draft is rejected and can never be saved or published. */
+const MAX_BLOCKS = 60;
+const FULL = { en: `A page can have at most ${MAX_BLOCKS} sections. Remove one to add another.`, zh: `每个页面最多 ${MAX_BLOCKS} 个区块，请先删除一个再添加。` };
+
+const TABS = ["build", "ai", "edit"] as const;
+type Tab = (typeof TABS)[number];
+const DEVICE_LABEL = { en: "Preview device", zh: "预览设备" };
 
 // Palette drags only count once the pointer is over the page; reordering uses the nearest section.
 const collision: CollisionDetection = (args) => (String(args.active.id).startsWith(NEW) ? pointerWithin(args) : closestCenter(args));
 
-function PaletteItem({ def, uiLang, onAdd }: { def: BlockDef; uiLang: Lang; onAdd: () => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: NEW + def.type });
+function PaletteItem({ def, uiLang, onAdd, full }: { def: BlockDef; uiLang: Lang; onAdd: () => void; full: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: NEW + def.type, disabled: full });
   return (
-    <button ref={setNodeRef} type="button" className={`pal-item${isDragging ? " dragging" : ""}`} onClick={onAdd} {...listeners} {...attributes}>
+    <button
+      ref={setNodeRef}
+      type="button"
+      className={`pal-item${isDragging ? " dragging" : ""}`}
+      onClick={onAdd}
+      {...listeners}
+      {...attributes}
+      disabled={full}
+      aria-disabled={full || undefined}
+      title={full ? pick(FULL, uiLang) : undefined}
+    >
       <span className="pal-icon"><Icon name={def.icon} /></span>
       <span>
         <strong>{pick(def.label, uiLang)}</strong>
@@ -54,6 +84,7 @@ interface BlockFrameProps {
   count: number;
   selected: boolean;
   dropBefore: boolean;
+  full: boolean;
   uiLang: Lang;
   children: React.ReactNode;
   onSelect: () => void;
@@ -62,7 +93,7 @@ interface BlockFrameProps {
   onRemove: () => void;
 }
 
-function BlockFrame({ block, index, count, selected, dropBefore, uiLang, children, onSelect, onMove, onDuplicate, onRemove }: BlockFrameProps) {
+function BlockFrame({ block, index, count, selected, dropBefore, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove }: BlockFrameProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   const label = pick(BLOCK_MAP[block.type].label, uiLang);
   return (
@@ -89,7 +120,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, uiLang, childre
         </button>
         <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={index === 0} onClick={() => onMove(-1)}><Icon name="up" size={14} /></button>
         <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={index === count - 1} onClick={() => onMove(1)}><Icon name="down" size={14} /></button>
-        <button type="button" title={ui("duplicate", uiLang)} aria-label={ui("duplicate", uiLang)} onClick={onDuplicate}><Icon name="copy" size={14} /></button>
+        <button type="button" title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} disabled={full} onClick={onDuplicate}><Icon name="copy" size={14} /></button>
         <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={onRemove}><Icon name="close" size={14} /></button>
       </div>
       <div className="blk-body" inert>
@@ -121,12 +152,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [sel, setSel] = useState<string | null>(null);
   const [pv, setPv] = useState<Lang>(uiLang);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
-  const [save, setSave] = useState<"saved" | "saving" | "failed">("saved");
   const [pub, setPub] = useState<string | null>(site.published ? JSON.stringify(site.published) : null);
   const [publishing, setPublishing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"build" | "edit" | "ai">("build");
+  const [tab, setTab] = useState<Tab>("build");
   const [aiUndo, setAiUndo] = useState<SiteDoc | null>(null);
   const [fresh] = useState(site.draft.blocks.length <= 2);
   const [ask, setAsk] = useState("");
@@ -135,40 +165,82 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [notice, setNotice] = useState(!!aiFellBack);
   const [checking, setChecking] = useState(false);
   const [cpAsk, setCpAsk] = useState<{ n: number; text: string } | null>(null);
-
-  const docRef = useRef(doc);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const first = useRef(true);
-
-  const saveNow = useCallback(async (): Promise<boolean> => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setSave("saving");
-    try {
-      const res = await fetch(`/api/sites/${slug}`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(docRef.current),
-      });
-      if (!res.ok) throw new Error();
-      setSave("saved");
-      return true;
-    } catch {
-      setSave("failed");
-      return false;
-    }
-  }, [slug]);
+  const [pubErr, setPubErr] = useState<keyof typeof PUB_ERR | null>(null);
 
   // Autosave shortly after the owner stops making changes.
+  const { save, saveNow, docRef } = useAutosave(slug, doc);
+
+  // Undo/redo for every edit. Autosave follows `doc`, so restored states are saved too.
+  const hist = useRef(emptyHistory<SiteDoc>());
+  const prevDoc = useRef(doc);
+  // The doc a history step is restoring: that one change is not recorded as a new edit.
+  const restoring = useRef<SiteDoc | null>(null);
+  const [can, setCan] = useState({ undo: false, redo: false });
+  // Undo/redo are off while the publish check is open, so what goes live is what was checked.
+  const histLocked = checking || publishing;
+  const histLockedRef = useRef(histLocked);
   useEffect(() => {
-    docRef.current = doc;
-    if (first.current) {
-      first.current = false;
+    histLockedRef.current = histLocked;
+  }, [histLocked]);
+  useEffect(() => {
+    if (prevDoc.current === doc) return;
+    if (restoring.current === doc) restoring.current = null;
+    else {
+      restoring.current = null;
+      hist.current = record(hist.current, prevDoc.current, Date.now());
+    }
+    prevDoc.current = doc;
+    setCan({ undo: hist.current.past.length > 0, redo: hist.current.future.length > 0 });
+  }, [doc]);
+  const step = useCallback((dir: -1 | 1) => {
+    if (histLockedRef.current) return;
+    const r = (dir < 0 ? historyUndo : historyRedo)(hist.current, prevDoc.current);
+    if (!r) return;
+    hist.current = r.history;
+    // AI undo snapshots predate this step; restoring them now would wipe later edits.
+    setAiUndo(null);
+    setUndo(null);
+    if (r.doc === prevDoc.current) {
+      // Nothing to restore (React would bail out of setDoc and the recording effect would not run).
+      setCan({ undo: r.history.past.length > 0, redo: r.history.future.length > 0 });
       return;
     }
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(saveNow, 700);
-  }, [doc, saveNow]);
+    restoring.current = r.doc;
+    setDoc(r.doc);
+    setSel((s) => (s && r.doc.blocks.some((b) => b.id === s) ? s : null));
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      const k = e.key.toLowerCase();
+      const dir = k === "z" ? (e.shiftKey ? 1 : -1) : k === "y" && e.ctrlKey && !e.shiftKey ? 1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      step(dir);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
+
+  // Keyboard tab switching re-renders the tablist in another panel, so focus follows after render.
+  const tabFocus = useRef(false);
+  useEffect(() => {
+    if (!tabFocus.current) return;
+    tabFocus.current = false;
+    document.getElementById(`bld-tab-${tab}`)?.focus();
+  }, [tab]);
+
+  // After a section is removed, keep keyboard focus on the canvas instead of losing it to <body>.
+  const removeFocus = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const target = removeFocus.current;
+    if (target === undefined) return;
+    removeFocus.current = undefined;
+    const el = target ? document.querySelector<HTMLElement>(`#w-${window.CSS.escape(target)} .blk-handle`) : null;
+    (el ?? document.querySelector<HTMLElement>(".bld-canvas"))?.focus();
+  }, [doc.blocks]);
 
   useEffect(() => {
     if (sel) document.getElementById(`w-${sel}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -185,8 +257,10 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const setBlocks = (fn: (b: Block[]) => Block[]) => setDoc((d) => ({ ...d, blocks: fn(d.blocks) }));
 
   const insert = (type: BlockType, before: string | null) => {
+    if (docRef.current.blocks.length >= MAX_BLOCKS) return;
     const blk = createBlock(type);
     setBlocks((blocks) => {
+      if (blocks.length >= MAX_BLOCKS) return blocks;
       const i = before ? blocks.findIndex((b) => b.id === before) : -1;
       const next = [...blocks];
       next.splice(i < 0 ? next.length : i, 0, blk);
@@ -212,19 +286,23 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
 
   const publish = async (live: boolean) => {
     setPublishing(true);
-    const sent = JSON.stringify(docRef.current);
+    setPubErr(null);
     if (await saveNow()) {
+      // saveNow resolves only after the latest draft is stored, so this is what goes live.
+      const sent = JSON.stringify(docRef.current);
       const res = await fetch(`/api/sites/${slug}/publish`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ live }),
       }).catch(() => null);
       if (res?.ok) setPub(live ? sent : null);
-    }
+      else setPubErr(res?.status === 422 ? "invalid" : "failed");
+    } else setPubErr("failed");
     setPublishing(false);
   };
 
   const selected = doc.blocks.find((b) => b.id === sel) ?? null;
+  const full = doc.blocks.length >= MAX_BLOCKS;
 
   const rewrite = async (instruction: string) => {
     const target = selected;
@@ -253,6 +331,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
       let next = { ...d, blocks: [...d.blocks] };
       for (const o of ops) {
         if (o.op === "add") {
+          if (next.blocks.length >= MAX_BLOCKS) continue;
           const i = o.before ? next.blocks.findIndex((b) => b.id === o.before) : -1;
           next.blocks.splice(i < 0 ? next.blocks.length : i, 0, o.block);
         } else if (o.op === "update") next.blocks = next.blocks.map((b) => (b.id === o.id ? { ...b, data: o.data } : b));
@@ -295,7 +374,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     setSel(null);
     setTab("build");
   };
-  const dirty = pub !== null && pub !== JSON.stringify(doc);
+  const dirty = useMemo(() => pub !== null && pub !== JSON.stringify(doc), [pub, doc]);
   const ctx = { lang: pv, slug, doc, inert: true };
   const paletteDrag = activeId?.startsWith(NEW) ?? false;
   const activeDef = activeId
@@ -304,11 +383,35 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
       : BLOCK_MAP[doc.blocks.find((b) => b.id === activeId)?.type ?? "hero"]
     : null;
 
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.indexOf(tab);
+    const next =
+      e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length]
+      : e.key === "ArrowLeft" ? TABS[(i - 1 + TABS.length) % TABS.length]
+      : e.key === "Home" ? TABS[0]
+      : e.key === "End" ? TABS[TABS.length - 1]
+      : null;
+    if (!next) return;
+    e.preventDefault();
+    tabFocus.current = true;
+    setTab(next);
+  };
+  const tabProps = (t: Tab) => ({
+    type: "button" as const,
+    role: "tab",
+    id: `bld-tab-${t}`,
+    "aria-selected": tab === t,
+    // The build panel is always mounted (hidden); the other panels exist only while active.
+    "aria-controls": t === "build" || tab === t ? `bld-panel-${t}` : undefined,
+    tabIndex: tab === t ? 0 : -1,
+    onClick: () => setTab(t),
+  });
+  // Only one tablist is ever rendered (inside the active panel's column), so the ids stay unique.
   const tabsEl = (
-    <div className="tabs2" role="tablist">
-      <button type="button" role="tab" aria-selected={tab === "build"} onClick={() => setTab("build")}><Icon name="spark" size={14} /> {ui("tabBuild", uiLang)}</button>
-      <button type="button" role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")}><Icon name="chat" size={14} /> {ui("tabBot", uiLang)}</button>
-      <button type="button" role="tab" aria-selected={tab === "edit"} onClick={() => setTab("edit")}>{ui("tabSettings", uiLang)}</button>
+    <div className="tabs2" role="tablist" onKeyDown={onTabKey}>
+      <button {...tabProps("build")}><Icon name="spark" size={14} /> {ui("tabBuild", uiLang)}</button>
+      <button {...tabProps("ai")}><Icon name="chat" size={14} /> {ui("tabBot", uiLang)}</button>
+      <button {...tabProps("edit")}>{ui("tabSettings", uiLang)}</button>
     </div>
   );
 
@@ -330,12 +433,18 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           <Link href="/" className="btn quiet"><Icon name="back" size={16} /> {ui("back", uiLang)}</Link>
           <strong className="bld-name">{pick(doc.name, uiLang)}</strong>
           <span className={`save ${save}`} role="status">{ui(save === "failed" ? "saveFailed" : save, uiLang)}</span>
+          <button type="button" className="btn quiet small" aria-label={pick(HIST.undo, uiLang)} title={pick(HIST.undoKey, uiLang)} disabled={!can.undo || histLocked} onClick={() => step(-1)}>
+            <Icon name="undo" size={16} />
+          </button>
+          <button type="button" className="btn quiet small" aria-label={pick(HIST.redo, uiLang)} title={pick(HIST.redoKey, uiLang)} disabled={!can.redo || histLocked} onClick={() => step(1)}>
+            <span style={{ display: "inline-flex", transform: "scaleX(-1)" }}><Icon name="undo" size={16} /></span>
+          </button>
           <span className="spacer" />
           <div className="seg" role="group" aria-label={ui("preview", uiLang)}>
             <button type="button" aria-pressed={pv === "en"} onClick={() => setPv("en")}>{ui("preview", uiLang)}: EN</button>
             <button type="button" aria-pressed={pv === "zh"} onClick={() => setPv("zh")}>中文</button>
           </div>
-          <div className="seg" role="group">
+          <div className="seg" role="group" aria-label={pick(DEVICE_LABEL, uiLang)}>
             <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}>{ui("desktop", uiLang)}</button>
             <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}>{ui("phone", uiLang)}</button>
           </div>
@@ -357,7 +466,13 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           </button>
         </header>
 
-        {notice && (
+        {pubErr && (
+          <div className="bld-notice" role="alert">
+            {pick(PUB_ERR[pubErr], uiLang)}
+            <button type="button" aria-label={ui("remove", uiLang)} onClick={() => setPubErr(null)}><Icon name="close" size={14} /></button>
+          </div>
+        )}
+        {!pubErr && notice && (
           <div className="bld-notice" role="status">
             {ui("aiFellBack", uiLang)}
             <button type="button" aria-label={ui("remove", uiLang)} onClick={() => setNotice(false)}><Icon name="close" size={14} /></button>
@@ -375,7 +490,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           <h2>{ui("components", uiLang)}</h2>
           <p className="hint">{ui("paletteHint", uiLang)}</p>
           {BLOCKS.map((def) => (
-            <PaletteItem key={def.type} def={def} uiLang={uiLang} onAdd={() => insert(def.type, null)} />
+            <PaletteItem key={def.type} def={def} uiLang={uiLang} full={full} onAdd={() => insert(def.type, null)} />
           ))}
           <h3>{ui("comingSoon", uiLang)}</h3>
           {COMING_SOON.map((c) => (
@@ -389,7 +504,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           ))}
         </aside>
 
-        <main className="bld-canvas" onClick={() => setSel(null)}>
+        <main className="bld-canvas" tabIndex={-1} onClick={() => setSel(null)}>
           <div className={`bld-frame ${device}`} onClick={(e) => e.stopPropagation()}>
             <SiteShell doc={doc} lang={pv}>
               <div inert>
@@ -404,6 +519,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     count={doc.blocks.length}
                     selected={sel === b.id}
                     dropBefore={paletteDrag && overId === b.id}
+                    full={full}
                     uiLang={uiLang}
                     onSelect={() => {
                       setSel(b.id);
@@ -412,11 +528,13 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     }}
                     onMove={(d) => setBlocks((blocks) => arrayMove(blocks, i, i + d))}
                     onDuplicate={() => {
+                      if (full) return;
                       const copy = cloneBlock(b);
-                      setBlocks((blocks) => [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)]);
+                      setBlocks((blocks) => (blocks.length >= MAX_BLOCKS ? blocks : [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)]));
                       setSel(copy.id);
                     }}
                     onRemove={() => {
+                      removeFocus.current = (doc.blocks[i + 1] ?? doc.blocks[i - 1])?.id ?? null;
                       setBlocks((blocks) => blocks.filter((x) => x.id !== b.id));
                       if (sel === b.id) setSel(null);
                     }}
@@ -483,160 +601,166 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             </>
           ) : null}
           <div className="cp-wrap" hidden={!!selected || tab !== "build"}>
-              {tabsEl}
-            <Copilot
-              slug={slug}
-              uiLang={uiLang}
-              fresh={fresh}
-              getDoc={() => docRef.current}
-              onApply={applyOps}
-              ask={cpAsk}
-              personal={doc.kind === "personal"}
-              onUndo={
-                aiUndo
-                  ? () => {
-                      setDoc(aiUndo);
-                      setAiUndo(null);
-                    }
-                  : null
-              }
-            />
+            {tab === "build" && tabsEl}
+            <div className="bld-tabpanel" role="tabpanel" id="bld-panel-build" aria-labelledby="bld-tab-build">
+              <Copilot
+                slug={slug}
+                uiLang={uiLang}
+                fresh={fresh}
+                getDoc={() => docRef.current}
+                onApply={applyOps}
+                ask={cpAsk}
+                personal={doc.kind === "personal"}
+                onUndo={
+                  aiUndo
+                    ? () => {
+                        setDoc(aiUndo);
+                        setAiUndo(null);
+                      }
+                    : null
+                }
+              />
+            </div>
           </div>
           {selected || tab === "build" ? null : tab === "ai" ? (
             <>
               {tabsEl}
-              <h2>{ui("aiPanelTitle", uiLang)}</h2>
-              <div className="fields">
-                <section className="chat-box" id="chat-settings">
-                  <label className="field check">
-                    <input type="checkbox" checked={chat.enabled} onChange={(e) => setChat({ enabled: e.target.checked })} />
-                    {ui("assistantOn", uiLang)}
-                  </label>
-                  <p className="hint">{ui("assistantHint", uiLang)}</p>
-                  {chat.enabled && (
-                    <>
-                      <FieldsEditor
-                        idPrefix="chat"
-                        uiLang={uiLang}
-                        fields={[{ key: "greeting", kind: "text", label: { en: ui("greeting", "en"), zh: ui("greeting", "zh") } }]}
-                        data={chat}
-                        onChange={(_, v) => setChat({ greeting: { en: String(v.en).slice(0, 200), zh: String(v.zh).slice(0, 200) } })}
-                      />
-                      <div className="field list">
-                        <p className="list-title">{ui("notes", uiLang)}</p>
-                        <p className="hint">{ui("notesHint", uiLang)}</p>
-                        {chat.notes.map((n, i) => (
-                          <details className="item" key={n.id}>
-                            <summary>
-                              <span className="item-name">{n.title || `${ui("note", uiLang)} ${i + 1}`}</span>
-                              <span className="item-tools">
-                                <button
-                                  type="button"
-                                  title={ui("remove", uiLang)}
-                                  aria-label={ui("remove", uiLang)}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    setChat({ notes: chat.notes.filter((x) => x.id !== n.id) });
-                                  }}
-                                ><Icon name="close" size={14} /></button>
-                              </span>
-                            </summary>
-                            <div className="note-edit">
-                              <label htmlFor={`nt-${n.id}`} className="sr-only">{ui("noteTitle", uiLang)}</label>
-                              <input
-                                id={`nt-${n.id}`}
-                                placeholder={ui("noteTitle", uiLang)}
-                                maxLength={120}
-                                value={n.title}
-                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, title: e.target.value } : x)) })}
-                              />
-                              <label htmlFor={`nb-${n.id}`} className="sr-only">{ui("noteBody", uiLang)}</label>
-                              <textarea
-                                id={`nb-${n.id}`}
-                                placeholder={ui("noteBody", uiLang)}
-                                maxLength={4000}
-                                value={n.body}
-                                onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, body: e.target.value } : x)) })}
-                              />
-                            </div>
-                          </details>
-                        ))}
-                        <button
-                          type="button"
-                          className="btn small"
-                          disabled={chat.notes.length >= 40}
-                          onClick={() => setChat({ notes: [...chat.notes, { id: newId(), title: "", body: "" }] })}
-                        >
-                          + {ui("add", uiLang)} {ui("note", uiLang)}
-                        </button>
-                      </div>
-                      <div className="ai-facts">
-                        <p className="list-title">{ui("aiKnows", uiLang)}</p>
-                        <p><Icon name="layers" size={15} /> {doc.blocks.filter((b) => b.type !== "reviews" && b.type !== "gallery").length} {ui("aiKnowsLine", uiLang)}</p>
-                        <p><Icon name="about" size={15} /> {chat.notes.filter((n) => n.body.trim()).length} {ui("aiNotesLine", uiLang)}</p>
-                      </div>
-                      <div className="ai-facts">
-                        <p className="list-title">{ui("aiTry", uiLang)}</p>
-                        <p className="hint">{ui("tryIt", uiLang)}</p>
-                        <button
-                          type="button"
-                          className="btn small"
-                          onClick={() => {
-                            const btn = document.querySelector<HTMLButtonElement>(".bld-frame .s-chat-btn");
-                            btn?.scrollIntoView({ block: "center" });
-                            btn?.click();
-                          }}
-                        >
-                          <Icon name="chat" size={14} /> {ui("aiTryBtn", uiLang)}
-                        </button>
-                      </div>
-                      <Link href={`/builder/${slug}/chats`} className="btn small">{ui("chats", uiLang)}</Link>
-                    </>
-                  )}
-                </section>
+              <div className="bld-tabpanel" role="tabpanel" id="bld-panel-ai" aria-labelledby="bld-tab-ai">
+                <h2>{ui("aiPanelTitle", uiLang)}</h2>
+                <div className="fields">
+                  <section className="chat-box" id="chat-settings">
+                    <label className="field check">
+                      <input type="checkbox" checked={chat.enabled} onChange={(e) => setChat({ enabled: e.target.checked })} />
+                      {ui("assistantOn", uiLang)}
+                    </label>
+                    <p className="hint">{ui("assistantHint", uiLang)}</p>
+                    {chat.enabled && (
+                      <>
+                        <FieldsEditor
+                          idPrefix="chat"
+                          uiLang={uiLang}
+                          fields={[{ key: "greeting", kind: "text", label: { en: ui("greeting", "en"), zh: ui("greeting", "zh") } }]}
+                          data={chat}
+                          onChange={(_, v) => setChat({ greeting: { en: String(v.en).slice(0, 200), zh: String(v.zh).slice(0, 200) } })}
+                        />
+                        <div className="field list">
+                          <p className="list-title">{ui("notes", uiLang)}</p>
+                          <p className="hint">{ui("notesHint", uiLang)}</p>
+                          {chat.notes.map((n, i) => (
+                            <details className="item" key={n.id}>
+                              <summary>
+                                <span className="item-name">{n.title || `${ui("note", uiLang)} ${i + 1}`}</span>
+                                <span className="item-tools">
+                                  <button
+                                    type="button"
+                                    title={ui("remove", uiLang)}
+                                    aria-label={ui("remove", uiLang)}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      setChat({ notes: chat.notes.filter((x) => x.id !== n.id) });
+                                    }}
+                                  ><Icon name="close" size={14} /></button>
+                                </span>
+                              </summary>
+                              <div className="note-edit">
+                                <label htmlFor={`nt-${n.id}`} className="sr-only">{ui("noteTitle", uiLang)}</label>
+                                <input
+                                  id={`nt-${n.id}`}
+                                  placeholder={ui("noteTitle", uiLang)}
+                                  maxLength={120}
+                                  value={n.title}
+                                  onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, title: e.target.value } : x)) })}
+                                />
+                                <label htmlFor={`nb-${n.id}`} className="sr-only">{ui("noteBody", uiLang)}</label>
+                                <textarea
+                                  id={`nb-${n.id}`}
+                                  placeholder={ui("noteBody", uiLang)}
+                                  maxLength={4000}
+                                  value={n.body}
+                                  onChange={(e) => setChat({ notes: chat.notes.map((x) => (x.id === n.id ? { ...x, body: e.target.value } : x)) })}
+                                />
+                              </div>
+                            </details>
+                          ))}
+                          <button
+                            type="button"
+                            className="btn small"
+                            disabled={chat.notes.length >= 40}
+                            onClick={() => setChat({ notes: [...chat.notes, { id: newId(), title: "", body: "" }] })}
+                          >
+                            + {ui("add", uiLang)} {ui("note", uiLang)}
+                          </button>
+                        </div>
+                        <div className="ai-facts">
+                          <p className="list-title">{ui("aiKnows", uiLang)}</p>
+                          <p><Icon name="layers" size={15} /> {doc.blocks.filter((b) => b.type !== "reviews" && b.type !== "gallery").length} {ui("aiKnowsLine", uiLang)}</p>
+                          <p><Icon name="about" size={15} /> {chat.notes.filter((n) => n.body.trim()).length} {ui("aiNotesLine", uiLang)}</p>
+                        </div>
+                        <div className="ai-facts">
+                          <p className="list-title">{ui("aiTry", uiLang)}</p>
+                          <p className="hint">{ui("tryIt", uiLang)}</p>
+                          <button
+                            type="button"
+                            className="btn small"
+                            onClick={() => {
+                              const btn = document.querySelector<HTMLButtonElement>(".bld-frame .s-chat-btn");
+                              btn?.scrollIntoView({ block: "center" });
+                              btn?.click();
+                            }}
+                          >
+                            <Icon name="chat" size={14} /> {ui("aiTryBtn", uiLang)}
+                          </button>
+                        </div>
+                        <Link href={`/builder/${slug}/chats`} className="btn small">{ui("chats", uiLang)}</Link>
+                      </>
+                    )}
+                  </section>
+                </div>
               </div>
             </>
           ) : (
             <>
               {tabsEl}
-              <h2 className="sr-only">{ui("siteSettings", uiLang)}</h2>
-              <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
-              <div className="fields">
-                <FieldsEditor
-                  idPrefix="site"
-                  uiLang={uiLang}
-                  fields={[{ key: "name", kind: "text", label: { en: ui("bizName", "en"), zh: ui("bizName", "zh") } }]}
-                  data={doc}
-                  onChange={(_, v) => setDoc((d) => ({ ...d, name: { en: String(v.en).slice(0, 80), zh: String(v.zh).slice(0, 80) } }))}
-                />
-                <div className="field colour">
-                  <label htmlFor="site-colour">{ui("brandColour", uiLang)}</label>
-                  <input id="site-colour" type="color" value={doc.theme.primary} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, primary: e.target.value } }))} />
-                </div>
-                <label className="field check">
-                  <input type="checkbox" checked={doc.theme.dark} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, dark: e.target.checked } }))} />
-                  {ui("darkMode", uiLang)}
-                </label>
-                <div className="field">
-                  <label htmlFor="site-wa">{ui("whatsapp", uiLang)}</label>
-                  <input id="site-wa" inputMode="numeric" value={doc.whatsapp} onChange={(e) => setDoc((d) => ({ ...d, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 15) }))} />
-                  <small>{ui("whatsappHint", uiLang)}</small>
-                </div>
-                {doc.whatsapp && (
+              <div className="bld-tabpanel" role="tabpanel" id="bld-panel-edit" aria-labelledby="bld-tab-edit">
+                <h2 className="sr-only">{ui("siteSettings", uiLang)}</h2>
+                <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
+                <div className="fields">
                   <FieldsEditor
-                    idPrefix="wa" fields={[{ key: "whatsappMsg", kind: "text", label: { en: ui("whatsappMsg", "en"), zh: ui("whatsappMsg", "zh") } }]}
-                    data={{ whatsappMsg: doc.whatsappMsg ?? { en: "", zh: "" } }}
-                    onChange={(_, v) => setDoc((d) => ({ ...d, whatsappMsg: { en: String(v.en).slice(0, 300), zh: String(v.zh).slice(0, 300) } }))}
+                    idPrefix="site"
                     uiLang={uiLang}
+                    fields={[{ key: "name", kind: "text", label: { en: ui("bizName", "en"), zh: ui("bizName", "zh") } }]}
+                    data={doc}
+                    onChange={(_, v) => setDoc((d) => ({ ...d, name: { en: String(v.en).slice(0, 80), zh: String(v.zh).slice(0, 80) } }))}
                   />
-                )}
-                <label className="field check">
-                  <input type="checkbox" checked={doc.demo} onChange={(e) => setDoc((d) => ({ ...d, demo: e.target.checked }))} />
-                  {ui("demoBanner", uiLang)}
-                </label>
-                {pub !== null && (
-                  <button type="button" className="btn small danger" disabled={publishing} onClick={() => publish(false)}>{ui("unpublish", uiLang)}</button>
-                )}
+                  <div className="field colour">
+                    <label htmlFor="site-colour">{ui("brandColour", uiLang)}</label>
+                    <input id="site-colour" type="color" value={doc.theme.primary} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, primary: e.target.value } }))} />
+                  </div>
+                  <label className="field check">
+                    <input type="checkbox" checked={doc.theme.dark} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, dark: e.target.checked } }))} />
+                    {ui("darkMode", uiLang)}
+                  </label>
+                  <div className="field">
+                    <label htmlFor="site-wa">{ui("whatsapp", uiLang)}</label>
+                    <input id="site-wa" inputMode="numeric" value={doc.whatsapp} onChange={(e) => setDoc((d) => ({ ...d, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 15) }))} />
+                    <small>{ui("whatsappHint", uiLang)}</small>
+                  </div>
+                  {doc.whatsapp && (
+                    <FieldsEditor
+                      idPrefix="wa" fields={[{ key: "whatsappMsg", kind: "text", label: { en: ui("whatsappMsg", "en"), zh: ui("whatsappMsg", "zh") } }]}
+                      data={{ whatsappMsg: doc.whatsappMsg ?? { en: "", zh: "" } }}
+                      onChange={(_, v) => setDoc((d) => ({ ...d, whatsappMsg: { en: String(v.en).slice(0, 300), zh: String(v.zh).slice(0, 300) } }))}
+                      uiLang={uiLang}
+                    />
+                  )}
+                  <label className="field check">
+                    <input type="checkbox" checked={doc.demo} onChange={(e) => setDoc((d) => ({ ...d, demo: e.target.checked }))} />
+                    {ui("demoBanner", uiLang)}
+                  </label>
+                  {pub !== null && (
+                    <button type="button" className="btn small danger" disabled={publishing} onClick={() => publish(false)}>{ui("unpublish", uiLang)}</button>
+                  )}
+                </div>
               </div>
             </>
           )}

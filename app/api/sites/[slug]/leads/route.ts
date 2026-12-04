@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allow, clientIp, sameOrigin } from "@/lib/rateLimit";
 import { addLead } from "@/lib/store";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -15,9 +15,8 @@ export async function POST(req: Request, { params }: Ctx) {
   if (body?.website) return NextResponse.json({ ok: true });
   if (!name || !contact) return NextResponse.json({ error: "missing" }, { status: 400 });
   // The database rejects the row unless the site is published.
-  // Browsers always send Origin on POST; refuse other websites driving this endpoint.
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ error: "origin" }, { status: 403 });
+  // Refuse other websites, and anything that is not a browser, driving this endpoint.
+  if (!sameOrigin(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const ip = clientIp(req);
   if (!allow(`lead:${ip}`, 3)) return NextResponse.json({ error: "busy" }, { status: 429 });
   const res = await addLead({ slug, name, contact, message, lang: body?.lang === "zh" ? "zh" : "en" }, ip);

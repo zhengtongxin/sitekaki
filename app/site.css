@@ -18,6 +18,9 @@
   line-height: 1.6;
   scroll-behavior: smooth;
 }
+@media (prefers-reduced-motion: reduce) {
+  .site, .site * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
 .site-dark {
   --s-bg: #101314;
   --s-alt: #171b1d;
@@ -197,8 +200,28 @@
 .s-chat-note { font-size: 12px; color: var(--s-muted); padding: 0 12px 10px; text-align: center; }
 .s-chat-log .s-chat-note { padding: 0 0 4px; }
 
+/* Mobile section menu: toggle shown only when the desktop nav is hidden */
+.s-mnav { display: none; }
+.s-mnav-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--s-text); cursor: pointer; }
+.s-mnav-btn:hover { background: color-mix(in srgb, var(--s-text) 8%, transparent); }
+.s-mnav-icon { display: grid; gap: 4px; width: 20px; }
+.s-mnav-icon span { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s ease, opacity .2s ease; }
+.s-mnav-icon[data-open] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.s-mnav-icon[data-open] span:nth-child(2) { opacity: 0; }
+.s-mnav-icon[data-open] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.s-mnav-panel { position: absolute; top: 100%; left: 0; right: 0; background: var(--s-bg); border-bottom: 1px solid var(--s-line); box-shadow: 0 12px 24px -12px rgba(0,0,0,.25); max-height: 70vh; overflow-y: auto; animation: s-mnav-in .18s ease; }
+.s-mnav-panel[hidden] { display: none; }
+.s-mnav-panel ul { list-style: none; margin: 0; padding: 6px 0; }
+.s-mnav-panel a { display: flex; align-items: center; min-height: 44px; padding: 10px 24px; font-size: 16px; text-decoration: none; color: var(--s-text); font-weight: 600; }
+.s-mnav-panel a:hover { background: var(--s-alt); }
+.site-dark .s-mnav-panel { box-shadow: 0 12px 24px -12px rgba(0,0,0,.7); }
+@keyframes s-mnav-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
 @container (max-width: 900px) {
   .s-header nav { display: none; }
+  .s-mnav { display: block; }
+  .s-header .s-mnav-panel { display: block; }
+  .s-header .s-mnav-panel[hidden] { display: none; }
 }
 @container (max-width: 720px) {
   .s-hero { padding: 60px 0 68px; }

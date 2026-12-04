@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Lang } from "@/lib/types";
 import { st } from "@/lib/siteText";
+import { linkify } from "@/lib/linkify";
 
 interface Msg {
   role: "user" | "assistant";
@@ -35,6 +36,7 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
   const [busy, setBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -44,6 +46,11 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [msgs, busy]);
 
+  function close() {
+    setOpen(false);
+    launcherRef.current?.focus();
+  }
+
   async function send(e: React.FormEvent | null, preset?: string) {
     e?.preventDefault();
     const q = (preset ?? text).trim();
@@ -52,31 +59,43 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setText("");
     setBusy(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      let signal: AbortSignal;
+      if (typeof AbortSignal.timeout === "function") {
+        signal = AbortSignal.timeout(35000);
+      } else {
+        const ctrl = new AbortController();
+        timer = setTimeout(() => ctrl.abort(), 35000);
+        signal = ctrl.signal;
+      }
       const res = await fetch(`/api/sites/${slug}/chat`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message: q, history, lang, draft: draft || undefined }),
+        signal,
       });
       const data = await res.json().catch(() => null);
       if (!data?.reply) throw new Error();
       setMsgs((m) => [...m, { role: "assistant", text: data.reply, handover: data.answered === false || data.lead === "failed", lead: data.lead }]);
     } catch {
       setMsgs((m) => [...m, { role: "assistant", text: st("chatError", lang), handover: true }]);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     setBusy(false);
     inputRef.current?.focus();
   }
 
   return (
-    <div className="s-chat" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+    <div className="s-chat" onKeyDown={(e) => e.key === "Escape" && open && close()}>
       {open && (
         <div className="s-chat-panel" role="dialog" aria-label={st(personal ? "chatTitleMe" : "chatTitle", lang)}>
           <div className="s-chat-head">
             <strong>{st(personal ? "chatTitleMe" : "chatTitle", lang)}</strong>
-            <button type="button" onClick={() => setOpen(false)} aria-label={st("chatClose", lang)}>✕</button>
+            <button type="button" onClick={close} aria-label={st("chatClose", lang)}>✕</button>
           </div>
-          <div className="s-chat-log" ref={logRef} role="log" aria-live="polite">
+          <div className="s-chat-log" ref={logRef} role="log" aria-live="polite" aria-busy={busy}>
             {draft && <p className="s-chat-note">{st("chatDraft", lang)}</p>}
             <p className="s-chat-msg bot">{greeting}</p>
             {msgs.length === 0 && !!topics?.length && (
@@ -88,7 +107,15 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
             )}
             {msgs.map((m, i) => (
               <div key={i} className={`s-chat-msg ${m.role === "user" ? "me" : "bot"}`}>
-                {m.text}
+                {m.role === "user"
+                  ? m.text
+                  : linkify(m.text).map((p, j) =>
+                      p.href ? (
+                        <a key={j} href={p.href} target="_blank" rel="noopener noreferrer nofollow">{p.text}</a>
+                      ) : (
+                        <span key={j}>{p.text}</span>
+                      )
+                    )}
                 {m.lead && m.lead !== "failed" && (
                   <span className="s-chat-lead">✓ {st(m.lead === "test" ? "chatLeadTest" : "chatLead", lang)}</span>
                 )}
@@ -98,7 +125,7 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
                       <a href={whatsappHref} target="_blank" rel="noopener noreferrer">{st("whatsapp", lang)} ↗</a>
                     )}
                     {formHref && (
-                      <a href={formHref} onClick={() => setOpen(false)}>{st("chatForm", lang)}</a>
+                      <a href={formHref} onClick={close}>{st("chatForm", lang)}</a>
                     )}
                   </span>
                 )}
@@ -120,7 +147,7 @@ export default function ChatWidget({ slug, lang, greeting, whatsappHref, formHre
           <p className="s-chat-note">{st("chatNote", lang)}</p>
         </div>
       )}
-      <button type="button" className="s-chat-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" ref={launcherRef} className="s-chat-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span aria-hidden="true">✦</span> {st(personal ? "chatOpenMe" : "chatOpen", lang)}
       </button>
     </div>

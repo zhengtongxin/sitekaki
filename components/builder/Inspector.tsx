@@ -3,6 +3,7 @@
 import { Field } from "@/lib/blocks";
 import { L, Lang, newId, pick } from "@/lib/types";
 import { ui } from "@/lib/ui";
+import { linkUrl, safeUrl } from "@/lib/validate";
 import Icon from "@/components/Icon";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -37,9 +38,9 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
                   <span className="tag" aria-hidden="true">{lang === "en" ? "EN" : "中"}</span>
                   <span className="sr-only">{label} ({ui(lang === "en" ? "english" : "chinese", uiLang)})</span>
                   {f.kind === "long" ? (
-                    <textarea rows={3} value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
+                    <textarea rows={3} maxLength={6000} value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
                   ) : (
-                    <input value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
+                    <input maxLength={500} value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
                   )}
                 </label>
               ))}
@@ -48,10 +49,33 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
         }
 
         if (f.kind === "plain") {
+          const text = String(v ?? "");
+          const bad = !!f.format && text.trim() !== "" && (f.format === "image" ? !/^(https:\/\/|\/(?!\/))/i.test(safeUrl(text)) : linkUrl(text) === "");
+          const goodImage = f.format === "image" && text.trim() !== "" && !bad;
+          const errId = `${id}-error`;
           return (
             <div className="field" key={f.key}>
               <label htmlFor={id}>{label}</label>
-              <input id={id} value={String(v ?? "")} onChange={(e) => onChange(f.key, e.target.value)} />
+              <input
+                id={id}
+                maxLength={600}
+                value={text}
+                {...(f.format ? { type: "url", inputMode: "url" as const } : {})}
+                aria-invalid={bad || undefined}
+                aria-describedby={bad ? errId : undefined}
+                onChange={(e) => onChange(f.key, e.target.value)}
+              />
+              {bad && (
+                <small id={errId} className="form-error" role="alert">
+                  {uiLang === "zh"
+                    ? f.format === "image" ? "请填写以 https:// 开头的图片链接。" : "请填写有效的网址、电邮或电话链接。"
+                    : f.format === "image" ? "Enter an image link starting with https://." : "Enter a valid web address, email or phone link."}
+                </small>
+              )}
+              {goodImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={safeUrl(text)} alt="" loading="lazy" width={48} height={48} style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }} />
+              )}
               {f.hint && <small>{pick(f.hint, uiLang)}</small>}
             </div>
           );
@@ -114,7 +138,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
                 </details>
               );
             })}
-            <button type="button" className="btn small" onClick={() => setItems([...items, { id: newId(), ...f.newItem!() }])}>
+            <button type="button" className="btn small" disabled={items.length >= 60} onClick={() => setItems([...items, { id: newId(), ...f.newItem!() }])}>
               + {ui("add", uiLang)} {pick(f.itemLabel!, uiLang)}
             </button>
           </div>
