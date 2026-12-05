@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { answer, Turn } from "@/lib/chat";
 import { redact } from "@/lib/knowledge";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allow, clientIp, sameOrigin } from "@/lib/rateLimit";
 import { addLead, aiTake, chatTake, getPublished, getSite, logChat } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -21,11 +21,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const question = String(body?.message ?? "").trim().slice(0, 500);
   if (!question) return NextResponse.json({ error: "empty" }, { status: 400 });
 
-  // Browsers always send Origin on POST; refuse other websites driving this endpoint.
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host")) {
-    return NextResponse.json({ error: "origin" }, { status: 403 });
-  }
+  // Refuse other websites, and anything that is not a browser, driving this endpoint.
+  if (!sameOrigin(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const ip = clientIp(req);
   const slow = () =>
     NextResponse.json({ reply: say(lang, "You're sending messages very quickly. Please wait a while and try again.", "您发送得太快了，请稍后再试。"), answered: true }, { status: 429 });
@@ -33,7 +30,14 @@ export async function POST(req: Request, { params }: Ctx) {
 
   const draft = body?.draft === true;
   if (draft && !(await currentUser())) return NextResponse.json({ error: "auth" }, { status: 401 });
-  const doc = draft ? (await getSite(slug))?.draft : await getPublished(slug);
+  let doc;
+  try {
+    doc = draft ? (await getSite(slug))?.draft : await getPublished(slug);
+  } catch (e) {
+    // A database blip is not "no such site": tell the visitor the assistant is unavailable.
+    console.error("chat failed", e instanceof Error ? e.message : e);
+    return unavailable(lang);
+  }
   if (!doc?.chat?.enabled) return NextResponse.json({ error: "not found" }, { status: 404 });
 
   // Testing a draft spends the owner's own AI allowance; visitors spend the site's.
@@ -60,13 +64,26 @@ export async function POST(req: Request, { params }: Ctx) {
     // A booking or contact request taken in chat lands in the owner's Enquiries, like the form.
     let state: "saved" | "failed" | "test" | undefined;
     if (lead) state = draft ? "test" : (await addLead({ slug, name: lead.name, contact: lead.contact, message: `[${lang === "zh" ? "聊天" : "Chat"}] ${lead.message}`, lang }, ip)) === "ok" ? "saved" : "failed";
-    if (!draft) await logChat({ slug, question: redact(question), answer: redact(result.reply).slice(0, 4000), answered: result.answered, lang });
+    // Logged after the response is sent so it never delays the reply. Draft tests are not logged.
+    if (!draft) {
+      const entry: Parameters<typeof logChat>[0] = { slug, question: redact(question), answer: redact(result.reply).slice(0, 4000), answered: result.answered, lang };
+      after(async () => {
+        try {
+          await logChat(entry);
+        } catch (e) {
+          console.error("chat log failed", e instanceof Error ? e.message : e);
+        }
+      });
+    }
     return NextResponse.json({ ...result, ...(state ? { lead: state } : {}) });
   } catch (e) {
     console.error("chat failed", e instanceof Error ? e.message : e);
-    return NextResponse.json({
-      reply: say(lang, "Sorry, the assistant is unavailable right now. Please contact us directly.", "抱歉，助手暂时无法使用。请直接联系我们。"),
-      answered: false,
-    }, { status: 502 });
+    return unavailable(lang);
   }
 }
+
+const unavailable = (lang: string) =>
+  NextResponse.json({
+    reply: say(lang, "Sorry, the assistant is unavailable right now. Please contact us directly.", "抱歉，助手暂时无法使用。请直接联系我们。"),
+    answered: false,
+  }, { status: 502 });

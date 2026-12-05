@@ -17,6 +17,8 @@ export interface Field {
   itemLabel?: L;
   fields?: Field[];
   newItem?: () => Record<string, any>;
+  /** Plain fields holding a web address: shows image/link feedback in the editor. */
+  format?: "image" | "link";
 }
 
 export interface BlockDef {
@@ -45,11 +47,13 @@ export const BLOCKS: BlockDef[] = [
         key: "image",
         label: l("Background image link (optional)", "背景图片链接（可选）"),
         kind: "plain",
+        format: "image",
       },
       {
         key: "photo",
         label: l("Your photo link (personal sites, optional)", "您的照片链接（个人网站，可选）"),
         kind: "plain",
+        format: "image",
         hint: l("Shown as a round photo above your greeting. Leave empty to show your initials.", "以圆形照片显示在问候语上方。留空则显示姓名缩写。"),
       },
       {
@@ -139,7 +143,7 @@ export const BLOCKS: BlockDef[] = [
           { key: "name", label: l("Name", "姓名"), kind: "plain" },
           { key: "role", label: l("Role", "职位"), kind: "text" },
           { key: "bio", label: l("Short bio", "简介"), kind: "long" },
-          { key: "photo", label: l("Photo link (optional)", "照片链接（可选）"), kind: "plain" },
+          { key: "photo", label: l("Photo link (optional)", "照片链接（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: "Name", role: l("Role", "职位"), bio: l("", ""), photo: "" }),
       },
@@ -193,7 +197,7 @@ export const BLOCKS: BlockDef[] = [
         kind: "list",
         itemLabel: l("Photo", "照片"),
         fields: [
-          { key: "url", label: l("Image link", "图片链接"), kind: "plain" },
+          { key: "url", label: l("Image link", "图片链接"), kind: "plain", format: "image" },
           { key: "caption", label: l("Caption", "说明文字"), kind: "text" },
         ],
         newItem: () => ({ url: "", caption: l("", "") }),
@@ -220,6 +224,7 @@ export const BLOCKS: BlockDef[] = [
         key: "mapUrl",
         label: l("Google Maps link", "谷歌地图链接"),
         kind: "plain",
+        format: "link",
         hint: l("Leave empty to search for the address automatically.", "留空则自动按地址搜索。"),
       },
       {
@@ -313,6 +318,7 @@ export const BLOCKS: BlockDef[] = [
         key: "linkUrl",
         label: l("Link address (optional)", "链接地址（可选）"),
         kind: "plain",
+        format: "link",
         hint: l("Leave empty to point to your enquiry form or WhatsApp.", "留空则指向咨询表单或 WhatsApp。"),
       },
     ],
@@ -361,7 +367,7 @@ export const BLOCKS: BlockDef[] = [
         fields: [
           { key: "name", label: l("Name", "名称"), kind: "text" },
           { key: "detail", label: l("Small line (optional)", "补充说明（可选）"), kind: "text" },
-          { key: "logo", label: l("Logo image link (optional)", "标志图片链接（可选）"), kind: "plain" },
+          { key: "logo", label: l("Logo image link (optional)", "标志图片链接（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: l("Licence or award", "执照或奖项"), detail: l("", ""), logo: "" }),
       },
@@ -489,6 +495,7 @@ export const BLOCKS: BlockDef[] = [
         key: "qr",
         label: l("PayNow QR image link (optional)", "PayNow 收款码图片链接（可选）"),
         kind: "plain",
+        format: "image",
         hint: l("Save the QR from your banking app and paste a link to the image.", "从银行应用保存收款码，然后粘贴图片链接。"),
       },
       {
@@ -531,7 +538,7 @@ export const BLOCKS: BlockDef[] = [
         itemLabel: l("Link", "链接"),
         fields: [
           { key: "label", label: l("Button text", "按钮文字"), kind: "text" },
-          { key: "url", label: l("Address", "地址"), kind: "plain", hint: l("A web address or an email address.", "网址或电邮地址。") },
+          { key: "url", label: l("Address", "地址"), kind: "plain", format: "link", hint: l("A web address or an email address.", "网址或电邮地址。") },
         ],
         newItem: () => ({ label: l("My link", "我的链接"), url: "" }),
       },
@@ -588,8 +595,8 @@ export const BLOCKS: BlockDef[] = [
         fields: [
           { key: "name", label: l("Name", "名称"), kind: "text" },
           { key: "desc", label: l("What it is", "简介"), kind: "long" },
-          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain" },
-          { key: "image", label: l("Picture link (optional)", "图片链接（可选）"), kind: "plain" },
+          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain", format: "link" },
+          { key: "image", label: l("Picture link (optional)", "图片链接（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: l("Project name", "项目名称"), desc: l("", ""), url: "", image: "" }),
       },
@@ -642,7 +649,7 @@ export const BLOCKS: BlockDef[] = [
           { key: "date", label: l("Date", "日期"), kind: "plain", hint: l("For example 12 March 2026.", "例如 2026年3月12日。") },
           { key: "name", label: l("Title", "标题"), kind: "text" },
           { key: "note", label: l("One line about it (optional)", "一句话说明（可选）"), kind: "text" },
-          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain" },
+          { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain", format: "link" },
         ],
         newItem: () => ({ date: "", name: l("Title of the piece", "作品标题"), note: l("", ""), url: "" }),
       },

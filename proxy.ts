@@ -7,7 +7,7 @@ import { createServerClient } from "@supabase/ssr";
  *    tenant's published site, e.g. tembusu.localhost:3000 -> /s/tembusu.
  * 2. On the platform's own domain, keeps the owner's login session fresh.
  */
-const ROOT = (process.env.ROOT_DOMAIN ?? "localhost").toLowerCase();
+const ROOT = (process.env.ROOT_DOMAIN || process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost").trim().toLowerCase();
 
 export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").toLowerCase().split(":")[0];
@@ -19,9 +19,15 @@ export async function proxy(req: NextRequest) {
       url.pathname = `/s/${sub}`;
       return NextResponse.rewrite(url);
     }
+    // Crawlers ask every host for robots.txt; it points them at the platform
+    // sitemap, which lists this subdomain. The sitemap itself stays on the root.
+    if (url.pathname === "/robots.txt") return NextResponse.next();
     // The builder and dashboard live on the root domain only.
     return new NextResponse("Not found", { status: 404 });
   }
+
+  // Crawler files need no login session.
+  if (req.nextUrl.pathname === "/robots.txt" || req.nextUrl.pathname === "/sitemap.xml") return NextResponse.next();
 
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

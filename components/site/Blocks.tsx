@@ -4,6 +4,7 @@ import { linkUrl, safeEmail, safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
+import MobileNav from "./MobileNav";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -52,7 +53,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
         return (
           <section id={`b-${block.id}`} className="s-hero s-intro-me">
             <div className="s-wrap">
-              {photo ? <img className="s-me-photo" src={photo} alt={pick(doc.name, lang)} /> : <span className="s-me-photo" aria-hidden="true">{initials(pick(doc.name, lang))}</span>}
+              {photo ? <img className="s-me-photo" src={photo} alt={pick(doc.name, lang)} fetchPriority="high" decoding="async" referrerPolicy="no-referrer" /> : <span className="s-me-photo" aria-hidden="true">{initials(pick(doc.name, lang))}</span>}
               {t(d.eyebrow) && <p className="s-eyebrow">{t(d.eyebrow)}</p>}
               <h1>{t(d.title)}</h1>
               {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
@@ -124,7 +125,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             {list(d.items).map((it) => (
               <article className="s-person" key={it.id}>
                 {safeUrl(it.photo) ? (
-                  <img className="s-avatar" src={safeUrl(it.photo)} alt="" />
+                  <img className="s-avatar" src={safeUrl(it.photo)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                 ) : (
                   <div className="s-avatar" aria-hidden="true">{initials(String(it.name ?? ""))}</div>
                 )}
@@ -165,7 +166,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             {list(d.items).map((it) => (
               <figure key={it.id}>
                 {safeUrl(it.url) ? (
-                  <img src={safeUrl(it.url)} alt={t(it.caption)} loading="lazy" />
+                  <img src={safeUrl(it.url)} alt={t(it.caption)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                 ) : (
                   <div className="s-ph">{st("photo", lang)}</div>
                 )}
@@ -295,7 +296,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             {list(d.items).map((it) => (
               <li key={it.id}>
                 {safeUrl(it.logo) ? (
-                  <img src={safeUrl(it.logo)} alt="" loading="lazy" />
+                  <img src={safeUrl(it.logo)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                 ) : (
                   <span className="s-tick" aria-hidden="true">✓</span>
                 )}
@@ -442,7 +443,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             </div>
             {qr && (
               <figure className="s-qr">
-                <img src={qr} alt={st("qrAlt", lang)} loading="lazy" />
+                <img src={qr} alt={st("qrAlt", lang)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                 <figcaption>{st("scanPay", lang)}</figcaption>
               </figure>
             )}
@@ -493,7 +494,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               const img = safeUrl(it.image);
               return (
                 <article key={it.id} className="s-card s-proj">
-                  {img && <img src={img} alt="" loading="lazy" />}
+                  {img && <img src={img} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
                   <h3>{t(it.name)}</h3>
                   {t(it.desc) && <p>{t(it.desc)}</p>}
                   {href && (
@@ -559,6 +560,7 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
             <a href={langHref("en")} aria-current={lang === "en" ? "true" : undefined} lang="en">EN</a>
             <a href={langHref("zh")} aria-current={lang === "zh" ? "true" : undefined} lang="zh">中文</a>
           </div>
+          <MobileNav lang={lang} inert={ctx.inert} links={links.map((b) => ({ href: `#b-${b.id}`, label: pick(b.data.title, lang) }))} />
         </div>
       </header>
     </>

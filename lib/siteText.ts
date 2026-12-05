@@ -11,6 +11,7 @@ const T = {
   sending: { en: "Sending…", zh: "发送中…" },
   sent: { en: "Thank you. Your message has been sent.", zh: "谢谢，您的留言已发送。" },
   failed: { en: "Could not send. Please try again.", zh: "发送失败，请再试一次。" },
+  busy: { en: "Too many messages just now. Please try again in a minute.", zh: "发送过于频繁，请稍后再试。" },
   consent: {
     en: "We use these details only to reply to you.",
     zh: "我们仅使用这些资料回复您。",
@@ -55,6 +56,8 @@ const T = {
   tBook: { en: "I'd like to book", zh: "我想预约" },
   email: { en: "Email", zh: "电邮" },
   phone: { en: "Phone", zh: "电话" },
+  menu: { en: "Menu", zh: "菜单" },
+  closeMenu: { en: "Close menu", zh: "关闭菜单" },
 } as const;
 
 export const st = (key: keyof typeof T, lang: Lang) => T[key][lang];

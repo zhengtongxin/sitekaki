@@ -3,19 +3,46 @@
 A website builder for small businesses. Owners drag in the components they
 need, edit the wording in English and 中文, and publish to their own subdomain.
 
-Built so far: the builder, the core components, publishing, owner accounts,
-and an AI chat assistant for each site.
+Features:
+
+- **Builder.** Drag-and-drop components, bilingual (English / 中文) editing, autosave, publish.
+- **AI builder and copilot.** Draft a site from a description; the copilot edits it on request.
+- **Section rewrite.** AI rewrites one section's wording.
+- **Publish check.** AI review of a site before it goes live.
+- **Enquiries.** Public form, owner inbox, CSV export, AI reply drafts.
+- **Chat assistant.** Per-site, answer-only assistant with a review queue of visitor questions.
+- **Accounts.** Sign-up, sign-in, password reset (Supabase Auth).
+- **SEO.** `sitemap.xml` and `robots.txt`.
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in your Supabase URL and publishable key
+cp .env.example .env.local   # then fill in the two Supabase values
 npm run dev
 ```
 
 Open http://localhost:3000 and create an account. Locally each published site
 is served at `http://<name>.localhost:3000`.
+
+Other scripts: `npm test` (vitest, needs no env vars), `npm run lint`,
+`npm run build`.
+
+## Environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable key (safe to expose). |
+| `SERVER_TOKEN` | Production only | 32+ character secret. Production refuses visitor writes (enquiries, chat logs) without it. |
+| `ROOT_DOMAIN` | No | Server-side root domain for `<slug>.<root>` routing. |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | No | Same domain, for the browser. Set both. |
+| `CHAT_MODEL` | No | AI Gateway model ID (default `openai/gpt-oss-120b`). |
+
+## URLs
+
+With `ROOT_DOMAIN` set, sites live at `https://<slug>.<root>/`. When no root
+domain is set, sites are served at /s/<slug> on the app's own domain.
 
 ## How it fits together
 
@@ -32,6 +59,11 @@ is served at `http://<name>.localhost:3000`.
 | `supabase/migrations/` | Tables and the access rules that keep each owner's sites private. |
 | `app/login`, `app/auth` | Owner sign-up, sign-in and sign-out (Supabase Auth). |
 | `lib/seed.ts` | Starter layouts and the invented demo business. |
+| `lib/siteUrl.ts` | Public addresses of the platform and of each published site. |
+| `lib/history.ts` | Undo/redo stacks for the builder. |
+| `lib/linkify.ts` | Turns URLs and emails in assistant replies into safe links. |
+| `lib/chatReply.ts` | Parses the model's reply into answer, answered flag and optional lead. |
+| `components/builder/useAutosave.ts` | Debounced autosave with retry on network, 429 and 5xx errors. |
 
 To add a component: add an entry to `lib/blocks.ts`, a `case` in
 `components/site/Blocks.tsx`, and its type to `BlockType` in `lib/types.ts`.
@@ -48,26 +80,51 @@ comes from KnowledgeBot Studio:
   unanswered ones flagged as gaps to fill.
 - **Privacy.** Emails, phone numbers and NRIC numbers are masked before a
   question is stored.
-- **Spend guards.** Same-site requests only, 8 messages a minute per visitor,
-  300 a day per site and 3000 a day across the platform.
+- **Spend guards.** Same-site requests only. Per visitor: 8 messages a minute,
+  80 a day. Per site: 300 a day. Platform ceiling: 30000 a day. Enforced in
+  the database. Owner AI actions: 12 a minute, 200 a day.
 
 It runs through Vercel AI Gateway, signed in by the deployment itself, so no
 API key is stored. `CHAT_MODEL` picks the model (default `openai/gpt-oss-120b`,
 which works on the gateway's free tier). For local development, `vercel env
 pull` fetches a short-lived sign-in token.
 
-## Hosting notes
+## Deploy
 
-- Without a custom domain, published sites live at `/s/<name>`. To give each
-  site its own subdomain, attach a wildcard domain (`*.yourdomain`) in Vercel
-  and set `ROOT_DOMAIN` and `NEXT_PUBLIC_ROOT_DOMAIN` to `yourdomain`.
-- In Supabase, set Authentication -> URL Configuration -> Site URL to the
-  deployed address so sign-up confirmation emails link back to it.
+1. Apply `supabase/migrations/` in filename order, **except**
+   `20261204010000_close_direct_public_writes.sql` (step 7) and
+   `20261205000000_retention.sql` (see Retention; not approved).
+2. Generate a random token of 32+ characters (e.g. `openssl rand -hex 32`).
+3. Store its SHA-256 hex in the database (replace the placeholder with your
+   own hash; never commit the token or paste it into SQL):
+   ```sql
+   insert into app_secrets (name, hash) values ('server', '<sha256-hex-of-token>');
+   ```
+4. Set `SERVER_TOKEN` (and the other variables above) in Vercel.
+5. Deploy.
+6. Test one enquiry and one chat message on a published site.
+7. Only then apply `20261204010000_close_direct_public_writes.sql`, which
+   removes direct public writes.
+
+Production refuses visitor writes while `SERVER_TOKEN` is missing. The
+database-enforced spend guards also apply only when `SERVER_TOKEN` is set.
+
+Also: with a wildcard domain (`*.yourdomain`) attached in Vercel, set both
+root-domain variables. In Supabase, set Authentication -> URL Configuration ->
+Site URL to the deployed address so confirmation and reset emails link back. Add `<your origin>/auth/callback`
+to the Authentication -> URL Configuration redirect allow-list.
+
+Password-reset links must be opened in the same browser that requested them.
+
+## Retention
+
+Chat logs older than 180 days (and `chat_usage` rows older than 35 days) will
+be deleted, as a side effect of `rate_take()`, once `20261205000000_retention.sql`
+is applied. Do not apply it until you approve that policy. It must be applied
+after the earlier migrations.
 
 ## Not built yet
 
-- Password reset.
 - Image upload. Images are added by link.
-- Rate limiting on the public enquiry form.
 - File upload and website import for the assistant's knowledge.
 - Online booking with time slots, card checkout and shop components (phase 3).

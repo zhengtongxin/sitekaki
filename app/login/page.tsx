@@ -20,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   if (await currentUser()) redirect("/");
   const lang = parseLang((await cookies()).get(UI_COOKIE)?.value);
   const { error } = await searchParams;
-  const [hasDemo, hasDemoMe] = await Promise.all([getPublished("tembusu"), getPublished("rae-lim")]).then((d) => d.map(Boolean));
+  const [hasDemo, hasDemoMe] = await Promise.all([getPublished("tembusu"), getPublished("rae-lim")]).then((d) => d.map(Boolean)).catch(() => [false, false]);
   return (
     <div className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <section className="land-pitch">

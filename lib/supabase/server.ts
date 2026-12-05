@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -22,6 +23,17 @@ export async function db() {
         }
       },
     },
+  });
+}
+
+/**
+ * Supabase client with no session and no cookies: always the anonymous role.
+ * For public reads (published sites, sitemap) that must not depend on the
+ * request, so they can run inside a cache scope.
+ */
+export function anonDb() {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 

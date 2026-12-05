@@ -11,9 +11,11 @@ import DeleteSiteButton from "@/components/DeleteSiteButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ code?: string; error?: string; error_code?: string }> }) {
   // A confirmation email may land here instead of /auth/callback.
-  const { code } = await searchParams;
+  const { code, error, error_code } = await searchParams;
+  // Expired/invalid email links fall back to the Site URL with these params.
+  if (error || error_code) redirect("/login?error=link");
   if (code) redirect(`/auth/callback?code=${encodeURIComponent(code)}`);
 
   const user = await currentUser();
@@ -21,7 +23,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const lang = parseLang((await cookies()).get(UI_COOKIE)?.value);
   const host = (await headers()).get("host") ?? "localhost:3000";
-  const [sites, leads] = await Promise.all([listSites(), countLeads()]);
+  const sites = await listSites();
+  const leads = await countLeads(sites.map((x) => x.slug));
   const sample = liveLabel("x", host);
   const prefix = sample.startsWith(host);
 

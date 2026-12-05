@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { copilot, CopilotTurn } from "@/lib/copilot";
-import { allow } from "@/lib/rateLimit";
+import { allow, sameOrigin } from "@/lib/rateLimit";
 import { aiTake, getSite, listChatLogs } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { parseDoc } from "@/lib/validate";
@@ -12,14 +12,12 @@ export const maxDuration = 90;
  * list of changes; the browser applies them to the draft, which then autosaves.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: "origin" }, { status: 403 });
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "auth" }, { status: 401 });
   const { slug } = await params;
   const site = await getSite(slug);
   if (!site) return NextResponse.json({ error: "not found" }, { status: 404 });
-  if (!allow(`copilot:${user.id}`, 10)) return NextResponse.json({ error: "busy" }, { status: 429 });
-  // The lasting allowance (per minute and per day) is counted in the database.
-  if (!(await aiTake())) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const body = await req.json().catch(() => null);
   const message = String(body?.message ?? "").trim().slice(0, 4000);
@@ -33,6 +31,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       text: String(t?.text ?? "").slice(0, 2000),
     }))
     .filter((t: CopilotTurn) => t.text);
+
+  if (!allow(`copilot:${user.id}`, 10)) return NextResponse.json({ error: "busy" }, { status: 429 });
+  // The lasting allowance (per minute and per day) is counted in the database.
+  if (!(await aiTake())) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const logs = await listChatLogs(slug).catch(() => []);
   const gaps = [...new Set(logs.filter((x) => !x.answered).map((x) => x.question.trim().slice(0, 200)))].slice(0, 8);
