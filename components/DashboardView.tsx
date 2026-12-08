@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lang, pick, Site } from "@/lib/types";
+import { siteHealth } from "@/lib/siteHealth";
 import { liveLabel, liveUrl, ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
 import CreateSiteForm from "@/components/CreateSiteForm";
@@ -49,6 +50,7 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
           )}
           <ul className="site-list">
             {sites.map((s) => {
+              const health = siteHealth(s);
               const dirty = s.published && JSON.stringify(s.published) !== JSON.stringify(s.draft);
               return (
                 <li key={s.slug} className="site-row">
@@ -63,6 +65,31 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
                       {dirty && <span className="pill warn">{ui("changes", lang)}</span>}
                       {(leads[s.slug] ?? 0) > 0 && <span className="pill badge">{leads[s.slug]} {ui("newEnquiries", lang)}</span>}
                     </p>
+                    {health.ready ? (
+                      <p className="health-ok"><span aria-hidden="true">✓</span> {ui("healthAllSet", lang)}</p>
+                    ) : (
+                      <details className="health">
+                        <summary>
+                          <span className="health-bar" aria-hidden="true">
+                            {health.items.map((i) => <i key={i.key} className={i.done ? "on" : ""} />)}
+                          </span>
+                          <span className="health-text">{ui("healthProgress", lang).replace("{done}", String(health.done)).replace("{total}", String(health.total))}</span>
+                          <span className="sr-only"> · {ui("healthWhat", lang)}</span>
+                        </summary>
+                        <ul className="health-list">
+                          {health.items.map((i) => (
+                            <li key={i.key} className={i.done ? "is-done" : "is-todo"}>
+                              <span className="mark" aria-hidden="true">{i.done ? "✓" : "○"}</span>
+                              {i.done ? (
+                                <span>{pick(i.label, lang)}<span className="sr-only"> ({ui("healthDone", lang)})</span></span>
+                              ) : (
+                                <Link href={`/builder/${s.slug}`}>{pick(i.label, lang)}<span className="sr-only"> ({ui("healthTodo", lang)})</span> →</Link>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                     {s.updatedAt && ago(s.updatedAt, lang) && <p className="muted small-note">{ui("lastEdited", lang)} {ago(s.updatedAt, lang)}</p>}
                   </div>
                   <div className="site-actions">

@@ -73,31 +73,50 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           </section>
         );
       }
+      const rating = Number(d.rating);
+      const hasRating = Number.isFinite(rating) && rating >= 1 && rating <= 5;
+      const ratingText = hasRating ? rating.toFixed(1) : "";
+      const count = Math.floor(Number(d.ratingCount));
+      const wa = doc.whatsapp ? siteWa(doc, lang) : "";
       return (
-        <section
-          id={`b-${block.id}`}
-          className={`s-hero${img ? " s-hero-img" : ""}`}
-          style={img ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${img}")` } : undefined}
-        >
+        <section id={`b-${block.id}`} className={`s-hero${img ? " s-hero-pic" : ""}`}>
           <div className="s-wrap">
-            {t(d.eyebrow) && <p className="s-eyebrow" {...ie("eyebrow")}>{t(d.eyebrow)}</p>}
-            <h1 {...ie("title")}>{t(d.title)}</h1>
-            {t(d.subtitle) && <p className="s-lead" {...ie("subtitle")}>{t(d.subtitle)}</p>}
-            {t(d.cta) && (
-              <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)} {...ie("cta")}>
-                {t(d.cta)}
-              </a>
-            )}
-            {Number(d.rating) > 0 && (
-              <p className="s-rating">
-                <span className="s-stars" aria-hidden="true">★</span>
-                <strong>{Math.min(5, Number(d.rating)).toFixed(1)}</strong>
-                <span>
-                  {st("onGoogle", lang)}
-                  {Number(d.ratingCount) > 0 && ` · ${Math.floor(Number(d.ratingCount)).toLocaleString("en")} ${st("reviewsWord", lang)}`}
-                </span>
-              </p>
-            )}
+            <div className="s-hero-grid">
+              <div className="s-hero-text">
+                {t(d.eyebrow) && <p className="s-eyebrow" {...ie("eyebrow")}>{t(d.eyebrow)}</p>}
+                <h1 {...ie("title")}>{t(d.title)}</h1>
+                {t(d.subtitle) && <p className="s-lead" {...ie("subtitle")}>{t(d.subtitle)}</p>}
+                {(t(d.cta) || wa) && (
+                  <div className="s-hero-actions">
+                    {t(d.cta) && (
+                      <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)} {...ie("cta")}>
+                        {t(d.cta)}
+                      </a>
+                    )}
+                    {wa && (
+                      <a className="s-btn s-btn-lg s-btn-outline" href={wa} target="_blank" rel="noopener noreferrer">
+                        {st("waUs", lang)}
+                      </a>
+                    )}
+                  </div>
+                )}
+                {hasRating && (
+                  <p className="s-rating" aria-label={`${st("ratingAria", lang).replace("{n}", ratingText)}${count > 0 ? `, ${count.toLocaleString("en")} ${st("reviewsWord", lang)}` : ""}`}>
+                    <strong aria-hidden="true">{ratingText}</strong>
+                    <span className="s-stars" aria-hidden="true">★</span>
+                    <span aria-hidden="true">
+                      {st("onGoogle", lang)}
+                      {count > 0 && ` · ${count.toLocaleString("en")} ${st("reviewsWord", lang)}`}
+                    </span>
+                  </p>
+                )}
+              </div>
+              {img && (
+                <figure className="s-hero-media">
+                  <img src={img} alt="" fetchPriority="high" decoding="async" referrerPolicy="no-referrer" />
+                </figure>
+              )}
+            </div>
           </div>
         </section>
       );
@@ -132,7 +151,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             {list(d.items).map((it) => (
               <article className="s-person" key={it.id}>
                 {safeUrl(it.photo) ? (
-                  <img className="s-avatar" src={safeUrl(it.photo)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                  <img className="s-avatar" src={safeUrl(it.photo)} alt="" width={64} height={64} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                 ) : (
                   <div className="s-avatar" aria-hidden="true">{initials(String(it.name ?? ""))}</div>
                 )}

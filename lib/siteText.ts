@@ -52,6 +52,8 @@ const T = {
   chatLimit: { en: "characters left", zh: "剩余字数" },
   chatDraft: { en: "Test mode: answering from your unpublished draft.", zh: "测试模式：根据未发布的草稿回答。" },
   onGoogle: { en: "on Google", zh: "谷歌评分" },
+  waUs: { en: "WhatsApp us", zh: "WhatsApp 联系我们" },
+  ratingAria: { en: "Rated {n} out of 5 on Google", zh: "谷歌评分 {n} 分（满分 5 分）" },
   reviewsWord: { en: "reviews", zh: "条评价" },
   qrAlt: { en: "PayNow QR code", zh: "PayNow 收款码" },
   scanPay: { en: "Scan with your banking app", zh: "使用银行应用扫码" },

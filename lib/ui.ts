@@ -257,6 +257,11 @@ const UI = {
   ownUnansweredOnly: { en: "Unanswered", zh: "未回答" },
   ownAnswerLabel: { en: "Reply", zh: "回复" },
   ownNoReply: { en: "No answer given", zh: "未给出回答" },
+  healthProgress: { en: "{done} of {total} ready", zh: "已完成 {done}/{total} 项" },
+  healthAllSet: { en: "All set", zh: "一切就绪" },
+  healthWhat: { en: "What is left", zh: "还差什么" },
+  healthDone: { en: "done", zh: "已完成" },
+  healthTodo: { en: "to do", zh: "待办" },
 } as const;
 
 export type UiKey = keyof typeof UI;
