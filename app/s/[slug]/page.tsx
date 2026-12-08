@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublished } from "@/lib/store";
 import { Lang, pick } from "@/lib/types";
 import { parseLang } from "@/lib/ui";
-import { heroImage, jsonLdScript, siteJsonLd, siteUrl } from "@/lib/siteUrl";
+import { heroImage, jsonLdScript, platformOrigin, siteJsonLd, siteUrl } from "@/lib/siteUrl";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const description = hero ? pick(hero.data.subtitle, lang) : undefined;
   const url = siteUrl(slug, lang);
   const image = heroImage(doc);
+  // No hero photo: use the generated share card (app/s/[slug]/opengraph-image.tsx), one per language.
+  const card = `${platformOrigin()}/s/${slug}/opengraph-image/${lang}`;
+  const images = [{ url: image || card, ...(image ? {} : { width: 1200, height: 630, type: "image/png" }) }];
   return {
     title,
     description,
@@ -36,9 +39,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       url,
       type: "website",
       locale: lang === "zh" ? "zh_CN" : "en_US",
-      ...(image ? { images: [{ url: image }] } : {}),
+      images,
     },
-    twitter: { card: image ? "summary_large_image" : "summary" },
+    twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
     ...(doc.demo ? { robots: { index: false } } : {}),
   };
 }

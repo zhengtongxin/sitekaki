@@ -23,11 +23,14 @@ const list = (v: any): any[] => (Array.isArray(v) ? v : []);
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase() || "·";
 
-function Section({ block, title, children, narrow, alt }: { block: Block; title?: string; children: ReactNode; narrow?: boolean; alt?: boolean }) {
+/** Editor only: marks text the owner can edit in place (see components/builder/InlineText.tsx). Published pages get no attribute. */
+const ieAttr = (on: boolean | undefined, key: string) => (on ? { "data-ie": key } : undefined);
+
+function Section({ block, title, children, narrow, alt, ie }: { block: Block; title?: string; children: ReactNode; narrow?: boolean; alt?: boolean; ie?: boolean }) {
   return (
     <section id={`b-${block.id}`} className={`s-sec s-${block.type}${alt ? " s-alt" : ""}`}>
       <div className={narrow ? "s-wrap s-narrow" : "s-wrap"}>
-        {title && <h2>{title}</h2>}
+        {title && <h2 {...ieAttr(ie, "title")}>{title}</h2>}
         {children}
       </div>
     </section>
@@ -47,6 +50,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
   const alt = index % 2 === 1;
   const d = block.data;
   const t = (v: any) => pick(v, lang);
+  const ie = (key: string) => ieAttr(ctx.inert, key);
 
   switch (block.type) {
     case "hero": {
@@ -57,11 +61,11 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           <section id={`b-${block.id}`} className="s-hero s-intro-me">
             <div className="s-wrap">
               {photo ? <img className="s-me-photo" src={photo} alt={pick(doc.name, lang)} fetchPriority="high" decoding="async" referrerPolicy="no-referrer" /> : <span className="s-me-photo" aria-hidden="true">{initials(pick(doc.name, lang))}</span>}
-              {t(d.eyebrow) && <p className="s-eyebrow">{t(d.eyebrow)}</p>}
-              <h1>{t(d.title)}</h1>
-              {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
+              {t(d.eyebrow) && <p className="s-eyebrow" {...ie("eyebrow")}>{t(d.eyebrow)}</p>}
+              <h1 {...ie("title")}>{t(d.title)}</h1>
+              {t(d.subtitle) && <p className="s-lead" {...ie("subtitle")}>{t(d.subtitle)}</p>}
               {t(d.cta) && (
-                <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)}>
+                <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)} {...ie("cta")}>
                   {t(d.cta)}
                 </a>
               )}
@@ -76,11 +80,11 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           style={img ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${img}")` } : undefined}
         >
           <div className="s-wrap">
-            {t(d.eyebrow) && <p className="s-eyebrow">{t(d.eyebrow)}</p>}
-            <h1>{t(d.title)}</h1>
-            {t(d.subtitle) && <p className="s-lead">{t(d.subtitle)}</p>}
+            {t(d.eyebrow) && <p className="s-eyebrow" {...ie("eyebrow")}>{t(d.eyebrow)}</p>}
+            <h1 {...ie("title")}>{t(d.title)}</h1>
+            {t(d.subtitle) && <p className="s-lead" {...ie("subtitle")}>{t(d.subtitle)}</p>}
             {t(d.cta) && (
-              <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)}>
+              <a className="s-btn s-btn-lg" href={contactTarget(doc, lang)} {...ie("cta")}>
                 {t(d.cta)}
               </a>
             )}
@@ -100,14 +104,14 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     }
     case "about":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
-          <p className="s-prose">{t(d.body)}</p>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
+          <p className="s-prose" {...ie("body")}>{t(d.body)}</p>
         </Section>
       );
     case "services":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
-          {t(d.intro) && <p className="s-intro">{t(d.intro)}</p>}
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
+          {t(d.intro) && <p className="s-intro" {...ie("intro")}>{t(d.intro)}</p>}
           <div className="s-grid">
             {list(d.items).map((it) => (
               <article className="s-card" key={it.id}>
@@ -123,7 +127,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "team":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-grid">
             {list(d.items).map((it) => (
               <article className="s-person" key={it.id}>
@@ -144,7 +148,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "reviews":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-grid">
             {list(d.items).map((it) => {
               const n = Math.max(1, Math.min(5, Number(it.rating) || 5));
@@ -164,7 +168,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "gallery":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-grid s-gallery-grid">
             <Gallery
               lang={lang}
@@ -178,10 +182,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       const address = t(d.address);
       const map = safeUrl(d.mapUrl) || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : "");
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-two">
             <div>
-              <p className="s-address">{address}</p>
+              <p className="s-address" {...ie("address")}>{address}</p>
               {map && (
                 <a className="s-link" href={map} target="_blank" rel="noopener noreferrer">
                   {st("map", lang)} ↗
@@ -195,10 +199,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     }
     case "contact":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-two">
             <div>
-              {t(d.intro) && <p className="s-prose">{t(d.intro)}</p>}
+              {t(d.intro) && <p className="s-prose" {...ie("intro")}>{t(d.intro)}</p>}
               <ul className="s-contact-list">
                 {safeEmail(d.email) && (
                   <li>
@@ -225,7 +229,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "legal":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           {list(d.items).map((it) => (
             <details key={it.id}>
               <summary>{t(it.name)}</summary>
@@ -239,7 +243,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       return (
         <aside id={`b-${block.id}`} className="s-announce">
           <div className="s-wrap">
-            <span>{t(d.text)}</span>
+            <span {...ie("text")}>{t(d.text)}</span>
             {t(d.linkText) && <a href={href}>{t(d.linkText)} →</a>}
           </div>
         </aside>
@@ -251,10 +255,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           <div className="s-wrap">
             <div className="s-offer-card">
               <div>
-                {t(d.badge) && <p className="s-badge">{t(d.badge)}</p>}
-                <h2>{t(d.title)}</h2>
-                {t(d.body) && <p className="s-prose">{t(d.body)}</p>}
-                {t(d.terms) && <p className="s-fine">{t(d.terms)}</p>}
+                {t(d.badge) && <p className="s-badge" {...ie("badge")}>{t(d.badge)}</p>}
+                <h2 {...ie("title")}>{t(d.title)}</h2>
+                {t(d.body) && <p className="s-prose" {...ie("body")}>{t(d.body)}</p>}
+                {t(d.terms) && <p className="s-fine" {...ie("terms")}>{t(d.terms)}</p>}
               </div>
               <div className="s-offer-side">
                 {d.price && (
@@ -269,7 +273,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   </p>
                 )}
                 {t(d.cta) && (
-                  <a className="s-btn" href={contactTarget(doc, lang)}>
+                  <a className="s-btn" href={contactTarget(doc, lang)} {...ie("cta")}>
                     {t(d.cta)}
                   </a>
                 )}
@@ -280,7 +284,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "trust":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <ul className="s-trust-list">
             {list(d.items).map((it) => (
               <li key={it.id}>
@@ -300,7 +304,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "faq":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           {list(d.items).map((it) => (
             <details key={it.id}>
               <summary>{t(it.q)}</summary>
@@ -311,7 +315,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "locations":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-grid s-loc-grid">
             {list(d.items).map((it) => {
               const address = t(it.address);
@@ -376,8 +380,8 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       const days: string[] = [];
       for (const r of rows) if (!days.includes(t(r.day))) days.push(t(r.day));
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
-          {t(d.note) && <p className="s-intro">{t(d.note)}</p>}
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
+          {t(d.note) && <p className="s-intro" {...ie("note")}>{t(d.note)}</p>}
           <div className="s-tt">
             {days.map((day) => (
               <div className="s-tt-day" key={day}>
@@ -402,10 +406,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     case "payment": {
       const qr = safeUrl(d.qr);
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-two">
             <div>
-              {t(d.intro) && <p className="s-prose">{t(d.intro)}</p>}
+              {t(d.intro) && <p className="s-prose" {...ie("intro")}>{t(d.intro)}</p>}
               <dl className="s-pay">
                 {d.paynow && (
                   <div>
@@ -423,7 +427,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   </div>
                 ))}
               </dl>
-              {t(d.after) && <p className="s-pay-after">{t(d.after)}</p>}
+              {t(d.after) && <p className="s-pay-after" {...ie("after")}>{t(d.after)}</p>}
               {doc.whatsapp && (
                 <a className="s-link" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
                   {st("whatsapp", lang)} ↗
@@ -442,7 +446,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     }
     case "links":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           <ul className="s-link-list">
             {list(d.items).filter((it) => t(it.label)).map((it) => {
               const href = linkUrl(it.url);
@@ -461,7 +465,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "experience":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           <ol className="s-exp">
             {list(d.items).map((it) => (
               <li key={it.id}>
@@ -476,7 +480,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "projects":
       return (
-        <Section alt={alt} block={block} title={t(d.title)}>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-grid">
             {list(d.items).map((it) => {
               const href = linkUrl(it.url);
@@ -497,7 +501,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "posts":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           <ul className="s-post-list">
             {list(d.items).filter((it) => t(it.name)).map((it) => {
               const href = linkUrl(it.url);
@@ -518,7 +522,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "skills":
       return (
-        <Section alt={alt} block={block} title={t(d.title)} narrow>
+        <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)} narrow>
           <ul className="s-skill-list">
             {list(d.items).filter((it) => t(it.name)).map((it) => (
               <li key={it.id}>{t(it.name)}</li>

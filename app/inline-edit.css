@@ -1,0 +1,30 @@
+/* Inline text editing in the editor preview (components/builder/InlineText.tsx). Editor only: these
+   attributes are set at runtime inside .bld-frame and never appear on published pages. */
+.bld-frame .blk[data-ie-over] { cursor: text; }
+.bld-frame [data-ie-hover],
+.bld-frame [data-ie-current] {
+  outline: calc(1px * var(--pv-inv, 1)) dashed color-mix(in srgb, var(--brand, #4338ca) 70%, transparent);
+  outline-offset: calc(3px * var(--pv-inv, 1));
+  border-radius: 2px;
+}
+.bld-frame [data-ie-editing] {
+  outline: calc(2px * var(--pv-inv, 1)) solid var(--brand, #4338ca);
+  outline-offset: calc(3px * var(--pv-inv, 1));
+  border-radius: 2px;
+  cursor: text;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+  caret-color: currentColor;
+  min-width: 1ch;
+}
+.bld-frame .site-dark [data-ie-editing],
+.bld-frame .site-dark [data-ie-hover],
+.bld-frame .site-dark [data-ie-current],
+.bld-frame .s-hero-img [data-ie-editing],
+.bld-frame .s-hero-img [data-ie-hover],
+.bld-frame .s-hero-img [data-ie-current] { outline-color: #c7c2ff; }
+.bld-frame [data-ie-editing]:focus { outline-style: solid; }
+@media (prefers-reduced-motion: no-preference) {
+  .bld-frame [data-ie-hover] { transition: outline-color .12s; }
+}

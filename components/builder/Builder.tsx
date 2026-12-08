@@ -33,6 +33,8 @@ import { useAutosave } from "./useAutosave";
 import { emptyHistory, record, redo as historyRedo, undo as historyUndo } from "@/lib/history";
 import "@/app/builder-mobile.css";
 import { EmptyStart, InsertPoint } from "./InsertMenu";
+import { applyInline, FrameHandlers, useInlineEdit } from "./InlineText";
+import "@/app/inline-edit.css";
 
 const NEW = "new:";
 
@@ -153,10 +155,14 @@ interface BlockFrameProps {
   onRemove: () => void;
   /** Phone layout: no drag reordering and no hover toolbar (the floating action row replaces it). */
   phone: boolean;
+  /** A text in this section is being edited in place: the body is live and dragging is off. */
+  editing?: boolean;
+  /** Inline text editing (hover, double-click, Enter); absent on the phone layout. */
+  ie?: FrameHandlers;
 }
 
-function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove, phone }: BlockFrameProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id, disabled: phone });
+function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove, phone, editing, ie }: BlockFrameProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id, disabled: phone || editing });
   const label = pick(BLOCK_MAP[block.type].label, uiLang);
   return (
     <div
@@ -164,7 +170,13 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
       id={`w-${block.id}`}
       className={`blk${selected ? " selected" : ""}${isDragging ? " dragging" : ""}${dropBefore ? " drop-before" : ""}`}
       style={{ transform: CSS.Translate.toString(transform && scale !== 1 ? { ...transform, x: transform.x / scale, y: transform.y / scale } : transform), transition }}
-      onClick={onSelect}
+      onClick={(e) => {
+        ie?.onClick(e);
+        onSelect();
+      }}
+      onDoubleClick={ie?.onDoubleClick}
+      onPointerMove={ie?.onPointerMove}
+      onPointerLeave={ie?.onPointerLeave}
       {...(phone
         ? {
             role: "button",
@@ -177,7 +189,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
               onSelect();
             },
           }
-        : { tabIndex: -1, "aria-label": label })}
+        : { tabIndex: -1, "aria-label": label, onKeyDown: ie?.onKeyDown })}
       onPointerDown={phone ? undefined : (listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined)}
     >
       {!phone && (
@@ -200,7 +212,8 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
         <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={onRemove}><Icon name="close" size={14} /></button>
       </div>
       )}
-      <div className="blk-body" inert>
+      {/* While editing, links and buttons in the body still do nothing. */}
+      <div className="blk-body" inert={!editing} onClickCapture={editing ? (e) => e.preventDefault() : undefined}>
         {children}
       </div>
     </div>
@@ -665,6 +678,23 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     };
   }, [moreOpen]);
   const ctx = { lang: pv, slug, doc, inert: true };
+  // Inline text editing in the preview (desktop and tablet layouts; on phones the Edit tab is used).
+  const inline = useInlineEdit({
+    enabled: !phone && !activeId && !histLocked,
+    lang: pv,
+    uiLang,
+    labelOf: (type, key) => {
+      const f = BLOCK_MAP[type].fields.find((x) => x.key === key);
+      return f ? pick(f.label, uiLang) : key;
+    },
+    onCommit: (id, key, lang, text) =>
+      setBlocks((blocks) => {
+        const i = blocks.findIndex((b) => b.id === id);
+        if (i < 0) return blocks;
+        const data = applyInline(blocks[i].data, key, lang, text);
+        return data === blocks[i].data ? blocks : blocks.map((b, j) => (j === i ? { ...b, data } : b));
+      }),
+  });
   const paletteDrag = activeId?.startsWith(NEW) ?? false;
   const activeDef = activeId
     ? paletteDrag
@@ -935,6 +965,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     full={full}
                     uiLang={uiLang}
                     phone={phone}
+                    editing={inline.editingId === b.id}
+                    ie={inline.frameHandlers(b.id, b.type, sel === b.id)}
                     onSelect={() => {
                       setSel(b.id);
                       // On phones a tap only selects; the action row's Edit opens the inspector.
