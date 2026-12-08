@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   closestCenter,
@@ -32,6 +32,7 @@ import Icon from "@/components/Icon";
 import { useAutosave } from "./useAutosave";
 import { emptyHistory, record, redo as historyRedo, undo as historyUndo } from "@/lib/history";
 import "@/app/builder-mobile.css";
+import { EmptyStart, InsertPoint } from "./InsertMenu";
 
 const NEW = "new:";
 
@@ -80,7 +81,19 @@ const MOB = {
   actions: { en: "Section actions", zh: "区块操作" },
   deselect: { en: "Deselect", zh: "取消选择" },
   settings: { en: "Site settings", zh: "网站设置" },
+  insertHint: { en: "Tap a section to insert it at position", zh: "点按一个区块，插入到第" },
+  insertHintEnd: { en: ".", zh: " 个位置。" },
+  insertCancel: { en: "Add to the end instead", zh: "改为添加到末尾" },
 };
+/** Live-region announcements for section actions. */
+const SAY = {
+  up: { en: "Moved {x} up", zh: "已将{x}上移" },
+  down: { en: "Moved {x} down", zh: "已将{x}下移" },
+  removed: { en: "Removed {x}", zh: "已删除{x}" },
+  added: { en: "Added {x}", zh: "已添加{x}" },
+  layout: { en: "Added a typical layout: 4 sections", zh: "已添加常见布局：4 个区块" },
+};
+const LAYOUT: BlockType[] = ["hero", "about", "services", "contact"];
 const PATH_MOB: Record<MTab | "trash", string> = {
   page: "M6 3h12v18H6zM9 7h6M9 11h6M9 15h3",
   add: "M12 5v14M5 12h14",
@@ -164,7 +177,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
               onSelect();
             },
           }
-        : {})}
+        : { tabIndex: -1, "aria-label": label })}
       onPointerDown={phone ? undefined : (listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined)}
     >
       {!phone && (
@@ -194,11 +207,11 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
   );
 }
 
-function CanvasEnd({ empty, uiLang, active }: { empty: boolean; uiLang: Lang; active: boolean }) {
+function CanvasEnd({ empty, uiLang, active, children }: { empty: boolean; uiLang: Lang; active: boolean; children?: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: END });
   return (
     <div ref={setNodeRef} className={`canvas-end${empty ? " empty" : ""}${isOver && active ? " over" : ""}`}>
-      {empty && <p>{ui("emptyCanvas", uiLang)}</p>}
+      {empty && (children ?? <p>{ui("emptyCanvas", uiLang)}</p>)}
     </div>
   );
 }
@@ -397,6 +410,39 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     return blk.id;
   };
 
+  // Live region: the counter makes a repeated message be read again.
+  const [said, setSaid] = useState({ n: 0, text: "" });
+  const say = (m: { en: string; zh: string }, x = "") => setSaid((p) => ({ n: p.n + 1, text: pick(m, uiLang).replace("{x}", x) }));
+  const labelOf = (b: Block | undefined) => (b ? pick(BLOCK_MAP[b.type].label, uiLang) : "");
+
+  // After an insert or a move, put focus on the section (its drag handle on desktop) and show it.
+  const focusAfter = useRef<{ id: string; el: Element | null } | null>(null);
+  useEffect(() => {
+    const f = focusAfter.current;
+    if (!f) return;
+    focusAfter.current = null;
+    const frame = document.getElementById(`w-${f.id}`);
+    if (!frame) return;
+    const el = f.el && f.el.isConnected && frame.contains(f.el) ? (f.el as HTMLElement) : (frame.querySelector<HTMLElement>(".blk-handle") ?? frame);
+    if (document.activeElement !== el) el.focus({ preventScroll: true });
+    frame.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [doc.blocks]);
+
+  /** Inserts a new section so it ends up at `index`, selects it and brings it into view. */
+  const insertAt = (type: BlockType, index: number) => {
+    const before = docRef.current.blocks[index]?.id ?? null;
+    const id = insert(type, before);
+    if (!id) return null;
+    if (!phone) setTab("edit");
+    setRw("idle");
+    say(SAY.added, pick(BLOCK_MAP[type].label, uiLang));
+    focusAfter.current = { id, el: null };
+    setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+    return id;
+  };
+  // Phone editor: a "+" in the page opens the Add tab in "insert at position N" mode.
+  const [insertIdx, setInsertIdx] = useState<number | null>(null);
+
   const onDragEnd = (e: DragEndEvent) => {
     const a = String(e.active.id);
     const o = e.over ? String(e.over.id) : null;
@@ -508,7 +554,16 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     setMtab("ai");
   };
   // Shared by the block toolbar (desktop) and the floating action row (phone).
-  const moveBlock = (i: number, d: number) => setBlocks((blocks) => arrayMove(blocks, i, i + d));
+  const moveBlock = (i: number, d: number) => {
+    const b = doc.blocks[i];
+    if (!b || i + d < 0 || i + d >= doc.blocks.length) return;
+    // Moving re-orders the DOM, which can drop focus; put it back on the same element afterwards.
+    const active = document.activeElement;
+    if (active && document.getElementById(`w-${b.id}`)?.contains(active)) focusAfter.current = { id: b.id, el: active };
+    else setTimeout(() => document.getElementById(`w-${b.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+    setBlocks((blocks) => arrayMove(blocks, i, i + d));
+    say(d < 0 ? SAY.up : SAY.down, labelOf(b));
+  };
   const duplicateBlock = (i: number) => {
     if (full) return;
     const b = doc.blocks[i];
@@ -523,6 +578,38 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     removeFocus.current = phone ? null : (doc.blocks[i + 1] ?? doc.blocks[i - 1])?.id ?? null;
     setBlocks((blocks) => blocks.filter((x) => x.id !== b.id));
     if (sel === b.id) setSel(null);
+    say(SAY.removed, labelOf(b));
+  };
+  /** Alt+Arrow moves the selected section; Delete/Backspace removes it, but only from the section frame itself. */
+  const onSectionKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!selected || histLocked || e.defaultPrevented) return;
+    const t = e.target as HTMLElement;
+    if (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+    const i = doc.blocks.findIndex((b) => b.id === selected.id);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      moveBlock(i, e.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const frame = document.getElementById(`w-${selected.id}`);
+      if (!frame || (t !== frame && !(t.classList.contains("blk-handle") && frame.contains(t)))) return;
+      e.preventDefault();
+      removeBlock(i);
+    }
+  };
+  const startLayout = () => {
+    const blks = LAYOUT.map((t) => createBlock(t));
+    setBlocks((blocks) => (blocks.length + blks.length > MAX_BLOCKS ? blocks : [...blocks, ...blks]));
+    setSel(blks[0].id);
+    if (!phone) setTab("edit");
+    say(SAY.layout);
+    focusAfter.current = { id: blks[0].id, el: null };
+  };
+  const askAi = () => {
+    openBuild();
+    setMtab("ai");
+    setTimeout(() => document.getElementById("cp-in")?.focus(), 60);
   };
   /** What the right panel shows: on phones it follows the bottom tab bar (Edit or AI). */
   const view: "insp" | Tab = phone
@@ -669,7 +756,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         setOverId(null);
       }}
     >
-      <div className={`bld${phone ? " m" : ""}${phone && selected && mtab === "page" ? " m-sel" : ""}`} data-mtab={mtab} lang={uiLang === "zh" ? "zh-Hans" : "en"}>
+      <div className={`bld${phone ? " m" : ""}${phone && selected && mtab === "page" ? " m-sel" : ""}`} data-mtab={mtab} lang={uiLang === "zh" ? "zh-Hans" : "en"} onKeyDown={onSectionKey}>
+        <p className="sr-only" aria-live="polite" aria-atomic="true">{said.text}{said.n % 2 ? "\u200b" : ""}</p>
         <header className={`bld-top lv${L}`} ref={topRef}>
           <div className="bld-top-l">
             <Link href="/" className="btn quiet" aria-label={L >= 2 ? ui("back", uiLang) : undefined} title={L >= 2 ? ui("back", uiLang) : undefined}>
@@ -764,7 +852,14 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             <span className="ai-card-link">{ui("assistantOpen", uiLang)} →</span>
           </button>
           <h2>{ui("components", uiLang)}</h2>
-          <p className="hint">{phone ? pick(MOB.addHint, uiLang) : ui("paletteHint", uiLang)}</p>
+          {phone && insertIdx !== null ? (
+            <div className="hint" role="status">
+              <p>{pick(MOB.insertHint, uiLang)} {insertIdx + 1}{pick(MOB.insertHintEnd, uiLang)}</p>
+              <button type="button" className="btn small" onClick={() => setInsertIdx(null)}>{pick(MOB.insertCancel, uiLang)}</button>
+            </div>
+          ) : (
+            <p className="hint">{phone ? pick(MOB.addHint, uiLang) : ui("paletteHint", uiLang)}</p>
+          )}
           {phone && full && <p className="hint" role="status">{pick(FULL, uiLang)}</p>}
           {BLOCKS.map((def) => (
             <PaletteItem
@@ -774,8 +869,10 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               full={full}
               phone={phone}
               onAdd={() => {
-                const id = insert(def.type, null);
+                const at = phone ? insertIdx : null;
+                const id = at !== null ? insertAt(def.type, at) : insert(def.type, null);
                 if (!phone) return;
+                setInsertIdx(null);
                 setMtab("page");
                 // Show the new section at the top of the preview once the Page view is back.
                 if (id)
@@ -804,7 +901,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           <div className="bld-scaler" style={scaled ? { width: fit.avail, height: Math.ceil(fit.h * scale) } : undefined}>
           <div
             ref={frameRef}
-            className={`bld-frame ${device}${scaled ? " scaled" : ""}`}
+            className={`bld-frame ${device}${scaled ? " scaled" : ""}${activeId ? " dnd" : ""}`}
             style={scaled ? ({ width: vw, transform: scale === 1 ? undefined : `scale(${scale})`, "--pv-inv": 1 / scale } as React.CSSProperties) : undefined}
             onClick={(e) => e.stopPropagation()}
           >
@@ -814,8 +911,21 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               </div>
               <SortableContext items={doc.blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                 {doc.blocks.map((b, i) => (
+                  <Fragment key={b.id}>
+                  <InsertPoint
+                    index={i}
+                    after={i > 0 ? labelOf(doc.blocks[i - 1]) : undefined}
+                    uiLang={uiLang}
+                    full={full}
+                    fullMsg={pick(FULL, uiLang)}
+                    phone={phone}
+                    onInsert={insertAt}
+                    onPhone={(n) => {
+                      setInsertIdx(n);
+                      setMtab("add");
+                    }}
+                  />
                   <BlockFrame
-                    key={b.id}
                     block={b}
                     index={i}
                     count={doc.blocks.length}
@@ -837,9 +947,27 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                   >
                     <RenderBlock block={b} ctx={ctx} index={i} />
                   </BlockFrame>
+                  </Fragment>
                 ))}
+                {doc.blocks.length > 0 && (
+                  <InsertPoint
+                    index={doc.blocks.length}
+                    after={labelOf(doc.blocks[doc.blocks.length - 1])}
+                    uiLang={uiLang}
+                    full={full}
+                    fullMsg={pick(FULL, uiLang)}
+                    phone={phone}
+                    onInsert={insertAt}
+                    onPhone={(n) => {
+                      setInsertIdx(n);
+                      setMtab("add");
+                    }}
+                  />
+                )}
               </SortableContext>
-              <CanvasEnd empty={doc.blocks.length === 0} uiLang={uiLang} active={paletteDrag} />
+              <CanvasEnd empty={doc.blocks.length === 0} uiLang={uiLang} active={paletteDrag}>
+                <EmptyStart uiLang={uiLang} phone={phone} onHero={() => insertAt("hero", 0)} onLayout={startLayout} onAi={askAi} />
+              </CanvasEnd>
               <SiteFooter ctx={ctx} draftChat />
             </SiteShell>
           </div>
@@ -1102,6 +1230,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               aria-current={mtab === t ? "page" : undefined}
               onClick={() => {
                 setMoreOpen(false);
+                if (t !== "add") setInsertIdx(null);
                 setMtab(t);
               }}
             >

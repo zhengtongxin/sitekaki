@@ -6,6 +6,8 @@ import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
 import MobileNav from "./MobileNav";
 import NavSpy from "./NavSpy";
+import Gallery from "./Lightbox";
+import OpenNow from "./OpenNow";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -164,16 +166,11 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       return (
         <Section alt={alt} block={block} title={t(d.title)}>
           <div className="s-grid s-gallery-grid">
-            {list(d.items).map((it) => (
-              <figure key={it.id}>
-                {safeUrl(it.url) ? (
-                  <img src={safeUrl(it.url)} alt={t(it.caption)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                ) : (
-                  <div className="s-ph">{st("photo", lang)}</div>
-                )}
-                {t(it.caption) && <figcaption>{t(it.caption)}</figcaption>}
-              </figure>
-            ))}
+            <Gallery
+              lang={lang}
+              inert={ctx.inert}
+              items={list(d.items).map((it) => ({ id: String(it.id), url: safeUrl(it.url) || "", caption: t(it.caption) }))}
+            />
           </div>
         </Section>
       );
@@ -191,16 +188,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 </a>
               )}
             </div>
-            <table className="s-hours-table">
-              <tbody>
-                {list(d.rows).map((r) => (
-                  <tr key={r.id}>
-                    <th scope="row">{t(r.days)}</th>
-                    <td>{r.time}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <OpenNow lang={lang} rows={list(d.rows).map((r) => ({ id: String(r.id), days: t(r.days), time: String(r.time ?? "") }))} />
           </div>
         </Section>
       );

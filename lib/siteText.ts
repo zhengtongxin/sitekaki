@@ -75,6 +75,19 @@ const T = {
   toTop: { en: "Back to top", zh: "回到顶部" },
   waInstead: { en: "Message us on WhatsApp instead", zh: "改用 WhatsApp 联系我们" },
   closeMenu: { en: "Close menu", zh: "关闭菜单" },
+  lbDialog: { en: "Photo viewer", zh: "照片查看器" },
+  lbClose: { en: "Close photo", zh: "关闭照片" },
+  lbPrev: { en: "Previous photo", zh: "上一张" },
+  lbNext: { en: "Next photo", zh: "下一张" },
+  lbCount: { en: "{n} of {total}", zh: "第 {n} 张，共 {total} 张" },
+  openNow: { en: "Open now", zh: "营业中" },
+  closesAt: { en: "closes {t}", zh: "{t} 打烊" },
+  closedNow: { en: "Closed", zh: "休息中" },
+  opensAt: { en: "opens {t}", zh: "{t} 营业" },
+  opensTomorrow: { en: "opens {t} tomorrow", zh: "明天 {t} 营业" },
+  opensDay: { en: "opens {d} {t}", zh: "{d} {t} 营业" },
+  open24: { en: "Open 24 hours", zh: "24 小时营业" },
+  today: { en: "Today", zh: "今天" },
 } as const;
 
 export const st = (key: keyof typeof T, lang: Lang) => T[key][lang];
