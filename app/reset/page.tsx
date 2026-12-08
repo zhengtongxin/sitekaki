@@ -28,6 +28,7 @@ export default async function Reset() {
             <UiLangToggle lang={lang} />
           </div>
           <ResetForm lang={lang} />
+          <p className="note"><a href="/login">{ui("backToSignIn", lang)}</a></p>
         </div>
       </section>
     </div>

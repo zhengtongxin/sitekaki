@@ -34,10 +34,22 @@ export interface Block {
   data: Record<string, any>;
 }
 
+export type ThemeFont = "sans" | "serif" | "rounded";
+export type ThemeRadius = "sharp" | "soft" | "round";
+export type ThemeHero = "wash" | "solid" | "plain";
+
+/** How a site looks. Fields after `dark` are optional; missing means today's default (sans, soft, wash). */
 export interface Theme {
   primary: string;
   dark: boolean;
+  font?: ThemeFont;
+  radius?: ThemeRadius;
+  hero?: ThemeHero;
 }
+
+export const THEME_FONTS: readonly ThemeFont[] = ["sans", "serif", "rounded"];
+export const THEME_RADII: readonly ThemeRadius[] = ["sharp", "soft", "round"];
+export const THEME_HEROES: readonly ThemeHero[] = ["wash", "solid", "plain"];
 
 /** Extra facts the AI assistant may use, beyond what is on the page. */
 export interface ChatNote {

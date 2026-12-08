@@ -26,6 +26,7 @@ import UiLangToggle from "@/components/UiLangToggle";
 import FieldsEditor from "./Inspector";
 import Copilot from "./Copilot";
 import PublishCheck from "./PublishCheck";
+import StylePicker from "./StylePicker";
 import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
 import { useAutosave } from "./useAutosave";
@@ -414,7 +415,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           next = {
             ...next,
             name: o.name ?? next.name,
-            theme: { primary: o.colour ?? next.theme.primary, dark: o.dark ?? next.theme.dark },
+            theme: { ...next.theme, primary: o.colour ?? next.theme.primary, dark: o.dark ?? next.theme.dark },
             whatsapp: o.whatsapp ?? next.whatsapp,
             ...(o.whatsappMsg ? { whatsappMsg: o.whatsappMsg } : {}),
             ...(o.greeting ? { chat: { ...c, greeting: o.greeting } } : {}),
@@ -918,10 +919,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     data={doc}
                     onChange={(_, v) => setDoc((d) => ({ ...d, name: { en: String(v.en).slice(0, 80), zh: String(v.zh).slice(0, 80) } }))}
                   />
-                  <div className="field colour">
-                    <label htmlFor="site-colour">{ui("brandColour", uiLang)}</label>
-                    <input id="site-colour" type="color" value={doc.theme.primary} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, primary: e.target.value } }))} />
-                  </div>
+                  <StylePicker theme={doc.theme} uiLang={uiLang} onChange={(patch) => setDoc((d) => ({ ...d, theme: { ...d.theme, ...patch } }))} />
                   <label className="field check">
                     <input type="checkbox" checked={doc.theme.dark} onChange={(e) => setDoc((d) => ({ ...d, theme: { ...d.theme, dark: e.target.checked } }))} />
                     {ui("darkMode", uiLang)}

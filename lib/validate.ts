@@ -1,6 +1,6 @@
 import { BLOCK_MAP } from "./blocks";
 import { sanitizeData } from "./sanitize";
-import { ChatConfig, SiteDoc } from "./types";
+import { ChatConfig, SiteDoc, Theme, THEME_FONTS, THEME_HEROES, THEME_RADII } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -18,7 +18,7 @@ export function parseDoc(input: any): SiteDoc | null {
   if (JSON.stringify(input).length > 400_000) return null;
   return {
     name: { en: name.en.slice(0, 80), zh: name.zh.slice(0, 80) },
-    theme: { primary: theme.primary, dark: !!theme.dark },
+    theme: parseTheme(theme),
     whatsapp: String(input.whatsapp ?? "").replace(/\D/g, "").slice(0, 15),
     ...(input.whatsappMsg
       ? { whatsappMsg: { en: String(input.whatsappMsg.en ?? "").slice(0, 300), zh: String(input.whatsappMsg.zh ?? "").slice(0, 300) } }
@@ -28,6 +28,15 @@ export function parseDoc(input: any): SiteDoc | null {
     blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: sanitizeData(BLOCK_MAP[b.type as keyof typeof BLOCK_MAP].fields, b.data) })),
     ...(input.chat ? { chat: parseChat(input.chat) } : {}),
   };
+}
+
+/** Keeps only whitelisted style values; anything unknown is dropped so the site falls back to its default look. */
+function parseTheme(t: any): Theme {
+  const out: Theme = { primary: t.primary, dark: !!t.dark };
+  if ((THEME_FONTS as readonly unknown[]).includes(t.font)) out.font = t.font;
+  if ((THEME_RADII as readonly unknown[]).includes(t.radius)) out.radius = t.radius;
+  if ((THEME_HEROES as readonly unknown[]).includes(t.hero)) out.hero = t.hero;
+  return out;
 }
 
 function parseChat(c: any): ChatConfig {

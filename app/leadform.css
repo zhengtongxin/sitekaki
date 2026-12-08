@@ -1,0 +1,13 @@
+.s-form .s-field { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+.s-form input[aria-invalid="true"], .s-form textarea[aria-invalid="true"] { border-color: #b91c1c; }
+.site-dark .s-form input[aria-invalid="true"], .site-dark .s-form textarea[aria-invalid="true"] { border-color: #fca5a5; }
+.s-field-err { color: #b91c1c; font-size: 14px; font-weight: 500; }
+.site-dark .s-field-err { color: #fca5a5; }
+.s-count { justify-self: end; font-size: 13px; font-weight: 500; color: var(--s-muted); }
+.s-form textarea { resize: none; min-height: 7em; max-height: 18em; overflow-y: auto; }
+.s-form button[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+.s-form-done { display: grid; gap: 12px; justify-items: start; }
+.s-form-done:focus { outline: none; }
+.s-form-done:focus-visible { outline: 2px solid var(--s-text); outline-offset: 2px; }
+.s-form-done p { margin: 0; }
+.s-form-done .s-next { font-weight: 400; color: var(--s-muted); overflow-wrap: anywhere; }

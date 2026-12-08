@@ -1,12 +1,26 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { parseLang, UI_COOKIE } from "@/lib/ui";
+import Icon from "@/components/Icon";
 
-export default function NotFound() {
+const T = {
+  en: { h: "Page not found", p: "The page you are looking for does not exist or has moved.", a: "Back to home" },
+  zh: { h: "页面不存在", p: "您访问的页面不存在，或已被移动。", a: "返回首页" },
+};
+
+export default async function NotFound() {
+  const lang = parseLang((await cookies()).get(UI_COOKIE)?.value);
+  const other = lang === "zh" ? "en" : "zh";
   return (
-    <main style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24, textAlign: "center" }}>
-      <div style={{ display: "grid", gap: 12, justifyItems: "center", maxWidth: 420 }}>
-        <h1 style={{ fontSize: 22 }}>Page not found / 页面不存在</h1>
-        <p style={{ color: "var(--muted)" }}>The page you are looking for does not exist. / 您访问的页面不存在。</p>
-        <Link href="/" className="btn primary">Back to home / 返回首页</Link>
+    <main className="status" lang={lang === "zh" ? "zh-Hans" : "en"}>
+      <div className="status-card">
+        <span className="status-ic" aria-hidden="true"><Icon name="link" size={22} /></span>
+        <h1>{T[lang].h}</h1>
+        <p className="status-line">{T[lang].p}</p>
+        <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
+        <div className="status-actions">
+          <Link href="/" className="btn primary">{T[lang].a}</Link>
+        </div>
       </div>
     </main>
   );

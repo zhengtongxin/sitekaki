@@ -1,20 +1,40 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import "./status.css";
+
+const T = {
+  en: { h: "Something went wrong", p: "An unexpected error stopped this page. Please try again.", r: "Try again" },
+  zh: { h: "出错了", p: "页面遇到意外错误，请重试。", r: "重试" },
+};
+
+function detect(): "en" | "zh" {
+  const m = document.cookie.match(/(?:^|; )ui_lang=(en|zh)/);
+  if (m) return m[1] as "en" | "zh";
+  return navigator.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
 export default function GlobalError({ retry }: { error?: unknown; retry: () => void }) {
+  const [lang, setLang] = useState<"en" | "zh">("en");
+  useEffect(() => {
+    const l = detect();
+    if (l !== "en") setLang(l); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
+  const other = lang === "zh" ? "en" : "zh";
   return (
-    <html lang="en">
-      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif" }}>
-        <main style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24, textAlign: "center" }}>
-          <div style={{ display: "grid", gap: 12, justifyItems: "center", maxWidth: 420 }}>
-            <h1 style={{ fontSize: 22 }}>Something went wrong / 出错了</h1>
-            <p style={{ color: "#666" }}>Please try again. / 请重试。</p>
-            <button
-              type="button"
-              onClick={() => retry()}
-              style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #ccc", background: "#111", color: "#fff", cursor: "pointer" }}
-            >
-              Try again / 重试
-            </button>
+    <html lang={lang === "zh" ? "zh-Hans" : "en"}>
+      <body className="status-bare">
+        <main className="status">
+          <div className="status-card">
+            <span className="status-ic" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v5M12 17h.01M12 3l10 18H2z" /></svg>
+            </span>
+            <h1>{T[lang].h}</h1>
+            <p className="status-line">{T[lang].p}</p>
+            <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
+            <div className="status-actions">
+              <button type="button" className="btn primary" onClick={() => retry()}>{T[lang].r}</button>
+            </div>
           </div>
         </main>
       </body>
