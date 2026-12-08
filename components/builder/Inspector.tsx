@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Field } from "@/lib/blocks";
 import { L, Lang, newId, pick } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import { linkUrl, safeUrl } from "@/lib/validate";
 import Icon from "@/components/Icon";
+import "@/app/inspector.css";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -18,6 +20,128 @@ interface Props {
 
 const asL = (v: any): L => (v && typeof v === "object" ? { en: v.en ?? "", zh: v.zh ?? "" } : { en: String(v ?? ""), zh: String(v ?? "") });
 
+const T = {
+  missing: { en: "Missing", zh: "缺少" },
+  chars: { en: "characters", zh: "字" },
+  item: { en: "Item", zh: "项目" },
+  expand: { en: "Expand", zh: "展开" },
+  collapse: { en: "Collapse", zh: "收起" },
+};
+const t = (k: keyof typeof T, l: Lang) => T[k][l];
+const LANG_LABEL: Record<Lang, string> = { en: "EN", zh: "中文" };
+
+/** One-line summary: first non-empty text field, in the UI language (falls back to the other). */
+function summary(fields: Field[], it: any, uiLang: Lang): string {
+  for (const f of fields) {
+    if (f.kind !== "text" && f.kind !== "long") continue;
+    const v = asL(it?.[f.key]);
+    const s = (v[uiLang] || v[uiLang === "en" ? "zh" : "en"]).trim();
+    if (s) return s;
+  }
+  return "";
+}
+
+function Counter({ len, max, uiLang }: { len: number; max: number; uiLang: Lang }) {
+  if (len < max * 0.8) return null;
+  const full = len >= max;
+  return (
+    <span className={`ins-count${full ? " full" : ""}`} role={full ? "status" : undefined}>
+      {len} / {max} {t("chars", uiLang)}
+    </span>
+  );
+}
+
+type Focus = { id: string; kind: "first" | "toggle" | "up" | "down" | "add" };
+
+function ListField({ f, label, items, uiLang, id, setItems }: { f: Field; label: string; items: any[]; uiLang: Lang; id: string; setItems: (n: any[]) => void }) {
+  const keyOf = (it: any, i: number) => String(it?.id ?? i);
+  const [open, setOpen] = useState<Set<string>>(() => new Set(items.length > 3 ? [] : items.map(keyOf)));
+  const root = useRef<HTMLDivElement>(null);
+  const pending = useRef<Focus | null>(null);
+  const itemLabel = pick(f.itemLabel!, uiLang);
+
+  useEffect(() => {
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    const el = root.current;
+    if (!el) return;
+    const q = (sel: string) => el.querySelector<HTMLElement>(sel);
+    if (p.kind === "add") return void q("[data-add]")?.focus();
+    const row = q(`[data-row="${CSS.escape(p.id)}"]`);
+    if (!row) return;
+    let target: HTMLElement | null = null;
+    if (p.kind === "first") target = row.querySelector<HTMLElement>("[data-body] input:not([type=checkbox]), [data-body] textarea, [data-body] select");
+    else if (p.kind === "toggle") target = row.querySelector<HTMLElement>("[data-toggle]");
+    else {
+      const a = row.querySelector<HTMLButtonElement>(`[data-act="${p.kind}"]`);
+      const b = row.querySelector<HTMLButtonElement>(`[data-act="${p.kind === "up" ? "down" : "up"}"]`);
+      target = a && !a.disabled ? a : b && !b.disabled ? b : row.querySelector<HTMLElement>("[data-toggle]");
+    }
+    target?.focus();
+  });
+
+  const toggle = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const move = (i: number, d: number) => {
+    const next = [...items];
+    const [it] = next.splice(i, 1);
+    next.splice(i + d, 0, it);
+    pending.current = { id: keyOf(it, i), kind: d < 0 ? "up" : "down" };
+    setItems(next);
+  };
+  const remove = (i: number) => {
+    const rest = items.filter((_, j) => j !== i);
+    const nb = items[i + 1] ?? items[i - 1];
+    pending.current = nb ? { id: keyOf(nb, items[i + 1] ? i + 1 : i - 1), kind: "toggle" } : { id: "", kind: "add" };
+    setItems(rest);
+  };
+  const add = () => {
+    const it = { id: newId(), ...f.newItem!() };
+    setOpen((o) => new Set(o).add(String(it.id)));
+    pending.current = { id: String(it.id), kind: "first" };
+    setItems([...items, it]);
+  };
+
+  return (
+    <div className="field list" ref={root}>
+      <p className="list-title">{label}</p>
+      {items.map((it, i) => {
+        const k = keyOf(it, i);
+        const isOpen = open.has(k);
+        const name = summary(f.fields!, it, uiLang) || `${itemLabel || t("item", uiLang)} ${i + 1}`;
+        const bodyId = `${id}-${k}-body`;
+        return (
+          <div className="item ins-item" data-row={k} data-open={isOpen || undefined} key={k}>
+            <div className="ins-item-head">
+              <button type="button" className="ins-toggle" data-toggle aria-expanded={isOpen} aria-controls={bodyId} title={t(isOpen ? "collapse" : "expand", uiLang)} onClick={() => toggle(k)}>
+                <Icon name="back" size={14} />
+                <span className="item-name">{name}</span>
+              </button>
+              <span className="item-tools">
+                <button type="button" data-act="up" title={ui("moveUp", uiLang)} aria-label={`${ui("moveUp", uiLang)}: ${name}`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="up" size={14} /></button>
+                <button type="button" data-act="down" title={ui("moveDown", uiLang)} aria-label={`${ui("moveDown", uiLang)}: ${name}`} disabled={i === items.length - 1} onClick={() => move(i, 1)}><Icon name="down" size={14} /></button>
+                <button type="button" title={ui("remove", uiLang)} aria-label={`${ui("remove", uiLang)}: ${name}`} onClick={() => remove(i)}><Icon name="close" size={14} /></button>
+              </span>
+            </div>
+            <div id={bodyId} data-body hidden={!isOpen} className="ins-item-body">
+              <FieldsEditor
+                fields={f.fields!}
+                data={it}
+                uiLang={uiLang}
+                idPrefix={`${id}-${k}`}
+                onChange={(kk, val) => setItems(items.map((x, j) => (j === i ? { ...x, [kk]: val } : x)))}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <button type="button" data-add className="btn small" disabled={items.length >= 60} onClick={add}>
+        + {ui("add", uiLang)} {itemLabel}
+      </button>
+    </div>
+  );
+}
+
 /** Builds the editing form for a component from its field list in lib/blocks.ts. */
 export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix }: Props) {
   return (
@@ -30,20 +154,34 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
         if (f.kind === "text" || f.kind === "long") {
           const val = asL(v);
           const set = (lang: Lang, s: string) => onChange(f.key, { ...val, [lang]: s });
+          const max = f.kind === "long" ? 6000 : 500;
           return (
-            <fieldset className="field pair" key={f.key}>
+            <fieldset className="field pair ins-pair" key={f.key}>
               <legend>{label}</legend>
-              {(["en", "zh"] as Lang[]).map((lang) => (
-                <label key={lang} className="pair-row">
-                  <span className="tag" aria-hidden="true">{lang === "en" ? "EN" : "中"}</span>
-                  <span className="sr-only">{label} ({ui(lang === "en" ? "english" : "chinese", uiLang)})</span>
-                  {f.kind === "long" ? (
-                    <textarea rows={3} maxLength={6000} value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
-                  ) : (
-                    <input maxLength={500} value={val[lang]} lang={lang === "zh" ? "zh-Hans" : "en"} onChange={(e) => set(lang, e.target.value)} />
-                  )}
-                </label>
-              ))}
+              {(["en", "zh"] as Lang[]).map((lang) => {
+                const other: Lang = lang === "en" ? "zh" : "en";
+                const missing = !val[lang].trim() && !!val[other].trim();
+                const inId = `${id}-${lang}`;
+                const common = {
+                  id: inId,
+                  maxLength: max,
+                  value: val[lang],
+                  lang: lang === "zh" ? "zh-Hans" : "en",
+                  "aria-label": `${label} — ${LANG_LABEL[lang]}`,
+                  "aria-describedby": missing ? `${inId}-miss` : undefined,
+                  onChange: (e: { target: { value: string } }) => set(lang, e.target.value),
+                };
+                return (
+                  <div key={lang} className={`pair-row${missing ? " is-missing" : ""}`}>
+                    <span className="tag" aria-hidden="true">{LANG_LABEL[lang]}</span>
+                    <div className="ins-input">
+                      {f.kind === "long" ? <textarea rows={3} {...common} /> : <input {...common} />}
+                      {missing && <span id={`${inId}-miss`} className="ins-missing">{t("missing", uiLang)}</span>}
+                      <Counter len={val[lang].length} max={max} uiLang={uiLang} />
+                    </div>
+                  </div>
+                );
+              })}
             </fieldset>
           );
         }
@@ -65,6 +203,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
                 aria-describedby={bad ? errId : undefined}
                 onChange={(e) => onChange(f.key, e.target.value)}
               />
+              <Counter len={text.length} max={600} uiLang={uiLang} />
               {bad && (
                 <small id={errId} className="form-error" role="alert">
                   {uiLang === "zh"
@@ -105,44 +244,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
 
         // list of repeating items (services, people, reviews, photos…)
         const items: any[] = Array.isArray(v) ? v : [];
-        const setItems = (next: any[]) => onChange(f.key, next);
-        const move = (i: number, d: number) => {
-          const next = [...items];
-          const [it] = next.splice(i, 1);
-          next.splice(i + d, 0, it);
-          setItems(next);
-        };
-        return (
-          <div className="field list" key={f.key}>
-            <p className="list-title">{label}</p>
-            {items.map((it, i) => {
-              const first = f.fields![0];
-              const heading = pick(it[first.key], uiLang) || `${pick(f.itemLabel!, uiLang)} ${i + 1}`;
-              return (
-                <details className="item" key={it.id ?? i}>
-                  <summary>
-                    <span className="item-name">{heading}</span>
-                    <span className="item-tools">
-                      <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={i === 0} onClick={(e) => { e.preventDefault(); move(i, -1); }}><Icon name="up" size={14} /></button>
-                      <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={i === items.length - 1} onClick={(e) => { e.preventDefault(); move(i, 1); }}><Icon name="down" size={14} /></button>
-                      <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={(e) => { e.preventDefault(); setItems(items.filter((_, j) => j !== i)); }}><Icon name="close" size={14} /></button>
-                    </span>
-                  </summary>
-                  <FieldsEditor
-                    fields={f.fields!}
-                    data={it}
-                    uiLang={uiLang}
-                    idPrefix={`${id}-${it.id ?? i}`}
-                    onChange={(k, val) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: val } : x)))}
-                  />
-                </details>
-              );
-            })}
-            <button type="button" className="btn small" disabled={items.length >= 60} onClick={() => setItems([...items, { id: newId(), ...f.newItem!() }])}>
-              + {ui("add", uiLang)} {pick(f.itemLabel!, uiLang)}
-            </button>
-          </div>
-        );
+        return <ListField key={f.key} f={f} label={label} items={items} uiLang={uiLang} id={id} setItems={(n) => onChange(f.key, n)} />;
       })}
     </div>
   );
