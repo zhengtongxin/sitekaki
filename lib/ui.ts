@@ -101,6 +101,8 @@ const UI = {
   errLogin: { en: "Email or password is incorrect, or the email is not confirmed yet.", zh: "电邮或密码不正确，或电邮尚未确认。" },
   errSignup: { en: "Could not create the account. Check the email address and try again.", zh: "无法创建帐号。请检查电邮地址后重试。" },
   errLink: { en: "That confirmation link is no longer valid. Sign in or sign up again.", zh: "该确认链接已失效。请重新登录或注册。" },
+  showPassword: { en: "Show password", zh: "显示密码" },
+  hidePassword: { en: "Hide password", zh: "隐藏密码" },
   working: { en: "Please wait…", zh: "请稍候…" },
   forgotPassword: { en: "Forgot password?", zh: "忘记密码？" },
   resetTitle: { en: "Reset your password", zh: "重设密码" },

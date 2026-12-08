@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   closestCenter,
@@ -51,6 +51,9 @@ const FULL = { en: `A page can have at most ${MAX_BLOCKS} sections. Remove one t
 const TABS = ["build", "ai", "edit"] as const;
 type Tab = (typeof TABS)[number];
 const DEVICE_LABEL = { en: "Preview device", zh: "预览设备" };
+const ZOOM_LABEL = { en: "Desktop preview shown at", zh: "电脑预览缩放至" };
+/** Desktop preview renders the site at this virtual width (or wider, if there is room) and scales it to fit. */
+const DESKTOP_W = 1200;
 
 // Palette drags only count once the pointer is over the page; reordering uses the nearest section.
 const collision: CollisionDetection = (args) => (String(args.active.id).startsWith(NEW) ? pointerWithin(args) : closestCenter(args));
@@ -84,6 +87,8 @@ interface BlockFrameProps {
   count: number;
   selected: boolean;
   dropBefore: boolean;
+  /** Scale of the preview frame; dnd-kit reports screen pixels, the frame lays out in unscaled ones. */
+  scale: number;
   full: boolean;
   uiLang: Lang;
   children: React.ReactNode;
@@ -93,7 +98,7 @@ interface BlockFrameProps {
   onRemove: () => void;
 }
 
-function BlockFrame({ block, index, count, selected, dropBefore, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove }: BlockFrameProps) {
+function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove }: BlockFrameProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   const label = pick(BLOCK_MAP[block.type].label, uiLang);
   return (
@@ -101,7 +106,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, full, uiLang, c
       ref={setNodeRef}
       id={`w-${block.id}`}
       className={`blk${selected ? " selected" : ""}${isDragging ? " dragging" : ""}${dropBefore ? " drop-before" : ""}`}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform && scale !== 1 ? { ...transform, x: transform.x / scale, y: transform.y / scale } : transform), transition }}
       onClick={onSelect}
       onPointerDown={listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined}
     >
@@ -152,6 +157,66 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [sel, setSel] = useState<string | null>(null);
   const [pv, setPv] = useState<Lang>(uiLang);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  // Desktop preview: lay the site out at a real desktop width, then scale it down to the canvas column.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ avail: 0, h: 0 });
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const frame = frameRef.current;
+    if (!stage || !frame) return;
+    const measure = () => setFit((f) => (f.avail === stage.clientWidth && f.h === frame.offsetHeight ? f : { avail: stage.clientWidth, h: frame.offsetHeight }));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(frame);
+    return () => ro.disconnect();
+  }, []);
+  const scaled = device === "desktop" && fit.avail > 0;
+  const vw = scaled ? Math.max(DESKTOP_W, fit.avail) : 0;
+  const scale = scaled ? fit.avail / vw : 1;
+  const zoom = Math.round(scale * 100);
+  // Sticky positioning is resolved in unscaled units under a transform, so in the scaled desktop preview
+  // the floating buttons (chat, WhatsApp) are placed from measured geometry instead: bottom-right of the
+  // visible part of the page, never outside the frame.
+  useEffect(() => {
+    const frame = frameRef.current;
+    const canvas = frame?.closest<HTMLElement>(".bld-canvas");
+    if (!frame || !canvas || !scaled) return;
+    let raf = 0;
+    let watched: Element | null = null;
+    const place = () => {
+      raf = 0;
+      const site = frame.querySelector<HTMLElement>(".site");
+      const float = frame.querySelector<HTMLElement>(".s-float");
+      if (!site || !float) return;
+      if (float !== watched) {
+        if (watched) ro.unobserve(watched);
+        ro.observe(float);
+        watched = float;
+      }
+      const gap = 18;
+      const sr = site.getBoundingClientRect();
+      const visBottom = Math.min(canvas.getBoundingClientRect().bottom, sr.bottom);
+      const max = site.offsetHeight - float.offsetHeight - gap;
+      const top = Math.max(0, Math.min(max, (visBottom - sr.top) / scale - float.offsetHeight - gap));
+      frame.style.setProperty("--pv-float-top", `${Math.round(top)}px`);
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(place);
+    };
+    const ro = new ResizeObserver(queue);
+    ro.observe(frame);
+    ro.observe(canvas);
+    canvas.addEventListener("scroll", queue, { passive: true });
+    place();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      canvas.removeEventListener("scroll", queue);
+      frame.style.removeProperty("--pv-float-top");
+    };
+  }, [scaled, scale, doc.whatsapp, doc.chat?.enabled]);
   const [pub, setPub] = useState<string | null>(site.published ? JSON.stringify(site.published) : null);
   const [publishing, setPublishing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -448,6 +513,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}>{ui("desktop", uiLang)}</button>
             <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}>{ui("phone", uiLang)}</button>
           </div>
+          {scaled && zoom < 100 && (
+            <span className="zoom-tag" title={`${pick(ZOOM_LABEL, uiLang)} ${zoom}%`}>
+              <span className="sr-only">{pick(ZOOM_LABEL, uiLang)} </span>{zoom}%
+            </span>
+          )}
           <UiLangToggle lang={uiLang} />
           <button type="button" className={`btn ai${tab === "build" && !selected ? " active" : ""}`} onClick={openBuild}>
             <Icon name="spark" size={16} /> {ui("tabBuild", uiLang)}
@@ -505,7 +575,14 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         </aside>
 
         <main className="bld-canvas" tabIndex={-1} onClick={() => setSel(null)}>
-          <div className={`bld-frame ${device}`} onClick={(e) => e.stopPropagation()}>
+          <div className="bld-stage" ref={stageRef}>
+          <div className="bld-scaler" style={scaled ? { width: fit.avail, height: Math.ceil(fit.h * scale) } : undefined}>
+          <div
+            ref={frameRef}
+            className={`bld-frame ${device}${scaled ? " scaled" : ""}`}
+            style={scaled ? ({ width: vw, transform: scale === 1 ? undefined : `scale(${scale})`, "--pv-inv": 1 / scale } as React.CSSProperties) : undefined}
+            onClick={(e) => e.stopPropagation()}
+          >
             <SiteShell doc={doc} lang={pv}>
               <div inert>
                 <SiteHeader ctx={ctx} langHref={() => "#"} />
@@ -519,6 +596,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     count={doc.blocks.length}
                     selected={sel === b.id}
                     dropBefore={paletteDrag && overId === b.id}
+                    scale={scale}
                     full={full}
                     uiLang={uiLang}
                     onSelect={() => {
@@ -546,6 +624,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               <CanvasEnd empty={doc.blocks.length === 0} uiLang={uiLang} active={paletteDrag} />
               <SiteFooter ctx={ctx} draftChat />
             </SiteShell>
+          </div>
+          </div>
           </div>
         </main>
 
