@@ -114,7 +114,7 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
             })}
           </ul>
         </section>
-        <aside>
+        <aside aria-label={ui("newSite", lang)}>
           <CreateSiteForm lang={lang} root={prefix ? `${host}/s/` : sample.slice(1)} prefix={prefix} />
         </aside>
       </main>

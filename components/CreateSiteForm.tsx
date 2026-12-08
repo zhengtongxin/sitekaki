@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MODULES } from "@/lib/blocks";
 import { Lang, pick, slugify } from "@/lib/types";
-import { ui, UiKey } from "@/lib/ui";
+import { ui, uiMixed, UiKey } from "@/lib/ui";
 import Icon from "./Icon";
 
 /** `root` is the text shown beside the address box; `prefix` puts it before the box instead of after. */
@@ -141,7 +141,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
           <label className="about-box">
             <span><Icon name="spark" size={15} /> {ui("aboutOpt", lang)}</span>
             <textarea rows={4} maxLength={2000} value={about} onChange={(e) => setAbout(e.target.value)} aria-describedby="about-hint" />
-            <small id="about-hint">{ui("aboutBizHint", lang)}</small>
+            <small id="about-hint">{uiMixed("aboutBizHint", lang)}</small>
           </label>
         </>
       )}

@@ -158,7 +158,7 @@ export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { sl
       {state === "failed" && <p className="s-error" role="alert">{st("failed", lang)} {st("retryHint", lang)}</p>}
       {state === "failed" && whatsapp && (
         <p>
-          <a className="s-link" href={whatsapp} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{st("waInstead", lang)} ↗</a>
+          <a className="s-link" href={whatsapp} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{st("waInstead", lang)}<span aria-hidden="true"> ↗</span></a>
         </p>
       )}
       {state === "busy" && <p className="s-error" role="alert">{st("busy", lang)}</p>}

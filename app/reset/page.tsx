@@ -18,7 +18,7 @@ export default async function Reset() {
   if (store.get(RESET_COOKIE)?.value !== "1") redirect("/");
   const lang = parseLang(store.get(UI_COOKIE)?.value);
   return (
-    <div className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
+    <main className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <section className="land-pitch">
         <p className="logo">{ui("product", lang)}</p>
       </section>
@@ -31,6 +31,6 @@ export default async function Reset() {
           <p className="note"><a href="/login">{ui("backToSignIn", lang)}</a></p>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

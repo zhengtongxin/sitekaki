@@ -14,6 +14,7 @@ import type { FrameHandlers } from "./InlineText";
 import { END, NEW, sectionCtxKey } from "./docOps";
 import { FULL } from "./strings";
 import { useStable } from "./useStable";
+import { useReducedMotion } from "./useBuilderLayout";
 
 /** Stable callbacks for the canvas (see useStableCallbacks): identity never changes, so sections can be memoized. */
 export interface CanvasActions {
@@ -53,7 +54,8 @@ interface BlockFrameProps {
 }
 
 function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, actions, phone, editing }: BlockFrameProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id, disabled: phone || editing });
+  const reduced = useReducedMotion();
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id, disabled: phone || editing, transition: reduced ? null : undefined });
   const label = pick(BLOCK_MAP[block.type].label, uiLang);
   const { id, type } = block;
   // Inline text editing (hover, double-click, Enter); a no-op on the phone layout and while it is off.
@@ -81,21 +83,14 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
       onDoubleClick={ie.onDoubleClick}
       onPointerMove={ie.onPointerMove}
       onPointerLeave={ie.onPointerLeave}
-      {...(phone
-        ? {
-            role: "button",
-            tabIndex: 0,
-            "aria-label": label,
-            "aria-pressed": selected,
-            onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
-              if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-              e.preventDefault();
-              onSelect();
-            },
-          }
-        : { tabIndex: -1, "aria-label": label, onKeyDown: ie.onKeyDown })}
+      {...(phone ? {} : { role: "group", tabIndex: -1, "aria-label": label, onKeyDown: ie.onKeyDown })}
       onPointerDown={phone ? undefined : (listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined)}
     >
+      {phone && (
+        // Phone: a transparent button over the section selects it (the frame's click handler does the work).
+        // The section itself is not the button, so its rendered text does not become the button's label.
+        <button type="button" className="blk-pick" aria-label={label} aria-pressed={selected} />
+      )}
       {!phone && (
       <div className="blk-bar" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button
@@ -183,7 +178,7 @@ export default function Canvas({ doc, pv, slug, uiLang, sel, device, phone, full
   const items = useStable(ids, ids.join(" "));
   const labelOf = (b: Block | undefined) => (b ? pick(BLOCK_MAP[b.type].label, uiLang) : "");
   return (
-    <main className="bld-canvas" tabIndex={-1} onClick={actions.deselect}>
+    <main className="bld-canvas" id="bld-canvas" aria-label={ui("preview", uiLang)} tabIndex={-1} onClick={actions.deselect}>
       <div className="bld-stage" ref={stageRef}>
       <div className="bld-scaler" style={scaled ? { width: fit.avail, height: Math.ceil(fit.h * scale) } : undefined}>
       <div

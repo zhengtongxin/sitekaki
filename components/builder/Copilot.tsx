@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Op } from "@/lib/copilot";
 import { Lang, pick, SiteDoc } from "@/lib/types";
-import { ui, UiKey } from "@/lib/ui";
+import { ui, uiMixed, UiKey } from "@/lib/ui";
 import Icon from "@/components/Icon";
 import "@/app/copilot.css";
 
@@ -147,7 +147,7 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, 
           <span className="cp-av" aria-hidden><Icon name="spark" size={13} /></span>
           <div className="cp-col">
             <span className="cp-who">{pick(T.ai, uiLang)}</span>
-            <p className="cp-msg bot">{ui(fresh ? (personal ? "cpHelloMe" : "cpHelloNew") : "cpHello", uiLang)}</p>
+            <p className="cp-msg bot">{uiMixed(fresh ? (personal ? "cpHelloMe" : "cpHelloNew") : "cpHello", uiLang)}</p>
           </div>
         </div>
         {msgs.map((m, i) => {
@@ -197,7 +197,7 @@ export default function Copilot({ slug, uiLang, getDoc, fresh, onApply, onUndo, 
             <Icon name="spark" size={13} /> {ui("cpImport", uiLang)}
           </button>
           {QUICK.map((k) => (
-            <button key={k} type="button" onClick={() => send(ui(k, uiLang))}>{ui(k, uiLang)}</button>
+            <button key={k} type="button" onClick={() => send(ui(k, uiLang))}>{uiMixed(k, uiLang)}</button>
           ))}
         </div>
       )}

@@ -166,8 +166,8 @@ export default function LoginForm({ lang, initialError }: { lang: Lang; initialE
   };
 
   return (
-    <form onSubmit={submit} aria-busy={busy}>
-      <h1>{ui(title, lang)}</h1>
+    <form onSubmit={submit} aria-busy={busy} aria-labelledby="auth-title">
+      <h2 id="auth-title">{ui(title, lang)}</h2>
       {notice && <p className="notice" role="status">{ui(notice, lang)}</p>}
       <label>
         <span>{ui("email", lang)}</span>

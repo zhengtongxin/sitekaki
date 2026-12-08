@@ -235,7 +235,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
               <label htmlFor={id}>{label}</label>
               <select id={id} value={Number(v) || 5} onChange={(e) => onChange(f.key, Number(e.target.value))}>
                 {[5, 4, 3, 2, 1].map((n) => (
-                  <option key={n} value={n}>{"★".repeat(n)}</option>
+                  <option key={n} value={n}>{`${"★".repeat(n)} ${n} ${ui("stars", uiLang)}`}</option>
                 ))}
               </select>
             </div>

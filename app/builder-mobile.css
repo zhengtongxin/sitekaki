@@ -41,8 +41,9 @@
   .bld[data-mtab] .blk-bar { display: none; }
   .bld[data-mtab] .blk:hover::after { border-color: transparent; }
   .bld[data-mtab] .blk.selected::after { border: 3px solid var(--brand); }
-  .bld[data-mtab] .blk:focus-visible { outline: none; }
-  .bld[data-mtab] .blk:focus-visible::after { border: 3px solid var(--brand); }
+  .blk-pick { position: absolute; inset: 0; z-index: 1; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .blk-pick:focus-visible { outline: none; }
+  .bld[data-mtab] .blk:has(> .blk-pick:focus-visible)::after { border: 3px solid var(--brand); }
 
   /* Add: the component palette as a full-height list. */
   .bld[data-mtab] .bld-left { overflow-y: auto; overscroll-behavior: contain; border: 0; padding: 16px 12px 24px; }

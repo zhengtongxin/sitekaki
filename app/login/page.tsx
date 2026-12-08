@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
 import { getPublished } from "@/lib/store";
-import { parseLang, ui, UI_COOKIE } from "@/lib/ui";
+import { parseLang, ui, uiMixed, UI_COOKIE } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
 import LoginForm from "@/components/LoginForm";
 import Icon from "@/components/Icon";
@@ -24,25 +24,27 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { error } = await searchParams;
   const [hasDemo, hasDemoMe] = await Promise.all([getPublished("tembusu"), getPublished("rae-lim")]).then((d) => d.map(Boolean)).catch(() => [false, false]);
   return (
-    <div className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
+    // One landmark for the whole page: the pitch headline is the page's h1 and the sign-in card
+    // (its own h2) is a labelled region inside it, read right after the headline.
+    <main className="land" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <header className="land-head">
         <p className="logo">{ui("product", lang)}</p>
-        <p className="hero-line">{ui("heroLine", lang)}</p>
+        <h1 className="hero-line">{ui("heroLine", lang)}</h1>
       </header>
-      <section className="land-form">
+      <section className="land-form" aria-labelledby="auth-title">
         <div className="auth">
           <div className="auth-top">
             <UiLangToggle lang={lang} />
           </div>
           <LoginForm lang={lang} initialError={error === "link" ? "errLink" : undefined} />
-          <p className="assure">{ui("assure", lang)}</p>
+          <p className="assure">{uiMixed("assure", lang)}</p>
         </div>
       </section>
       <section className="land-rest">
         <div className="land-intro">
           <div>
             <h2 className="sr-only">{ui("howT", lang)}</h2>
-            <p className="sub">{ui("heroSub", lang)}</p>
+            <p className="sub">{uiMixed("heroSub", lang)}</p>
             <ol className="how">
               {(["how1", "how2", "how3"] as const).map((k, i) => (
                 <li key={k}>
@@ -79,6 +81,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           ))}
         </ul>
       </section>
-    </div>
+    </main>
   );
 }

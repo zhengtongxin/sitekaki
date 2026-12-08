@@ -19,6 +19,9 @@ interface Ctx {
   inert?: boolean;
 }
 
+/** Decorative "opens elsewhere" arrow: hidden from screen readers (they would read it as "north east arrow"). */
+const Ext = () => <span aria-hidden="true"> ↗</span>;
+
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase() || "·";
@@ -101,7 +104,8 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   </div>
                 )}
                 {hasRating && (
-                  <p className="s-rating" aria-label={`${st("ratingAria", lang).replace("{n}", ratingText)}${count > 0 ? `, ${count.toLocaleString("en")} ${st("reviewsWord", lang)}` : ""}`}>
+                  <p className="s-rating">
+                    <span className="s-sr">{`${st("ratingAria", lang).replace("{n}", ratingText)}${count > 0 ? `, ${count.toLocaleString("en")} ${st("reviewsWord", lang)}` : ""}`}</span>
                     <strong aria-hidden="true">{ratingText}</strong>
                     <span className="s-stars" aria-hidden="true">★</span>
                     <span aria-hidden="true">
@@ -173,7 +177,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               const n = Math.max(1, Math.min(5, Number(it.rating) || 5));
               return (
                 <figure className="s-card s-review" key={it.id}>
-                  <div className="s-stars" role="img" aria-label={`${n} / 5`}>
+                  <div className="s-stars" role="img" aria-label={st("starsOf", lang).replace("{n}", String(n))}>
                     {"★".repeat(n)}
                     <span>{"★".repeat(5 - n)}</span>
                   </div>
@@ -207,7 +211,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               <p className="s-address" {...ie("address")}>{address}</p>
               {map && (
                 <a className="s-link" href={map} target="_blank" rel="noopener noreferrer">
-                  {st("map", lang)} ↗
+                  {st("map", lang)}<Ext />
                 </a>
               )}
             </div>
@@ -236,7 +240,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 {doc.whatsapp && (
                   <li>
                     <a href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
-                      {st("whatsapp", lang)} ↗
+                      {st("whatsapp", lang)}<Ext />
                     </a>
                   </li>
                 )}
@@ -260,12 +264,12 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     case "announce": {
       const href = safeUrl(d.linkUrl) || contactTarget(doc, lang);
       return (
-        <aside id={`b-${block.id}`} className="s-announce">
+        <div id={`b-${block.id}`} className="s-announce">
           <div className="s-wrap">
             <span {...ie("text")}>{t(d.text)}</span>
-            {t(d.linkText) && <a href={href}>{t(d.linkText)} →</a>}
+            {t(d.linkText) && <a href={href}>{t(d.linkText)}<span aria-hidden="true"> →</span></a>}
           </div>
-        </aside>
+        </div>
       );
     }
     case "offer":
@@ -369,12 +373,12 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   <p className="s-loc-links">
                     {address && (
                       <a className="s-link" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">
-                        {st("directions", lang)} ↗
+                        {st("directions", lang)}<span className="s-sr"> {t(it.name)}</span><Ext />
                       </a>
                     )}
                     {wa && (
                       <a className="s-link" href={waLink(wa, pick(doc.whatsappMsg, lang))} target="_blank" rel="noopener noreferrer">
-                        {st("whatsapp", lang)} ↗
+                        {st("whatsapp", lang)}<Ext />
                       </a>
                     )}
                   </p>
@@ -449,7 +453,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               {t(d.after) && <p className="s-pay-after" {...ie("after")}>{t(d.after)}</p>}
               {doc.whatsapp && (
                 <a className="s-link" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
-                  {st("whatsapp", lang)} ↗
+                  {st("whatsapp", lang)}<Ext />
                 </a>
               )}
             </div>
@@ -510,7 +514,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   <h3>{t(it.name)}</h3>
                   {t(it.desc) && <p>{t(it.desc)}</p>}
                   {href && (
-                    <a className="s-proj-link" href={ctx.inert ? undefined : href} target="_blank" rel="noopener noreferrer">{st("viewProject", lang)} ↗</a>
+                    <a className="s-proj-link" href={ctx.inert ? undefined : href} target="_blank" rel="noopener noreferrer">{st("viewProject", lang)}<span className="s-sr"> {t(it.name)}</span><Ext /></a>
                   )}
                 </article>
               );
@@ -565,7 +569,7 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
     <>
       <a className="s-skip" href={first ? `#b-${first.id}` : "#top"} tabIndex={ctx.inert ? -1 : undefined}>{st("skip", lang)}</a>
       <NavSpy inert={ctx.inert} />
-      {doc.demo && <div className="s-demo">{st(doc.kind === "personal" ? "demoMe" : "demo", lang)}</div>}
+      {doc.demo && <section className="s-demo" aria-label={st("demoLabel", lang)}>{st(doc.kind === "personal" ? "demoMe" : "demo", lang)}</section>}
       <header className="s-header">
         <div className="s-wrap s-header-in">
           <a className="s-brand" href="#top">{pick(doc.name, lang)}</a>
@@ -574,9 +578,9 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
               <a key={b.id} href={`#b-${b.id}`}>{pick(b.data.title, lang)}</a>
             ))}
           </nav>
-          <div className="s-lang" role="group" aria-label="Language">
-            <a href={langHref("en")} aria-current={lang === "en" ? "true" : undefined} lang="en">EN</a>
-            <a href={langHref("zh")} aria-current={lang === "zh" ? "true" : undefined} lang="zh">中文</a>
+          <div className="s-lang" role="group" aria-label={st("language", lang)}>
+            <a href={langHref("en")} aria-current={lang === "en" ? "true" : undefined} lang="en" hrefLang="en">EN</a>
+            <a href={langHref("zh")} aria-current={lang === "zh" ? "true" : undefined} lang="zh" hrefLang="zh-Hans">中文</a>
           </div>
           <MobileNav lang={lang} inert={ctx.inert} links={links.map((b) => ({ href: `#b-${b.id}`, label: pick(b.data.title, lang) }))} />
         </div>
@@ -602,7 +606,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
     <>
       <footer className="s-footer">
         <div className="s-wrap">
-          <nav className="s-foot-nav" aria-label={st("sections", lang)}>
+          <nav className="s-foot-nav" aria-label={st("footerNav", lang)}>
             {navLinks(doc, lang).map((b) => (
               <a key={b.id} href={`#b-${b.id}`}>{pick(b.data.title, lang)}</a>
             ))}
@@ -612,7 +616,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
         </div>
       </footer>
       {(doc.whatsapp || doc.chat?.enabled) && (
-        <div className="s-float">
+        <div className="s-float" role="region" aria-label={st("quickContact", lang)}>
           {doc.chat?.enabled && (
             <ChatWidget
               slug={ctx.slug}
@@ -659,19 +663,39 @@ export function readableOn(bg: string): string {
   return "#000000";
 }
 
-/** The primary colour darkened just enough to read as text on a light page (4.5:1 on white). Dark colours come back unchanged. */
+/** Backdrops that accent text sits on: the page, the alternate section, and the 13% brand tint at the start of the hero gradient. */
+const lightBackdrops = (hex: string): string[] => {
+  const tint = "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.13 + 255 * 0.87).toString(16).padStart(2, "0")).join("");
+  return ["#ffffff", "#f5f6f4", tint];
+};
+
+/** The primary colour darkened just enough to read as text (4.5:1) on a light page, the alternate section and the tinted hero. Dark colours come back unchanged. */
 export function textOnLight(hex: string): string {
   const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const grounds = lightBackdrops(hex);
   for (let k = 1; k >= 0; k -= 0.02) {
     const c = "#" + ch.map((v) => Math.round(v * k).toString(16).padStart(2, "0")).join("");
-    if (contrast(c, "#ffffff") >= 4.5) return c;
+    if (grounds.every((g) => contrast(c, g) >= 4.5)) return c;
   }
   return "#000000";
 }
 
+/** The primary colour lightened just enough to read as text (4.5:1) on the dark page, cards and the tinted hero. Starts from the 45% white mix the dark theme always used. */
+export function textOnDark(hex: string): string {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const to = (v: number[]) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+  const base = [0x10, 0x13, 0x14];
+  const grounds = ["#101314", "#171b1d", "#1b2022", to(ch.map((v, i) => v * 0.18 + base[i] * 0.82))];
+  for (let t = 0.45; t <= 1; t += 0.02) {
+    const c = to(ch.map((v) => v * (1 - t) + 255 * t));
+    if (grounds.every((g) => contrast(c, g) >= 4.5)) return c;
+  }
+  return "#ffffff";
+}
+
 export function themeVars(doc: SiteDoc): CSSProperties {
   const hex = /^#[0-9a-fA-F]{6}$/.test(doc.theme.primary) ? doc.theme.primary : "#2563eb";
-  const text = textOnLight(hex);
+  const text = doc.theme.dark ? textOnDark(hex) : textOnLight(hex);
   return { "--s-primary": hex, "--s-on-primary": readableOn(hex), ...(text !== hex ? { "--s-primary-text": text } : {}) } as CSSProperties;
 }
 

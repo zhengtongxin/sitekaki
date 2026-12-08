@@ -49,7 +49,7 @@ export function MobileActions({ uiLang, selected, index: i, count, full, onEdit,
       <button type="button" aria-label={pick(MOB.deselect, uiLang)} title={pick(MOB.deselect, uiLang)} onClick={() => {
           onDeselect();
           // The row closes; keep focus on the section it belonged to.
-          setTimeout(() => document.getElementById(`w-${selected.id}`)?.focus({ preventScroll: true }), 0);
+          setTimeout(() => document.querySelector<HTMLElement>(`#w-${CSS.escape(selected.id)} .blk-pick`)?.focus({ preventScroll: true }), 0);
         }}><Icon name="close" size={18} /></button>
     </div>
   );

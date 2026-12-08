@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Lang } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
-import { Clamp, fullDate, LangChip, relTime } from "@/components/EnquiriesView";
+import { Clamp, fullDate, LangChip, langAttr, relTime } from "@/components/EnquiriesView";
 import "@/app/owner.css";
 
 export type ChatRow = { id: string; question: string; answer: string; answered: boolean; lang: Lang; createdAt: string };
@@ -14,7 +14,7 @@ function Entry({ x, lang, now }: { x: ChatRow; lang: Lang; now: string }) {
   return (
     <li className={`ow-q ${x.answered ? "ok" : "gap"}`}>
       <div className="ow-q-head">
-        <p className="ow-q-text">{x.question}</p>
+        <p className="ow-q-text" lang={x.lang !== lang ? langAttr(x.lang) : undefined}>{x.question}</p>
         <span className="ow-q-meta">
           <LangChip lang={x.lang} ui={lang} />
           <time dateTime={x.createdAt} title={fullDate(x.createdAt, lang)}>{relTime(x.createdAt, now, lang)}</time>
@@ -22,7 +22,7 @@ function Entry({ x, lang, now }: { x: ChatRow; lang: Lang; now: string }) {
       </div>
       <div className="ow-q-a">
         <span className="ow-q-label">{ui("ownAnswerLabel", lang)}</span>
-        {x.answer.trim() ? <Clamp text={x.answer} lang={lang} lines={2} /> : <p className="muted">{ui("ownNoReply", lang)}</p>}
+        {x.answer.trim() ? <Clamp text={x.answer} lang={lang} textLang={x.lang} lines={2} /> : <p className="muted">{ui("ownNoReply", lang)}</p>}
       </div>
     </li>
   );
@@ -38,15 +38,16 @@ export default function ChatsView({ slug, siteName, lang, logs, now, initialGaps
     <div className="dash ow" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <header className="dash-top ow-top">
         <div>
-          <p className="ow-crumbs">
-            <Link href="/">← {ui("ownBackDash", lang)}</Link>
+          <nav className="ow-crumbs" aria-label={ui("ownCrumbs", lang)}>
+            <Link href="/"><span aria-hidden="true">← </span>{ui("ownBackDash", lang)}</Link>
             <span aria-hidden="true">/</span>
             <Link href={editor}>{ui("ownBackEditor", lang)}</Link>
-          </p>
-          <h1>{ui("chats", lang)} · {siteName}</h1>
+          </nav>
+          <h1 id="ow-title">{ui("chats", lang)} · {siteName}</h1>
         </div>
         <UiLangToggle lang={lang} />
       </header>
+      <main aria-labelledby="ow-title">
       {logs.length === 0 ? (
         <div className="ow-empty">
           <h2>{ui("ownEmptyChatsTitle", lang)}</h2>
@@ -83,6 +84,7 @@ export default function ChatsView({ slug, siteName, lang, logs, now, initialGaps
           )}
         </>
       )}
+      </main>
     </div>
   );
 }

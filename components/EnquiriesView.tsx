@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Lang, waLink } from "@/lib/types";
-import { ui } from "@/lib/ui";
+import { ui, uiMixed } from "@/lib/ui";
 import { safeEmail } from "@/lib/validate";
 import UiLangToggle from "@/components/UiLangToggle";
 import LeadReply from "@/components/LeadReply";
@@ -27,8 +27,11 @@ export function relTime(iso: string, nowIso: string, lang: Lang): string {
 export const fullDate = (iso: string, lang: Lang): string =>
   new Intl.DateTimeFormat(lang === "zh" ? "zh-SG" : "en-SG", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Singapore" }).format(new Date(iso));
 
+/** BCP 47 tag for a site or UI language. */
+export const langAttr = (l: Lang) => (l === "zh" ? "zh-Hans" : "en");
+
 /** Text clamped to a few lines, with a toggle shown only when it is really cut off. */
-export function Clamp({ text, lang, lines = 3, className = "" }: { text: string; lang: Lang; lines?: number; className?: string }) {
+export function Clamp({ text, lang, textLang, lines = 3, className = "" }: { text: string; lang: Lang; textLang?: Lang; lines?: number; className?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
@@ -42,7 +45,7 @@ export function Clamp({ text, lang, lines = 3, className = "" }: { text: string;
   }, [text, open]);
   return (
     <div className={`ow-clamp ${className}`}>
-      <p ref={ref} className={open ? "open" : ""} style={{ ["--lines" as string]: lines }}>{text}</p>
+      <p ref={ref} className={open ? "open" : ""} style={{ ["--lines" as string]: lines }} lang={textLang && textLang !== lang ? langAttr(textLang) : undefined}>{text}</p>
       {(cut || open) && (
         <button type="button" className="ow-more" aria-expanded={open} onClick={() => setOpen(!open)}>
           {ui(open ? "ownShowLess" : "ownShowMore", lang)}
@@ -53,10 +56,10 @@ export function Clamp({ text, lang, lines = 3, className = "" }: { text: string;
 }
 
 export const LangChip = ({ lang, ui: l }: { lang: Lang; ui: Lang }) => (
-  <span className="ow-chip">{ui(lang === "zh" ? "ownLangZh" : "ownLangEn", l)}</span>
+  <span className="ow-chip">{uiMixed(lang === "zh" ? "ownLangZh" : "ownLangEn", l)}</span>
 );
 
-/** Email, phone or WhatsApp link when the text looks like one; plain text otherwise. Never raw HTML. */
+/** Email, phone or WhatsApp link when the text looks like one; plain text (in the enquiry's language) otherwise. Never raw HTML. */
 function Contact({ value, lang }: { value: string; lang: Lang }) {
   const v = value.trim();
   const email = safeEmail(v);
@@ -71,7 +74,7 @@ function Contact({ value, lang }: { value: string; lang: Lang }) {
       </span>
     );
   }
-  return <span className="ow-contact-text" lang={lang === "zh" ? "zh-Hans" : undefined}>{v}</span>;
+  return <span className="ow-contact-text" lang={langAttr(lang)}>{v}</span>;
 }
 
 const CHAT_PREFIX = /^\s*(\[(Chat|聊天)\]|【聊天】)\s*/i;
@@ -81,12 +84,12 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
     <div className="dash ow" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <header className="dash-top ow-top">
         <div>
-          <p className="ow-crumbs">
-            <Link href="/">← {ui("ownBackDash", lang)}</Link>
+          <nav className="ow-crumbs" aria-label={ui("ownCrumbs", lang)}>
+            <Link href="/"><span aria-hidden="true">← </span>{ui("ownBackDash", lang)}</Link>
             <span aria-hidden="true">/</span>
             <Link href={`/builder/${encodeURIComponent(slug)}`}>{ui("ownBackEditor", lang)}</Link>
-          </p>
-          <h1>{ui("enquiries", lang)} · {siteName}</h1>
+          </nav>
+          <h1 id="ow-title">{ui("enquiries", lang)} · {siteName}</h1>
           {leads.length > 0 && <p className="muted ow-count">{leads.length} {ui("ownCountLeads", lang)}</p>}
         </div>
         <div className="who">
@@ -98,6 +101,7 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
           <UiLangToggle lang={lang} />
         </div>
       </header>
+      <main aria-labelledby="ow-title">
       {leads.length === 0 ? (
         <div className="ow-empty">
           <h2>{ui("ownEmptyLeadsTitle", lang)}</h2>
@@ -125,14 +129,14 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
                   <tr key={x.id}>
                     <td className="c-when"><time dateTime={x.createdAt} title={fullDate(x.createdAt, lang)}>{relTime(x.createdAt, now, lang)}</time></td>
                     <td className="c-from">
-                      <strong>{x.name}</strong>
+                      <strong lang={x.lang !== lang ? langAttr(x.lang) : undefined}>{x.name}</strong>
                       <span className="ow-chips">
                         <LangChip lang={x.lang} ui={lang} />
                         {fromChat && <span className="ow-chip chat">{ui("ownFromChat", lang)}</span>}
                       </span>
                     </td>
-                    <td className="c-contact"><Contact value={x.contact} lang={lang} /></td>
-                    <td className="c-msg"><Clamp text={text} lang={lang} /></td>
+                    <td className="c-contact"><Contact value={x.contact} lang={x.lang} /></td>
+                    <td className="c-msg"><Clamp text={text} lang={lang} textLang={x.lang} /></td>
                     <td className="c-reply"><LeadReply slug={slug} id={x.id} contact={x.contact} lang={lang} /></td>
                     <td className="c-del"><DeleteLeadButton slug={slug} id={x.id} lang={lang} /></td>
                   </tr>
@@ -142,6 +146,7 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
           </table>
         </div>
       )}
+      </main>
     </div>
   );
 }

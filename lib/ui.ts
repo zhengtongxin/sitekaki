@@ -1,3 +1,4 @@
+import { createElement, Fragment, type ReactNode } from "react";
 import { Lang } from "./types";
 
 /** Wording for the platform itself (dashboard and builder), in both languages. */
@@ -262,11 +263,31 @@ const UI = {
   healthWhat: { en: "What is left", zh: "还差什么" },
   healthDone: { en: "done", zh: "已完成" },
   healthTodo: { en: "to do", zh: "待办" },
+  editingSite: { en: "Editing:", zh: "正在编辑：" },
+  editPanel: { en: "Edit panel", zh: "编辑面板" },
+  skipToPage: { en: "Skip to page preview", zh: "跳到页面预览" },
+  skipToPanel: { en: "Skip to edit panel", zh: "跳到编辑面板" },
+  stars: { en: "stars", zh: "星" },
+  ownCrumbs: { en: "Breadcrumb", zh: "页面路径" },
 } as const;
 
 export type UiKey = keyof typeof UI;
 export const ui = (key: UiKey, lang: Lang): string => UI[key][lang];
 export const UI_COOKIE = "ui_lang";
+
+/**
+ * Wraps text in the other language inside a UI string (the "中文" in an English sentence, the
+ * "English" in a Chinese one) in a span with its own `lang`, so screen readers switch voice for it.
+ */
+export function mixed(text: string, lang: Lang): ReactNode {
+  const re = lang === "en" ? /([\u3400-\u9fff\u3000-\u303f\uff00-\uffef]+)/ : /(English)/;
+  const parts = text.split(re);
+  if (parts.length === 1) return text;
+  const other = lang === "en" ? "zh-Hans" : "en";
+  return createElement(Fragment, null, ...parts.map((p, i) => (i % 2 ? createElement("span", { key: i, lang: other }, p) : p)));
+}
+/** `ui(key, lang)` with the other-language words marked up (see `mixed`). */
+export const uiMixed = (key: UiKey, lang: Lang): ReactNode => mixed(UI[key][lang], lang);
 export const parseLang = (v: unknown): Lang => (v === "zh" ? "zh" : "en");
 
 /**

@@ -7,8 +7,12 @@ import { Block, BlockType, Lang, pick, SiteDoc } from "@/lib/types";
 import { cloneBlock, insertBlock, LAYOUT, MAX_BLOCKS } from "./docOps";
 import { SAY } from "./strings";
 
+/** Smooth scrolling, unless the owner asked the system for reduced motion. */
+export const scrollBehavior = (): ScrollBehavior =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
 export const scrollToSection = (id: string, block: ScrollLogicalPosition, delay: number) =>
-  setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block, behavior: "smooth" }), delay);
+  setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block, behavior: scrollBehavior() }), delay);
 
 interface Options {
   doc: SiteDoc;
@@ -44,7 +48,7 @@ export function useSectionOps({ doc, docRef, setDoc, sel, setSel, phone, uiLang,
   }, [doc.blocks]);
 
   useEffect(() => {
-    if (sel) document.getElementById(`w-${sel}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (sel) document.getElementById(`w-${sel}`)?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [sel]);
 
   // Live region: the counter makes a repeated message be read again.
@@ -60,9 +64,9 @@ export function useSectionOps({ doc, docRef, setDoc, sel, setSel, phone, uiLang,
     focusAfter.current = null;
     const frame = document.getElementById(`w-${f.id}`);
     if (!frame) return;
-    const el = f.el && f.el.isConnected && frame.contains(f.el) ? (f.el as HTMLElement) : (frame.querySelector<HTMLElement>(".blk-handle") ?? frame);
+    const el = f.el && f.el.isConnected && frame.contains(f.el) ? (f.el as HTMLElement) : (frame.querySelector<HTMLElement>(".blk-handle, .blk-pick") ?? frame);
     if (document.activeElement !== el) el.focus({ preventScroll: true });
-    frame.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    frame.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [doc.blocks]);
 
   /** Inserts a new section before `before` (or at the end) and selects it; null when the page is full. */
@@ -128,7 +132,7 @@ export function useSectionOps({ doc, docRef, setDoc, sel, setSel, phone, uiLang,
     }
     if ((e.key === "Delete" || e.key === "Backspace") && !e.altKey && !e.ctrlKey && !e.metaKey) {
       const frame = document.getElementById(`w-${selected.id}`);
-      if (!frame || (t !== frame && !(t.classList.contains("blk-handle") && frame.contains(t)))) return;
+      if (!frame || (t !== frame && !((t.classList.contains("blk-handle") || t.classList.contains("blk-pick")) && frame.contains(t)))) return;
       e.preventDefault();
       remove(i);
     }

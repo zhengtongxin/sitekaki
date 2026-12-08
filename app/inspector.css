@@ -21,6 +21,7 @@
 .ins-item-body { padding: 12px 10px; }
 .ins-item-body > .fields { padding: 0; }
 .ins-item .item-tools button { padding: 5px 7px; }
+.ins-item > .note-edit[hidden] { display: none; }
 
 /* Sticky panel header: back button + block name stay visible while the panel scrolls */
 .bld-right > .btn.quiet.small:first-child { position: sticky; top: -16px; z-index: 5; background: var(--panel); margin: -16px -16px 0; padding: 12px 16px 6px; border-radius: 0; width: calc(100% + 32px); }

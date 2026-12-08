@@ -3,7 +3,7 @@
 import { Dispatch, SetStateAction, useEffect, useRef } from "react";
 import { BLOCK_MAP } from "@/lib/blocks";
 import { Block, ChatConfig, Lang, pick, SiteDoc } from "@/lib/types";
-import { ui } from "@/lib/ui";
+import { ui, uiMixed } from "@/lib/ui";
 import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
 import FieldsEditor from "./Inspector";
@@ -104,7 +104,7 @@ export default function SidePanel({ slug, uiLang, phone, view, tab, setTab, sele
   const hasText = !!selected && BLOCK_MAP[selected.type].fields.some((f) => f.kind === "text" || f.kind === "long" || f.kind === "list");
 
   return (
-    <aside className="bld-right">
+    <aside className="bld-right" id="bld-right" tabIndex={-1} aria-label={ui("editPanel", uiLang)}>
       {view === "insp" && selected ? (
         <>
           <button type="button" className="btn quiet small" onClick={onDone}><Icon name="back" size={14} /> {ui("done", uiLang)}</button>
@@ -120,7 +120,7 @@ export default function SidePanel({ slug, uiLang, phone, view, tab, setTab, sele
               <p className="ai-box-title"><Icon name="spark" size={15} /> {ui("rewrite", uiLang)}</p>
               <div className="chips">
                 {(["qPro", "qShort", "qZh", "qEn"] as const).map((k) => (
-                  <button key={k} type="button" disabled={rw === "busy"} onClick={() => rewrite(ui(k, "en"))}>{ui(k, uiLang)}</button>
+                  <button key={k} type="button" disabled={rw === "busy"} onClick={() => rewrite(ui(k, "en"))}>{uiMixed(k, uiLang)}</button>
                 ))}
               </div>
               <label htmlFor="ai-ask" className="sr-only">{ui("rewriteAsk", uiLang)}</label>

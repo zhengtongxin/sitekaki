@@ -53,7 +53,11 @@ describe("primary as text on a light page", () => {
   it("leaves dark colours alone and darkens light ones to AA", () => {
     expect(textOnLight("#0f766e")).toBe("#0f766e");
     for (const hex of ["#fde047", "#ffffff", "#7dd3fc", "#a3e635"]) expect(contrast(textOnLight(hex), "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(themeVars(parseDoc(doc({ primary: "#2563eb", dark: false }))!)).not.toHaveProperty("--s-primary-text");
+    // A colour that is already readable on the page, the tinted sections and the hero wash is left as it is.
+    expect(themeVars(parseDoc(doc({ primary: "#0f766e", dark: false }))!)).not.toHaveProperty("--s-primary-text");
+    // A mid blue reads on white but not quite on the hero wash, so it is nudged darker.
+    const nudged = themeVars(parseDoc(doc({ primary: "#2563eb", dark: false }))!) as Record<string, string>;
+    expect(contrast(nudged["--s-primary-text"] ?? "#2563eb", "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 });
 

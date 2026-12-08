@@ -37,8 +37,8 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
   const viewCtrls = (inMenu: boolean) => (
     <>
       <div className="seg" role="group" aria-label={ui("preview", uiLang)}>
-        <button type="button" aria-pressed={pv === "en"} onClick={() => setPv("en")}>{ui("preview", uiLang)}: EN</button>
-        <button type="button" aria-pressed={pv === "zh"} onClick={() => setPv("zh")}>中文</button>
+        <button type="button" aria-pressed={pv === "en"} onClick={() => setPv("en")}>{ui("preview", uiLang)}: <span lang="en">EN</span></button>
+        <button type="button" lang="zh-Hans" aria-pressed={pv === "zh"} onClick={() => setPv("zh")}>中文</button>
       </div>
       {phone ? null : inMenu ? (
         <div className="bld-more-row">
@@ -76,7 +76,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         <Link href="/" className="btn quiet" aria-label={L >= 2 ? ui("back", uiLang) : undefined} title={L >= 2 ? ui("back", uiLang) : undefined}>
           <Icon name="back" size={16} />{L < 2 && <span>{ui("back", uiLang)}</span>}
         </Link>
-        <strong className="bld-name" title={name}>{name}</strong>
+        <h1 className="bld-name" title={name}><span className="sr-only">{ui("editingSite", uiLang)} </span>{name}</h1>
         <span className={`save ${save}`} role="status" title={saveLabel}>{saveLabel}</span>
         <button type="button" className="btn quiet small" aria-label={pick(HIST.undo, uiLang)} title={pick(HIST.undoKey, uiLang)} disabled={!history.can.undo || history.locked} onClick={() => history.step(-1)}>
           <Icon name="undo" size={16} />

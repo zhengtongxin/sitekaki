@@ -93,7 +93,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
    through .lv0-.lv3 (icon-only, then a More menu, then a shrinkable title) so nothing is ever clipped. */
 .bld-top-l { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; }
 .bld-top-r { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
-.bld-name { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; margin: 0 4px; }
+.bld-name { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; margin: 0 4px; font-size: inherit; font-weight: 700; line-height: inherit; }
 .save { font-size: 12px; color: var(--night-muted); white-space: nowrap; flex: 0 0 auto; }
 .bld-top.lv3 .bld-top-l { flex: 1 1 auto; }
 .bld-top.lv3 .bld-name { flex: 0 1 auto; min-width: 5em; }
@@ -202,7 +202,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* Signed-out landing and login */
 .auth-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
 .auth form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 14px; }
-.auth h1 { font-size: 20px; }
+.auth h1, .auth form > h2 { font-size: 20px; }
 .auth label { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
 .auth input { border: 1px solid #aeb5c0; border-radius: 8px; padding: 9px 11px; background: #fff; width: 100%; }
 .auth small { font-weight: 400; color: var(--muted); }
@@ -411,3 +411,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .create .kind button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-weight: 600; color: #4b4f66; cursor: pointer; }
 .create .kind button[aria-pressed="true"] { background: #fff; color: var(--ai-ink); box-shadow: 0 1px 3px rgba(13,14,26,.14); }
 .land-pitch .demo-links { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+
+/* Builder skip links: hidden until focused, then shown over the top bar. */
+.bld-skip { position: absolute; top: 6px; left: 6px; z-index: 60; display: flex; gap: 6px; }
+.bld-skip a:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bld-skip a:focus { padding: 8px 12px; border-radius: 6px; background: var(--brand); color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 4px 14px rgba(13,14,26,.3); outline: 2px solid #fff; outline-offset: -4px; }
+.bld-right:focus { outline: none; }
+.bld-right:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* AI actions with white text: a darker take on the AI gradient keeps the label at 4.5:1 or more. */
+:root { --ai-strong: linear-gradient(120deg, #5b4ce6, #177186); }
+.chips .cp-import, .chips .cp-import:hover:not([disabled]), .pc-fix, .lr-go { background: var(--ai-strong); }

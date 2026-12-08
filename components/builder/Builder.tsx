@@ -250,6 +250,23 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     <DndContext id="builder" sensors={sensors} collisionDetection={collision} onDragStart={dnd.start} onDragOver={dnd.over} onDragEnd={dnd.end} onDragCancel={dnd.cancel}>
       <div className={`bld${phone ? " m" : ""}${phone && selected && mtab === "page" ? " m-sel" : ""}`} data-mtab={mtab} lang={uiLang === "zh" ? "zh-Hans" : "en"} onKeyDown={ops.onSectionKey}>
         <p className="sr-only" aria-live="polite" aria-atomic="true">{ops.said.text}{ops.said.n % 2 ? "​" : ""}</p>
+        {/* Keyboard users can jump past the palette and the many section controls. Phones use the tab bar. */}
+        {!phone && (
+          <div className="bld-skip">
+            {([["bld-canvas", "skipToPage"], ["bld-right", "skipToPanel"]] as const).map(([id, k]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(id)?.focus();
+                }}
+              >
+                {ui(k, uiLang)}
+              </a>
+            ))}
+          </div>
+        )}
         <TopBar
           slug={slug}
           host={host}
