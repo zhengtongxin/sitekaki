@@ -217,6 +217,15 @@ const UI = {
   f3d: { en: "Every unanswered question is listed, so you know what to add next.", zh: "所有未能回答的问题都会列出，让您知道下一步该补充什么。" },
   f4t: { en: "For a shop or for a person", zh: "商家和个人都适用" },
   f4d: { en: "Price list, timetable, payment and outlets for a business. Experience, projects, skills and links for a personal page.", zh: "商家有价格表、时间表、付款和分店；个人主页有经历、项目、技能和链接。" },
+  kindMeShort: { en: "Myself", zh: "我自己" },
+  kindBizShort: { en: "My business", zh: "我的生意" },
+  lastEdited: { en: "Last edited", zh: "最近编辑" },
+  justNow: { en: "just now", zh: "刚刚" },
+  emptyTitle: { en: "Your first site starts here", zh: "从这里开始您的第一个网站" },
+  emptyLine: { en: "Tell the AI a little about you or your business and it drafts the page in about 15 seconds.", zh: "简单介绍您或您的生意，AI 约 15 秒就能写好页面初稿。" },
+  emptyPoint: { en: "Fill in the form", zh: "请填写表单" },
+  newEnquiries: { en: "enquiries", zh: "条咨询" },
+  addressOk: { en: "Looks good.", zh: "可以使用。" },
 } as const;
 
 export type UiKey = keyof typeof UI;

@@ -55,8 +55,8 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
     <form className="create" onSubmit={submit}>
       <h2>{ui("newSite", lang)}</h2>
       <div className="kind" role="group" aria-label={ui("kindLabel", lang)}>
-        <button type="button" aria-pressed={me} onClick={() => setMe(true)}><Icon name="person" size={16} /> {ui("kindMe", lang)}</button>
-        <button type="button" aria-pressed={!me} onClick={() => setMe(false)}><Icon name="shop" size={16} /> {ui("kindBiz", lang)}</button>
+        <button type="button" aria-pressed={me} onClick={() => setMe(true)}><Icon name="person" size={16} /> <span className="full">{ui("kindMe", lang)}</span><span className="short">{ui("kindMeShort", lang)}</span></button>
+        <button type="button" aria-pressed={!me} onClick={() => setMe(false)}><Icon name="shop" size={16} /> <span className="full">{ui("kindBiz", lang)}</span><span className="short">{ui("kindBizShort", lang)}</span></button>
       </div>
       <label>
         <span>{ui(me ? "yourName" : "bizName", lang)}</span>
@@ -87,7 +87,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
           />
           <span>{root}</span>
         </div>
-        <small id="slug-hint">{ui("addressHint", lang)}</small>
+        <small id="slug-hint" aria-live="polite">{slug && slug.length < 3 ? ui("errSlug", lang) : ui("addressHint", lang)}</small>
       </label>
       {!demo && (me || !manual) && (
         <>

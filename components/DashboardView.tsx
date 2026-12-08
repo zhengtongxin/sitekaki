@@ -4,6 +4,18 @@ import { liveLabel, liveUrl, ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
 import CreateSiteForm from "@/components/CreateSiteForm";
 import DeleteSiteButton from "@/components/DeleteSiteButton";
+import "@/app/dash.css";
+
+function ago(iso: string, lang: Lang): string {
+  const diff = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(diff)) return "";
+  const rtf = new Intl.RelativeTimeFormat(lang === "zh" ? "zh-Hans" : "en", { numeric: "auto" });
+  const sec = Math.round(diff / 1000);
+  if (Math.abs(sec) < 60) return ui("justNow", lang);
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+  for (const [u, n] of units) if (Math.abs(sec) >= n) return rtf.format(Math.round(sec / n), u);
+  return "";
+}
 
 /** The owner's home screen: their sites and the form to create another. */
 export default function DashboardView({ sites, leads, email, host, lang }: { sites: Site[]; leads: Record<string, number>; email: string; host: string; lang: Lang }) {
@@ -12,12 +24,12 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
   return (
     <div className="dash" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <header className="dash-top">
-        <div>
+        <div className="dash-brand">
           <p className="logo">{ui("product", lang)}</p>
-          <p className="muted">{ui("tagline", lang)}</p>
+          <p className="muted tagline">{ui("tagline", lang)}</p>
         </div>
         <div className="who">
-          <span>{email}</span>
+          <span className="who-email" title={email}>{email}</span>
           <form action="/auth/signout" method="post">
             <button className="btn small">{ui("signOut", lang)}</button>
           </form>
@@ -28,7 +40,13 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
       <main className="dash-main">
         <section>
           <h1>{ui("yourSites", lang)}</h1>
-          {sites.length === 0 && <p className="empty">{ui("noSites", lang)}</p>}
+          {sites.length === 0 && (
+            <div className="empty dash-empty">
+              <h2>{ui("emptyTitle", lang)}</h2>
+              <p>{ui("emptyLine", lang)}</p>
+              <p className="empty-point" aria-hidden="true"><span className="arrow-r">→</span><span className="arrow-d">↓</span> {ui("emptyPoint", lang)}</p>
+            </div>
+          )}
           <ul className="site-list">
             {sites.map((s) => {
               const dirty = s.published && JSON.stringify(s.published) !== JSON.stringify(s.draft);
@@ -36,16 +54,19 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
                 <li key={s.slug} className="site-row">
                   <span className="swatch" style={{ background: s.draft.theme.primary }} aria-hidden="true" />
                   <div className="site-info">
-                    <h2>{pick(s.draft.name, lang)}</h2>
+                    <h2><Link href={`/builder/${s.slug}`}>{pick(s.draft.name, lang)}</Link></h2>
                     <p className="muted">
                       {liveLabel(s.slug, host)} · {s.draft.blocks.length} {ui("sections", lang)}
                     </p>
                     <p>
                       <span className={`pill ${s.published ? "ok" : ""}`}>{ui(s.published ? "live" : "draft", lang)}</span>
                       {dirty && <span className="pill warn">{ui("changes", lang)}</span>}
+                      {(leads[s.slug] ?? 0) > 0 && <span className="pill badge">{leads[s.slug]} {ui("newEnquiries", lang)}</span>}
                     </p>
+                    {s.updatedAt && ago(s.updatedAt, lang) && <p className="muted small-note">{ui("lastEdited", lang)} {ago(s.updatedAt, lang)}</p>}
                   </div>
                   <div className="site-actions">
+                    <div className="act-main">
                     <Link className="btn primary" href={`/builder/${s.slug}`}>{ui("edit", lang)}</Link>
                     {s.published && (
                       <a className="btn" href={liveUrl(s.slug, host, lang)} target="_blank" rel="noopener noreferrer">
@@ -53,12 +74,13 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
                       </a>
                     )}
                     <Link className="btn" href={`/builder/${s.slug}/enquiries`}>
-                      {ui("enquiries", lang)} ({leads[s.slug] ?? 0})
+                      {ui("enquiries", lang)}{(leads[s.slug] ?? 0) > 0 && <span className="count">{leads[s.slug]}</span>}
                     </Link>
                     {s.draft.chat?.enabled && (
                       <Link className="btn" href={`/builder/${s.slug}/chats`}>{ui("chats", lang)}</Link>
                     )}
-                    <DeleteSiteButton slug={s.slug} lang={lang} />
+                    </div>
+                    <div className="act-end"><DeleteSiteButton slug={s.slug} lang={lang} /></div>
                   </div>
                 </li>
               );

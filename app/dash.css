@@ -1,0 +1,45 @@
+/* Dashboard refinements (loaded after globals.css). */
+.dash-brand { min-width: 0; }
+.who-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dash-top .who { flex-wrap: nowrap; min-width: 0; }
+@media (max-width: 640px) {
+  .dash { padding-left: 16px; padding-right: 16px; }
+  .dash-top { padding: 10px 16px; gap: 10px; }
+  .dash-top .tagline { display: none; }
+  .dash-top .who { gap: 8px; }
+  .who-email { max-width: 22vw; }
+}
+
+.site-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px 14px; align-items: start; }
+.swatch { align-self: stretch; grid-row: 1 / 3; }
+.site-info { min-width: 0; }
+.site-info h2 { font-size: 17px; }
+.site-info h2 a { color: inherit; text-decoration: none; }
+.site-info h2 a:hover { text-decoration: underline; }
+.site-info p { overflow-wrap: anywhere; }
+.small-note { font-size: 12.5px; }
+.pill.badge { background: var(--ai-soft, #ece9ff); color: var(--ai-ink, #3b2fb0); }
+.site-actions { display: contents; }
+.act-main { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.act-end { grid-column: 3; grid-row: 1; display: flex; align-items: center; }
+.btn .count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--ai-soft, #ece9ff); color: var(--ai-ink, #3b2fb0); font-size: 12px; font-weight: 700; text-align: center; line-height: 18px; }
+@media (max-width: 520px) {
+  .site-row { padding: 14px; gap: 10px 12px; }
+  .act-main { gap: 6px; }
+  .act-main .btn { padding: 6px 10px; font-size: 14px; }
+}
+
+.dash-empty { display: grid; gap: 8px; padding: 28px 24px; color: var(--ink); }
+.dash-empty h2 { font-size: 19px; }
+.dash-empty p { color: var(--muted); }
+.dash-empty .empty-point { color: var(--ai-ink, #3b2fb0); font-weight: 600; margin-top: 4px; }
+.empty-point .arrow-d { display: none; }
+@media (max-width: 860px) { .empty-point .arrow-r { display: none; } .empty-point .arrow-d { display: inline; } }
+
+.create .kind button { white-space: nowrap; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.create .kind .short { display: none; }
+@media (max-width: 480px) { .create .kind .full { display: none; } .create .kind .short { display: inline; } }
+.slug-row { flex-wrap: wrap; row-gap: 4px; }
+.slug-row input { flex: 1 1 140px; width: auto; }
+.slug-row span { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+.create button.btn[disabled] { cursor: progress; }

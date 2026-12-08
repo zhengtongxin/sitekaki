@@ -88,9 +88,24 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 /* Builder */
 .bld { height: 100vh; display: grid; grid-template: "top top top" auto "left canvas right" minmax(0, 1fr) / 264px minmax(0, 1fr) 328px; }
-.bld-top { grid-area: top; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--night); color: #fff; overflow-x: auto; }
-.bld-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-.save { font-size: 12px; color: var(--night-muted); white-space: nowrap; }
+.bld-top { grid-area: top; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--night); color: #fff; position: relative; z-index: 10; min-width: 0; }
+/* Left: back, title, save status, undo/redo. Right: actions. Builder.tsx measures the bar and steps
+   through .lv0-.lv3 (icon-only, then a More menu, then a shrinkable title) so nothing is ever clipped. */
+.bld-top-l { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; }
+.bld-top-r { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
+.bld-name { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; margin: 0 4px; }
+.save { font-size: 12px; color: var(--night-muted); white-space: nowrap; flex: 0 0 auto; }
+.bld-top.lv3 .bld-top-l { flex: 1 1 auto; }
+.bld-top.lv3 .bld-name { flex: 0 1 auto; min-width: 5em; }
+.bld-top.lv3 .save { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bld-top.lv1 .bld-top-r > .btn:not(.primary), .bld-top.lv2 .bld-top-r > .btn:not(.primary), .bld-top.lv3 .bld-top-r > .btn:not(.primary) { padding-inline: 9px; }
+.bld-more { position: relative; }
+.bld-more[hidden], .bld-more-panel[hidden] { display: none; }
+.bld-more-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; gap: 10px; min-width: 240px; padding: 12px; background: var(--night); border: 1px solid var(--night-line); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.bld-more-panel .seg { justify-self: start; }
+.bld-more-panel > .btn { justify-content: flex-start; }
+.bld-more-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bld-more-cap { font-size: 12px; color: var(--night-muted); white-space: nowrap; }
 .save.failed { color: #ffb4a8; }
 .bld-left, .bld-right { background: var(--panel); overflow-y: auto; padding: 16px; }
 .bld-left { grid-area: left; border-right: 1px solid var(--line); }
@@ -136,7 +151,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .blk.drop-before::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 6px; background: var(--brand); border-radius: 3px; z-index: 4; }
 .blk-bar { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; background: var(--ink); border-radius: 8px; overflow: hidden; opacity: 0; font: 13px/1 ui-sans-serif, system-ui, sans-serif; }
 .blk:hover .blk-bar, .blk.selected .blk-bar, .blk-bar:focus-within { opacity: 1; }
-.blk-bar button { border: 0; background: transparent; color: #fff; padding: 8px 9px; cursor: pointer; }
+.blk-bar { align-items: stretch; }
+.blk-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; color: #fff; padding: 8px 9px; cursor: pointer; }
 .blk-bar button:hover:not([disabled]) { background: rgba(255,255,255,.18); }
 .blk-bar button[disabled] { opacity: .35; cursor: default; }
 .blk-bar button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
@@ -253,7 +269,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .ai-facts .hint { display: block; margin: 0; }
 .ai-facts .btn { justify-self: start; }
 .tabs2 { display: flex; gap: 2px; margin: -4px 0 14px; padding: 3px; background: #eef0f3; border-radius: 7px; }
-.tabs2 button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; border: 0; background: transparent; padding: 6px 8px; border-radius: 5px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabs2 button { flex: 1; white-space: nowrap; display: inline-flex; justify-content: center; align-items: center; gap: 6px; border: 0; background: transparent; padding: 6px 8px; border-radius: 5px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .tabs2 button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .chat-box { border: 0; padding: 0; background: transparent; }
 
@@ -336,6 +352,23 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .dash-top a { color: #fff; }
 .bld-top .btn.active { background: #2a2666; border-color: #5a4fe0; }
 @media (max-width: 980px) { .bld { grid-template-columns: minmax(0, 1fr); } .cp-log { max-height: 50vh; } }
+/* Mid widths: the palette becomes an icon rail (still draggable and clickable) so the preview keeps room. */
+@media (min-width: 981px) and (max-width: 1199px) {
+  .bld { grid-template-columns: 64px minmax(0, 1fr) 320px; }
+  .bld-left { padding: 10px 8px; }
+  .bld-left h2, .bld-left h3, .bld-left .hint, .bld-left .pal-item.soon { display: none; }
+  .bld-left .pal-item { justify-content: center; padding: 5px; margin-bottom: 4px; }
+  .bld-left .pal-icon { width: 34px; height: 34px; }
+  .bld-left .pal-text, .bld-left .ai-card-label, .bld-left .ai-card small, .bld-left .ai-card-link, .bld-left .ai-card .pill-mini { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bld-left .ai-card { place-items: center; padding: 9px 0; margin-bottom: 12px; }
+  .bld-left .ai-card-top { justify-content: center; }
+  .bld-right .ai-box { grid-template-columns: minmax(0, 1fr); }
+  .bld-right .tabs2 button { padding-inline: 4px; }
+}
+/* Stacked layout: the assistant card keeps a readable width in the scrolling palette row. */
+@media (max-width: 980px) {
+  .bld-left .ai-card { flex: 0 0 240px; margin-bottom: 0; }
+}
 .chips .cp-import { display: inline-flex; align-items: center; gap: 5px; border-color: transparent; color: #fff; background: var(--ai); }
 .chips .cp-import:hover:not([disabled]) { background: var(--ai); filter: brightness(1.08); }
 .cp-form:has(.btn.quiet) { grid-template-columns: 1fr auto auto; }
