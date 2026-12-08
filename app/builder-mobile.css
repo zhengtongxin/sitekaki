@@ -1,0 +1,89 @@
+/* Builder: phone layout (< 768px). Builder.tsx switches behaviour with the same query (PHONE_MQ).
+   One view at a time, chosen by the bottom tab bar (data-mtab): Page (preview), Add (palette),
+   Edit (inspector / site settings) and AI (AI builder + Chatbot). Wider layouts are untouched. */
+.m-nav, .m-acts { display: none; }
+
+@media (max-width: 767px) {
+  .bld[data-mtab] {
+    height: 100vh; height: 100dvh; min-height: 0;
+    grid-template: "top" auto "main" minmax(0, 1fr) "acts" auto "nav" auto / minmax(0, 1fr);
+  }
+  .bld[data-mtab] > .bld-left, .bld[data-mtab] > .bld-canvas, .bld[data-mtab] > .bld-right { grid-area: main; display: none; min-height: 0; }
+  .bld[data-mtab="add"] > .bld-left, .bld[data-mtab="page"] > .bld-canvas { display: block; }
+  .bld[data-mtab="edit"] > .bld-right, .bld[data-mtab="ai"] > .bld-right { display: flex; }
+
+  /* Top bar: back, title, save status, undo/redo, More, Publish. */
+  .bld[data-mtab] .bld-top { gap: 4px; padding: 6px 8px; }
+  .bld[data-mtab] .bld-top-l { flex: 1 1 auto; gap: 2px; }
+  .bld[data-mtab] .bld-top-r { gap: 4px; }
+  .bld[data-mtab] .bld-top .btn { min-height: 40px; min-width: 40px; justify-content: center; padding-inline: 8px; }
+  .bld[data-mtab] .bld-top .btn.quiet.small { min-width: 36px; padding-inline: 6px; }
+  .bld[data-mtab] .bld-top .btn.primary { padding-inline: 12px; white-space: nowrap; }
+  .bld[data-mtab] .bld-name { flex: 1 1 auto; min-width: 3.5em; max-width: none; margin: 0 2px; }
+  .bld[data-mtab] .save { flex: 0 1 auto; min-width: 7px; max-width: 4.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 11.5px; }
+  .bld[data-mtab] .save::before { content: ""; display: inline-block; vertical-align: 1px; margin-right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+  .bld[data-mtab] .save.saved::before, .bld[data-mtab] .save.saving::before { margin-right: 0; vertical-align: middle; }
+  /* Saved / saving are just a coloured dot (the text stays for screen readers and the tooltip); a failed save also shows text. */
+  .bld[data-mtab] .save.saved, .bld[data-mtab] .save.saving { font-size: 0; padding: 0 4px; }
+  .bld[data-mtab] .save.saving::before { background: #fbbf24; }
+  .bld[data-mtab] .save.failed::before { background: #f87171; }
+  .bld[data-mtab] .save.failed { min-width: 3.2em; }
+  /* The More menu spans the screen under the bar and scrolls if it is taller than the room left. */
+  .bld[data-mtab] .bld-more { position: static; }
+  .bld[data-mtab] .bld-more-panel { top: 100%; left: 8px; right: 8px; min-width: 0; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; margin-top: 4px; }
+  .bld[data-mtab] .bld-more-panel .seg button { min-height: 40px; }
+  .bld[data-mtab] .bld-more-panel > .btn { min-height: 44px; }
+
+  /* Page: the phone rendering at natural size, full width. */
+  .bld[data-mtab] .bld-canvas { padding: 0; overflow-y: auto; overscroll-behavior: contain; background: #fff; }
+  .bld[data-mtab] .bld-frame { max-width: none; border-radius: 0; box-shadow: none; }
+  .bld[data-mtab] .bld-frame .site { min-height: 100%; }
+  .bld[data-mtab] .blk-bar { display: none; }
+  .bld[data-mtab] .blk:hover::after { border-color: transparent; }
+  .bld[data-mtab] .blk.selected::after { border: 3px solid var(--brand); }
+  .bld[data-mtab] .blk:focus-visible { outline: none; }
+  .bld[data-mtab] .blk:focus-visible::after { border: 3px solid var(--brand); }
+
+  /* Add: the component palette as a full-height list. */
+  .bld[data-mtab] .bld-left { overflow-y: auto; overscroll-behavior: contain; border: 0; padding: 16px 12px 24px; }
+  .bld[data-mtab] .bld-left h2, .bld[data-mtab] .bld-left h3, .bld[data-mtab] .bld-left .hint { display: block; }
+  .bld[data-mtab] .bld-left .ai-card { width: 100%; margin-bottom: 18px; }
+  .bld[data-mtab] .pal-item { width: 100%; min-height: 56px; margin: 0 0 4px; padding: 8px 10px; cursor: pointer; touch-action: manipulation; border-color: var(--line); background: #fff; }
+  .bld[data-mtab] .pal-item small { display: block; }
+  .bld[data-mtab] .pal-item.soon { display: flex; border-style: dashed; background: transparent; }
+  .bld[data-mtab] .pal-icon { width: 36px; height: 36px; }
+  .bld[data-mtab] .pal-item[disabled] { opacity: .5; cursor: default; }
+
+  /* Edit and AI: the right panel fills the view. */
+  .bld[data-mtab] .bld-right { border: 0; padding: 16px 14px 20px; overflow-y: auto; overscroll-behavior: contain; }
+  .bld[data-mtab] .bld-right > .btn.quiet.small { min-height: 44px; align-self: flex-start; }
+  .bld[data-mtab] .tabs2 { margin-top: 0; }
+  .bld[data-mtab] .tabs2 button { min-height: 44px; }
+  .bld[data-mtab] .cp-log { max-height: none; }
+  .bld[data-mtab] .field input:not([type="checkbox"]):not([type="color"]), .bld[data-mtab] .field textarea, .bld[data-mtab] .field select { font-size: 16px; }
+
+  /* Floating action row for the selected section (sits above the tab bar, never over the page). */
+  .bld[data-mtab] .m-acts { grid-area: acts; display: flex; gap: 4px; padding: 6px 8px; background: var(--night); box-shadow: 0 -6px 18px rgba(0,0,0,.14); z-index: 5; }
+  .m-acts button { flex: 1 1 0; min-width: 44px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; background: var(--night-2); color: #fff; font-weight: 600; cursor: pointer; }
+  .m-acts button[disabled] { opacity: .35; cursor: default; }
+  .m-acts .m-acts-edit { flex: 0 0 auto; padding: 0 14px; background: #fff; color: var(--night); }
+  .m-acts .m-acts-del { color: #ffb4a8; }
+  .m-acts button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+  /* Bottom tab bar. */
+  .bld[data-mtab] .m-nav { grid-area: nav; display: flex; background: var(--panel); border-top: 1px solid var(--line); padding: 0 4px env(safe-area-inset-bottom); z-index: 6; }
+  .m-nav button { position: relative; flex: 1 1 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .m-nav button[aria-current="page"] { color: var(--brand); }
+  .m-nav button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand); }
+  .m-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+  .m-nav-dot { position: absolute; top: 9px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+
+  /* Publish check: fits small screens and scrolls inside. */
+  .pc-back { padding: 10px; }
+  .pc { max-height: 100%; }
+  .pc h2 { padding: 14px 16px; }
+  .pc-body { padding: 4px 14px; min-height: 0; flex: 1 1 auto; }
+  .pc-note { margin: 10px 14px 0; }
+  .pc-foot { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .pc-foot .btn { min-height: 44px; }
+}

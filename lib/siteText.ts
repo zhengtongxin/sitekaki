@@ -70,6 +70,10 @@ const T = {
   email: { en: "Email", zh: "电邮" },
   phone: { en: "Phone", zh: "电话" },
   menu: { en: "Menu", zh: "菜单" },
+  skip: { en: "Skip to content", zh: "跳到正文" },
+  sections: { en: "Sections", zh: "页面栏目" },
+  toTop: { en: "Back to top", zh: "回到顶部" },
+  waInstead: { en: "Message us on WhatsApp instead", zh: "改用 WhatsApp 联系我们" },
   closeMenu: { en: "Close menu", zh: "关闭菜单" },
 } as const;
 

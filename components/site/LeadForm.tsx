@@ -16,7 +16,7 @@ export function validContact(v: string): boolean {
   return t.replace(/\D/g, "").length >= 7;
 }
 
-export default function LeadForm({ slug, lang, inert, personal }: { slug: string; lang: Lang; inert?: boolean; personal?: boolean }) {
+export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { slug: string; lang: Lang; inert?: boolean; personal?: boolean; /** ready-made wa.me link, offered if sending fails */ whatsapp?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed" | "busy">("idle");
   const [vals, setVals] = useState({ name: "", contact: "", message: "" });
   const [errs, setErrs] = useState<Errs>({});
@@ -156,6 +156,11 @@ export default function LeadForm({ slug, lang, inert, personal }: { slug: string
       </button>
       <p className="s-fine">{st(personal ? "consentMe" : "consent", lang)}</p>
       {state === "failed" && <p className="s-error" role="alert">{st("failed", lang)} {st("retryHint", lang)}</p>}
+      {state === "failed" && whatsapp && (
+        <p>
+          <a className="s-link" href={whatsapp} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{st("waInstead", lang)} ↗</a>
+        </p>
+      )}
       {state === "busy" && <p className="s-error" role="alert">{st("busy", lang)}</p>}
     </form>
   );

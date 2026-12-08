@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   closestCenter,
@@ -31,6 +31,7 @@ import type { Op } from "@/lib/copilot";
 import Icon from "@/components/Icon";
 import { useAutosave } from "./useAutosave";
 import { emptyHistory, record, redo as historyRedo, undo as historyUndo } from "@/lib/history";
+import "@/app/builder-mobile.css";
 
 const NEW = "new:";
 
@@ -57,11 +58,50 @@ const ZOOM_LABEL = { en: "Desktop preview shown at", zh: "电脑预览缩放至"
 /** Desktop preview renders the site at this virtual width (or wider, if there is room) and scales it to fit. */
 const DESKTOP_W = 1200;
 
+/** Phone layout (matches the @media query in app/builder-mobile.css). */
+const PHONE_MQ = "(max-width: 767px)";
+const subscribePhone = (cb: () => void) => {
+  const m = window.matchMedia(PHONE_MQ);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+function usePhone() {
+  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_MQ).matches, () => false);
+}
+const MTABS = ["page", "add", "edit", "ai"] as const;
+type MTab = (typeof MTABS)[number];
+const MOB = {
+  nav: { en: "Editor sections", zh: "编辑器分区" },
+  page: { en: "Page", zh: "页面" },
+  add: { en: "Add", zh: "添加" },
+  edit: { en: "Edit", zh: "编辑" },
+  ai: { en: "AI", zh: "AI" },
+  addHint: { en: "Tap a section to add it to the end of your page.", zh: "点按一个区块，即可添加到页面末尾。" },
+  actions: { en: "Section actions", zh: "区块操作" },
+  deselect: { en: "Deselect", zh: "取消选择" },
+  settings: { en: "Site settings", zh: "网站设置" },
+};
+const PATH_MOB: Record<MTab | "trash", string> = {
+  page: "M6 3h12v18H6zM9 7h6M9 11h6M9 15h3",
+  add: "M12 5v14M5 12h14",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  ai: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z",
+  trash: "M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
+};
+function MobIcon({ name, size = 20 }: { name: keyof typeof PATH_MOB; size?: number }) {
+  return (
+    <svg className="ic" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATH_MOB[name]} />
+    </svg>
+  );
+}
+
 // Palette drags only count once the pointer is over the page; reordering uses the nearest section.
 const collision: CollisionDetection = (args) => (String(args.active.id).startsWith(NEW) ? pointerWithin(args) : closestCenter(args));
 
-function PaletteItem({ def, uiLang, onAdd, full }: { def: BlockDef; uiLang: Lang; onAdd: () => void; full: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: NEW + def.type, disabled: full });
+function PaletteItem({ def, uiLang, onAdd, full, phone }: { def: BlockDef; uiLang: Lang; onAdd: () => void; full: boolean; phone: boolean }) {
+  // On phones the palette is a scrolling list: tap to add, no dragging (it would fight with scrolling).
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: NEW + def.type, disabled: full || phone });
   return (
     <button
       ref={setNodeRef}
@@ -98,10 +138,12 @@ interface BlockFrameProps {
   onMove: (d: number) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  /** Phone layout: no drag reordering and no hover toolbar (the floating action row replaces it). */
+  phone: boolean;
 }
 
-function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove }: BlockFrameProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
+function BlockFrame({ block, index, count, selected, dropBefore, scale, full, uiLang, children, onSelect, onMove, onDuplicate, onRemove, phone }: BlockFrameProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id, disabled: phone });
   const label = pick(BLOCK_MAP[block.type].label, uiLang);
   return (
     <div
@@ -110,8 +152,22 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
       className={`blk${selected ? " selected" : ""}${isDragging ? " dragging" : ""}${dropBefore ? " drop-before" : ""}`}
       style={{ transform: CSS.Translate.toString(transform && scale !== 1 ? { ...transform, x: transform.x / scale, y: transform.y / scale } : transform), transition }}
       onClick={onSelect}
-      onPointerDown={listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined}
+      {...(phone
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": label,
+            "aria-pressed": selected,
+            onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+              if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+              e.preventDefault();
+              onSelect();
+            },
+          }
+        : {})}
+      onPointerDown={phone ? undefined : (listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined)}
     >
+      {!phone && (
       <div className="blk-bar" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button
           ref={setActivatorNodeRef}
@@ -130,6 +186,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
         <button type="button" title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} disabled={full} onClick={onDuplicate}><Icon name="copy" size={14} /></button>
         <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={onRemove}><Icon name="close" size={14} /></button>
       </div>
+      )}
       <div className="blk-body" inert>
         {children}
       </div>
@@ -159,6 +216,9 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [sel, setSel] = useState<string | null>(null);
   const [pv, setPv] = useState<Lang>(uiLang);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  // Phones always preview the phone layout at natural size; the desktop choice is kept for wider windows.
+  const phone = usePhone();
+  const [mtab, setMtab] = useState<MTab>("page");
   // Desktop preview: lay the site out at a real desktop width, then scale it down to the canvas column.
   const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -174,7 +234,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     ro.observe(frame);
     return () => ro.disconnect();
   }, []);
-  const scaled = device === "desktop" && fit.avail > 0;
+  const scaled = !phone && device === "desktop" && fit.avail > 0;
   const vw = scaled ? Math.max(DESKTOP_W, fit.avail) : 0;
   const scale = scaled ? fit.avail / vw : 1;
   const zoom = Math.round(scale * 100);
@@ -323,8 +383,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
 
   const setBlocks = (fn: (b: Block[]) => Block[]) => setDoc((d) => ({ ...d, blocks: fn(d.blocks) }));
 
-  const insert = (type: BlockType, before: string | null) => {
-    if (docRef.current.blocks.length >= MAX_BLOCKS) return;
+  const insert = (type: BlockType, before: string | null): string | null => {
+    if (docRef.current.blocks.length >= MAX_BLOCKS) return null;
     const blk = createBlock(type);
     setBlocks((blocks) => {
       if (blocks.length >= MAX_BLOCKS) return blocks;
@@ -334,6 +394,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
       return next;
     });
     setSel(blk.id);
+    return blk.id;
   };
 
   const onDragEnd = (e: DragEndEvent) => {
@@ -342,7 +403,10 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     setActiveId(null);
     setOverId(null);
     if (!o) return;
-    if (a.startsWith(NEW)) return insert(a.slice(NEW.length) as BlockType, o === END ? null : o);
+    if (a.startsWith(NEW)) {
+      insert(a.slice(NEW.length) as BlockType, o === END ? null : o);
+      return;
+    }
     if (a === o) return;
     setBlocks((blocks) => {
       const from = blocks.findIndex((b) => b.id === a);
@@ -436,11 +500,37 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const openAi = () => {
     setSel(null);
     setTab("ai");
+    setMtab("ai");
   };
   const openBuild = () => {
     setSel(null);
     setTab("build");
+    setMtab("ai");
   };
+  // Shared by the block toolbar (desktop) and the floating action row (phone).
+  const moveBlock = (i: number, d: number) => setBlocks((blocks) => arrayMove(blocks, i, i + d));
+  const duplicateBlock = (i: number) => {
+    if (full) return;
+    const b = doc.blocks[i];
+    if (!b) return;
+    const copy = cloneBlock(b);
+    setBlocks((blocks) => (blocks.length >= MAX_BLOCKS ? blocks : [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)]));
+    setSel(copy.id);
+  };
+  const removeBlock = (i: number) => {
+    const b = doc.blocks[i];
+    if (!b) return;
+    removeFocus.current = phone ? null : (doc.blocks[i + 1] ?? doc.blocks[i - 1])?.id ?? null;
+    setBlocks((blocks) => blocks.filter((x) => x.id !== b.id));
+    if (sel === b.id) setSel(null);
+  };
+  /** What the right panel shows: on phones it follows the bottom tab bar (Edit or AI). */
+  const view: "insp" | Tab = phone
+    ? mtab === "edit"
+      ? selected ? "insp" : "edit"
+      : tab === "ai" ? "ai" : "build"
+    : selected ? "insp" : tab;
+  const tabList: readonly Tab[] = phone ? ["build", "ai"] : TABS;
   const dirty = useMemo(() => pub !== null && pub !== JSON.stringify(doc), [pub, doc]);
   // Top bar: as it runs out of room, lower-priority actions go icon-only (level 1), then into a
   // "More" disclosure (level 2), then the back link goes icon-only and the title may shrink (level 3).
@@ -496,12 +586,14 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     : null;
 
   const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const i = TABS.indexOf(tab);
+    const T = tabList;
+    const cur = view === "insp" ? tab : view;
+    const i = Math.max(0, T.indexOf(cur));
     const next =
-      e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length]
-      : e.key === "ArrowLeft" ? TABS[(i - 1 + TABS.length) % TABS.length]
-      : e.key === "Home" ? TABS[0]
-      : e.key === "End" ? TABS[TABS.length - 1]
+      e.key === "ArrowRight" ? T[(i + 1) % T.length]
+      : e.key === "ArrowLeft" ? T[(i - 1 + T.length) % T.length]
+      : e.key === "Home" ? T[0]
+      : e.key === "End" ? T[T.length - 1]
       : null;
     if (!next) return;
     e.preventDefault();
@@ -512,10 +604,10 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     type: "button" as const,
     role: "tab",
     id: `bld-tab-${t}`,
-    "aria-selected": tab === t,
+    "aria-selected": view === t,
     // The build panel is always mounted (hidden); the other panels exist only while active.
-    "aria-controls": t === "build" || tab === t ? `bld-panel-${t}` : undefined,
-    tabIndex: tab === t ? 0 : -1,
+    "aria-controls": t === "build" || view === t ? `bld-panel-${t}` : undefined,
+    tabIndex: view === t ? 0 : -1,
     onClick: () => setTab(t),
   });
   // Only one tablist is ever rendered (inside the active panel's column), so the ids stay unique.
@@ -523,18 +615,20 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     <div className="tabs2" role="tablist" onKeyDown={onTabKey}>
       <button {...tabProps("build")}><Icon name="spark" size={14} /> {ui("tabBuild", uiLang)}</button>
       <button {...tabProps("ai")}><Icon name="chat" size={14} /> {ui("tabBot", uiLang)}</button>
-      <button {...tabProps("edit")}>{ui("tabSettings", uiLang)}</button>
+      {!phone && <button {...tabProps("edit")}>{ui("tabSettings", uiLang)}</button>}
     </div>
   );
 
-  const iconOnly = (name: string, tip?: string) => (lv >= 1 ? { "aria-label": name, title: tip ?? name } : {});
+  // Phones always use the most compact top bar: back icon, title, save status, undo/redo, More, Publish.
+  const L = phone ? 3 : lv;
+  const iconOnly = (name: string, tip?: string) => (L >= 1 ? { "aria-label": name, title: tip ?? name } : {});
   const viewCtrls = (inMenu: boolean) => (
     <>
       <div className="seg" role="group" aria-label={ui("preview", uiLang)}>
         <button type="button" aria-pressed={pv === "en"} onClick={() => setPv("en")}>{ui("preview", uiLang)}: EN</button>
         <button type="button" aria-pressed={pv === "zh"} onClick={() => setPv("zh")}>中文</button>
       </div>
-      {inMenu ? (
+      {phone ? null : inMenu ? (
         <div className="bld-more-row">
           <span className="bld-more-cap" aria-hidden="true">{pick(DEVICE_LABEL, uiLang)}</span>
           {deviceSeg}
@@ -575,11 +669,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         setOverId(null);
       }}
     >
-      <div className="bld" lang={uiLang === "zh" ? "zh-Hans" : "en"}>
-        <header className={`bld-top lv${lv}`} ref={topRef}>
+      <div className={`bld${phone ? " m" : ""}${phone && selected && mtab === "page" ? " m-sel" : ""}`} data-mtab={mtab} lang={uiLang === "zh" ? "zh-Hans" : "en"}>
+        <header className={`bld-top lv${L}`} ref={topRef}>
           <div className="bld-top-l">
-            <Link href="/" className="btn quiet" aria-label={lv >= 2 ? ui("back", uiLang) : undefined} title={lv >= 2 ? ui("back", uiLang) : undefined}>
-              <Icon name="back" size={16} />{lv < 2 && <span>{ui("back", uiLang)}</span>}
+            <Link href="/" className="btn quiet" aria-label={L >= 2 ? ui("back", uiLang) : undefined} title={L >= 2 ? ui("back", uiLang) : undefined}>
+              <Icon name="back" size={16} />{L < 2 && <span>{ui("back", uiLang)}</span>}
             </Link>
             <strong className="bld-name" title={pick(doc.name, uiLang)}>{pick(doc.name, uiLang)}</strong>
             <span className={`save ${save}`} role="status" title={ui(save === "failed" ? "saveFailed" : save, uiLang)}>{ui(save === "failed" ? "saveFailed" : save, uiLang)}</span>
@@ -591,40 +685,44 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             </button>
           </div>
           <div className="bld-top-r">
-            {lv < 2 && viewCtrls(false)}
+            {L < 2 && viewCtrls(false)}
             {scaled && zoom < 100 && (
               <span className="zoom-tag" title={`${pick(ZOOM_LABEL, uiLang)} ${zoom}%`}>
                 <span className="sr-only">{pick(ZOOM_LABEL, uiLang)} </span>{zoom}%
               </span>
             )}
-            {lv < 2 && <UiLangToggle lang={uiLang} />}
+            {L < 2 && <UiLangToggle lang={uiLang} />}
+            {!phone && (
             <button type="button" className={`btn ai${tab === "build" && !selected ? " active" : ""}`} onClick={openBuild} {...iconOnly(ui("tabBuild", uiLang))}>
-              <Icon name="spark" size={16} />{lv < 1 && <span>{ui("tabBuild", uiLang)}</span>}
+              <Icon name="spark" size={16} />{L < 1 && <span>{ui("tabBuild", uiLang)}</span>}
             </button>
+            )}
+            {!phone && (
             <button type="button" className={`btn${tab === "ai" && !selected ? " active" : ""}`} onClick={openAi} {...iconOnly(`${ui("tabBot", uiLang)}: ${ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}`, ui("tabBot", uiLang))}>
-              <Icon name="chat" size={16} />{lv < 1 && <span>{ui("tabBot", uiLang)}</span>}
+              <Icon name="chat" size={16} />{L < 1 && <span>{ui("tabBot", uiLang)}</span>}
               <span className={`dot${chat.enabled ? " on" : ""}`} aria-hidden="true" />
-              {lv < 1 && <span className="sr-only">{ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}</span>}
+              {L < 1 && <span className="sr-only">{ui(chat.enabled ? "aiOn" : "aiOff", uiLang)}</span>}
             </button>
-            {lv < 2 && enquiriesLink(lv >= 1)}
-            {lv < 2 && liveLink(lv >= 1)}
+            )}
+            {L < 2 && enquiriesLink(L >= 1)}
+            {L < 2 && liveLink(L >= 1)}
             {/* Always mounted so the button keeps focus while the bar re-measures. */}
-            <div className="bld-more" ref={moreRef} hidden={lv < 2} onBlur={(e) => { if (moreOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMoreOpen(false); }}>
+            <div className="bld-more" ref={moreRef} hidden={L < 2} onBlur={(e) => { if (moreOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMoreOpen(false); }}>
                 <button
                   type="button"
                   className="btn"
                   ref={moreBtnRef}
                   aria-expanded={moreOpen}
                   aria-controls="bld-more-panel"
-                  title={lv >= 3 ? pick(MORE.more, uiLang) : undefined}
+                  title={L >= 3 ? pick(MORE.more, uiLang) : undefined}
                   onClick={() => setMoreOpen((o) => !o)}
                 >
                   <svg className="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-                  {lv < 3 && <span>{pick(MORE.more, uiLang)}</span>}
-                  {lv >= 3 && <span className="sr-only">{pick(MORE.more, uiLang)}</span>}
+                  {L < 3 && <span>{pick(MORE.more, uiLang)}</span>}
+                  {L >= 3 && <span className="sr-only">{pick(MORE.more, uiLang)}</span>}
                 </button>
-                <div className="bld-more-panel" id="bld-more-panel" hidden={!moreOpen || lv < 2}>
-                  {lv >= 2 && (
+                <div className="bld-more-panel" id="bld-more-panel" hidden={!moreOpen || L < 2}>
+                  {L >= 2 && (
                     <>
                       {viewCtrls(true)}
                       <div className="bld-more-row">
@@ -638,7 +736,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                 </div>
               </div>
             <button type="button" className="btn primary" disabled={publishing || (pub !== null && !dirty)} onClick={() => setChecking(true)}>
-              {pub === null ? ui("publish", uiLang) : dirty ? ui("publishChanges", uiLang) : ui("published", uiLang)}
+              {/* Phones: the shorter "Publish" leaves room for the site name. */}
+              {pub === null || (dirty && phone) ? ui("publish", uiLang) : dirty ? ui("publishChanges", uiLang) : ui("published", uiLang)}
             </button>
           </div>
         </header>
@@ -665,9 +764,28 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             <span className="ai-card-link">{ui("assistantOpen", uiLang)} →</span>
           </button>
           <h2>{ui("components", uiLang)}</h2>
-          <p className="hint">{ui("paletteHint", uiLang)}</p>
+          <p className="hint">{phone ? pick(MOB.addHint, uiLang) : ui("paletteHint", uiLang)}</p>
+          {phone && full && <p className="hint" role="status">{pick(FULL, uiLang)}</p>}
           {BLOCKS.map((def) => (
-            <PaletteItem key={def.type} def={def} uiLang={uiLang} full={full} onAdd={() => insert(def.type, null)} />
+            <PaletteItem
+              key={def.type}
+              def={def}
+              uiLang={uiLang}
+              full={full}
+              phone={phone}
+              onAdd={() => {
+                const id = insert(def.type, null);
+                if (!phone) return;
+                setMtab("page");
+                // Show the new section at the top of the preview once the Page view is back.
+                if (id)
+                  setTimeout(() => {
+                    const el = document.getElementById(`w-${id}`);
+                    const canvas = el?.closest<HTMLElement>(".bld-canvas");
+                    if (el && canvas) canvas.scrollTop += el.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+                  }, 120);
+              }}
+            />
           ))}
           <h3>{ui("comingSoon", uiLang)}</h3>
           {COMING_SOON.map((c) => (
@@ -706,23 +824,16 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                     scale={scale}
                     full={full}
                     uiLang={uiLang}
+                    phone={phone}
                     onSelect={() => {
                       setSel(b.id);
-                      setTab("edit");
+                      // On phones a tap only selects; the action row's Edit opens the inspector.
+                      if (!phone) setTab("edit");
                       setRw("idle");
                     }}
-                    onMove={(d) => setBlocks((blocks) => arrayMove(blocks, i, i + d))}
-                    onDuplicate={() => {
-                      if (full) return;
-                      const copy = cloneBlock(b);
-                      setBlocks((blocks) => (blocks.length >= MAX_BLOCKS ? blocks : [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)]));
-                      setSel(copy.id);
-                    }}
-                    onRemove={() => {
-                      removeFocus.current = (doc.blocks[i + 1] ?? doc.blocks[i - 1])?.id ?? null;
-                      setBlocks((blocks) => blocks.filter((x) => x.id !== b.id));
-                      if (sel === b.id) setSel(null);
-                    }}
+                    onMove={(d) => moveBlock(i, d)}
+                    onDuplicate={() => duplicateBlock(i)}
+                    onRemove={() => removeBlock(i)}
                   >
                     <RenderBlock block={b} ctx={ctx} index={i} />
                   </BlockFrame>
@@ -737,7 +848,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         </main>
 
         <aside className="bld-right">
-          {selected ? (
+          {view === "insp" && selected ? (
             <>
               <button type="button" className="btn quiet small" onClick={() => setSel(null)}><Icon name="back" size={14} /> {ui("done", uiLang)}</button>
               <h2>{pick(BLOCK_MAP[selected.type].label, uiLang)}</h2>
@@ -787,8 +898,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               />
             </>
           ) : null}
-          <div className="cp-wrap" hidden={!!selected || tab !== "build"}>
-            {tab === "build" && tabsEl}
+          <div className="cp-wrap" hidden={view !== "build"}>
+            {view === "build" && tabsEl}
             <div className="bld-tabpanel" role="tabpanel" id="bld-panel-build" aria-labelledby="bld-tab-build">
               <Copilot
                 slug={slug}
@@ -809,7 +920,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
               />
             </div>
           </div>
-          {selected || tab === "build" ? null : tab === "ai" ? (
+          {view === "insp" || view === "build" ? null : view === "ai" ? (
             <>
               {tabsEl}
               <div className="bld-tabpanel" role="tabpanel" id="bld-panel-ai" aria-labelledby="bld-tab-ai">
@@ -890,9 +1001,16 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
                             type="button"
                             className="btn small"
                             onClick={() => {
-                              const btn = document.querySelector<HTMLButtonElement>(".bld-frame .s-chat-btn");
-                              btn?.scrollIntoView({ block: "center" });
-                              btn?.click();
+                              const run = () => {
+                                const btn = document.querySelector<HTMLButtonElement>(".bld-frame .s-chat-btn");
+                                btn?.scrollIntoView({ block: "center" });
+                                btn?.click();
+                              };
+                              // On phones the preview is on the Page tab; show it first.
+                              if (phone) {
+                                setMtab("page");
+                                setTimeout(run, 60);
+                              } else run();
                             }}
                           >
                             <Icon name="chat" size={14} /> {ui("aiTryBtn", uiLang)}
@@ -907,9 +1025,13 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             </>
           ) : (
             <>
-              {tabsEl}
-              <div className="bld-tabpanel" role="tabpanel" id="bld-panel-edit" aria-labelledby="bld-tab-edit">
-                <h2 className="sr-only">{ui("siteSettings", uiLang)}</h2>
+              {!phone && tabsEl}
+              <div
+                className="bld-tabpanel"
+                id="bld-panel-edit"
+                {...(phone ? { role: "region", "aria-labelledby": "bld-settings-h" } : { role: "tabpanel", "aria-labelledby": "bld-tab-edit" })}
+              >
+                <h2 id="bld-settings-h" className={phone ? undefined : "sr-only"}>{ui("siteSettings", uiLang)}</h2>
                 <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
                 <div className="fields">
                   <FieldsEditor
@@ -949,6 +1071,46 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             </>
           )}
         </aside>
+
+        {phone && selected && mtab === "page" && (() => {
+          const i = doc.blocks.findIndex((b) => b.id === selected.id);
+          const label = pick(BLOCK_MAP[selected.type].label, uiLang);
+          return (
+            <div className="m-acts" role="group" aria-label={`${label}: ${pick(MOB.actions, uiLang)}`}>
+              <button type="button" className="m-acts-edit" onClick={() => setMtab("edit")}>
+                <MobIcon name="edit" size={18} /> <span>{pick(MOB.edit, uiLang)}</span>
+              </button>
+              <button type="button" aria-label={ui("moveUp", uiLang)} title={ui("moveUp", uiLang)} disabled={i <= 0} onClick={() => moveBlock(i, -1)}><Icon name="up" size={18} /></button>
+              <button type="button" aria-label={ui("moveDown", uiLang)} title={ui("moveDown", uiLang)} disabled={i >= doc.blocks.length - 1} onClick={() => moveBlock(i, 1)}><Icon name="down" size={18} /></button>
+              <button type="button" aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} disabled={full} onClick={() => duplicateBlock(i)}><Icon name="copy" size={18} /></button>
+              <button type="button" className="m-acts-del" aria-label={ui("remove", uiLang)} title={ui("remove", uiLang)} onClick={() => removeBlock(i)}><MobIcon name="trash" size={18} /></button>
+              <button type="button" aria-label={pick(MOB.deselect, uiLang)} title={pick(MOB.deselect, uiLang)} onClick={() => {
+                  setSel(null);
+                  // The row closes; keep focus on the section it belonged to.
+                  setTimeout(() => document.getElementById(`w-${selected.id}`)?.focus({ preventScroll: true }), 0);
+                }}><Icon name="close" size={18} /></button>
+            </div>
+          );
+        })()}
+
+        {/* Phone navigation: always rendered so the first paint already has it; hidden by CSS on wider screens. */}
+        <nav className="m-nav" aria-label={pick(MOB.nav, uiLang)}>
+          {MTABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-current={mtab === t ? "page" : undefined}
+              onClick={() => {
+                setMoreOpen(false);
+                setMtab(t);
+              }}
+            >
+              <MobIcon name={t} />
+              <span>{pick(MOB[t], uiLang)}</span>
+              {t === "edit" && selected && <span className="m-nav-dot" aria-hidden="true" />}
+            </button>
+          ))}
+        </nav>
       </div>
 
       <DragOverlay dropAnimation={null}>
@@ -974,6 +1136,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
             setChecking(false);
             setSel(id);
             setTab("edit");
+            setMtab("edit");
             setRw("idle");
             setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
           }}

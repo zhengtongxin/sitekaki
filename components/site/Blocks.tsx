@@ -5,6 +5,7 @@ import { st } from "@/lib/siteText";
 import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
 import MobileNav from "./MobileNav";
+import NavSpy from "./NavSpy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -230,7 +231,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 )}
               </ul>
             </div>
-            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} personal={doc.kind === "personal"} />
+            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} personal={doc.kind === "personal"} whatsapp={doc.whatsapp ? siteWa(doc, lang) : undefined} />
           </div>
         </Section>
       );
@@ -542,16 +543,22 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
 
 const NAV_TYPES = ["about", "projects", "experience", "posts", "services", "team", "reviews", "timetable", "gallery", "hours", "locations", "faq", "payment", "contact"];
 
+const navLinks = (doc: SiteDoc, lang: Lang) =>
+  doc.blocks.filter((b) => NAV_TYPES.includes(b.type) && pick(b.data.title, lang)).slice(0, 6);
+
 export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
   const { doc, lang } = ctx;
-  const links = doc.blocks.filter((b) => NAV_TYPES.includes(b.type) && pick(b.data.title, lang)).slice(0, 6);
+  const links = navLinks(doc, lang);
+  const first = doc.blocks[0];
   return (
     <>
+      <a className="s-skip" href={first ? `#b-${first.id}` : "#top"} tabIndex={ctx.inert ? -1 : undefined}>{st("skip", lang)}</a>
+      <NavSpy inert={ctx.inert} />
       {doc.demo && <div className="s-demo">{st(doc.kind === "personal" ? "demoMe" : "demo", lang)}</div>}
       <header className="s-header">
         <div className="s-wrap s-header-in">
           <a className="s-brand" href="#top">{pick(doc.name, lang)}</a>
-          <nav aria-label="Sections">
+          <nav className="s-dnav" aria-label={st("sections", lang)}>
             {links.map((b) => (
               <a key={b.id} href={`#b-${b.id}`}>{pick(b.data.title, lang)}</a>
             ))}
@@ -584,7 +591,13 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
     <>
       <footer className="s-footer">
         <div className="s-wrap">
-          © {new Date().getFullYear()} {pick(doc.name, lang)}. {st("rights", lang)}
+          <nav className="s-foot-nav" aria-label={st("sections", lang)}>
+            {navLinks(doc, lang).map((b) => (
+              <a key={b.id} href={`#b-${b.id}`}>{pick(b.data.title, lang)}</a>
+            ))}
+            <a className="s-totop" href="#top">↑ {st("toTop", lang)}</a>
+          </nav>
+          <p className="s-copy">© {new Date().getFullYear()} {pick(doc.name, lang)}. {st("rights", lang)}</p>
         </div>
       </footer>
       {(doc.whatsapp || doc.chat?.enabled) && (
