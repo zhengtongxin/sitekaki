@@ -442,3 +442,31 @@
 @supports (hanging-punctuation: first) {
   .site[lang="zh-Hans"] :is(.s-prose, .s-lead) { hanging-punctuation: first allow-end; }
 }
+
+/* Contact details: copy buttons, location actions, payment */
+.s-addr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 !important; }
+.s-copy-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.s-copybtn { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--s-accent-text); background: transparent; border: 1px solid var(--s-line); border-radius: 999px; padding: 4px 12px; min-height: 32px; cursor: pointer; }
+.s-copybtn:hover { border-color: var(--s-primary); background: color-mix(in srgb, var(--s-primary) 8%, transparent); }
+.s-copied { font-size: 13.5px; font-weight: 600; color: var(--s-muted); min-width: 0; }
+.s-loc-addr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; }
+.s-loc-addr .s-loc-address { flex: 1 1 14em; margin: 0 !important; }
+.s-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.s-loc .s-map { margin-top: 0; }
+.site .s-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--s-line); border-radius: var(--s-radius-btn); background: var(--s-card); color: var(--s-accent-text); font-weight: 600; text-decoration: none; }
+.site .s-act:hover { border-color: var(--s-primary); background: color-mix(in srgb, var(--s-primary) 8%, transparent); }
+@container (max-width: 520px) {
+  .s-acts { flex-direction: column; }
+  .site .s-act { width: 100%; justify-content: space-between; }
+}
+.s-pay-num { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.s-pay dd .s-pay-num strong { display: inline-block; user-select: all; }
+.s-pay-after { margin: 18px 0 14px; padding: 14px 16px; border-radius: var(--s-radius-md); border: 1px solid color-mix(in srgb, var(--s-primary) 30%, var(--s-line)); border-inline-start: 4px solid var(--s-primary); background: color-mix(in srgb, var(--s-primary) 8%, var(--s-card)); }
+.s-pay-after-label { display: block; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--s-accent-text); margin-bottom: 4px; }
+.s-pay-after p { margin: 0; white-space: pre-line; }
+.s-qr { padding: 18px; display: grid; justify-items: center; gap: 4px; }
+.s-qr-btn { display: block; width: 100%; padding: 0; border: 0; background: #fff; cursor: zoom-in; border-radius: var(--s-radius-sm); }
+.s-qr-btn:focus-visible { outline-offset: 4px; }
+.s-qr-hint { font-size: 13px; color: #4a5055; }
+.s-qr figcaption { margin-top: 2px; }
+.site-dark .s-qr { border-color: #fff; }

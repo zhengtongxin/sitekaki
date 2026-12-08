@@ -95,6 +95,15 @@ const T = {
   opensDay: { en: "opens {d} {t}", zh: "{d} {t} 营业" },
   open24: { en: "Open 24 hours", zh: "24 小时营业" },
   today: { en: "Today", zh: "今天" },
+  copy: { en: "Copy", zh: "复制" },
+  copied: { en: "Copied", zh: "已复制" },
+  copyAddress: { en: "address", zh: "地址" },
+  copyPayNow: { en: "PayNow number", zh: "PayNow 号码" },
+  tapEnlarge: { en: "Tap to enlarge", zh: "点按放大" },
+  call: { en: "Call", zh: "致电" },
+  newTab: { en: "(opens in a new tab)", zh: "（在新标签页打开）" },
+  payeeLabel: { en: "Payee", zh: "收款人" },
+  afterPay: { en: "After paying", zh: "付款后" },
 } as const;
 
 export const st = (key: keyof typeof T, lang: Lang) => T[key][lang];

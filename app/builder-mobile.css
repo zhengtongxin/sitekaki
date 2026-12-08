@@ -84,7 +84,6 @@
   .pc { max-height: 100%; }
   .pc h2 { padding: 14px 16px; }
   .pc-body { padding: 4px 14px; min-height: 0; flex: 1 1 auto; }
-  .pc-note { margin: 10px 14px 0; }
-  .pc-foot { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .pc-foot { flex-wrap: wrap; }
   .pc-foot .btn { min-height: 44px; }
 }

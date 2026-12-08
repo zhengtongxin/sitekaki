@@ -8,6 +8,9 @@ import MobileNav from "./MobileNav";
 import NavSpy from "./NavSpy";
 import Gallery from "./Lightbox";
 import OpenNow from "./OpenNow";
+import CopyButton from "./CopyButton";
+import QrZoom from "./QrZoom";
+import PreviewGuard from "./PreviewGuard";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -21,6 +24,17 @@ interface Ctx {
 
 /** Decorative "opens elsewhere" arrow: hidden from screen readers (they would read it as "north east arrow"). */
 const Ext = () => <span aria-hidden="true"> ↗</span>;
+
+/** tel: link target: digits only, with a leading + kept. The display text stays as typed. */
+const telHref = (v: unknown) => {
+  const s = String(v ?? "").trim();
+  const d = s.replace(/\D/g, "");
+  return d ? `tel:${s.startsWith("+") ? "+" : ""}${d}` : "";
+};
+const mapsSearch = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ", ");
+
+const Guard = ({ on, children }: { on?: boolean; children: ReactNode }) => (on ? <PreviewGuard>{children}</PreviewGuard> : <>{children}</>);
 
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
 const initials = (name: string) =>
@@ -203,16 +217,21 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       );
     case "hours": {
       const address = t(d.address);
-      const map = safeUrl(d.mapUrl) || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : "");
+      const map = safeUrl(d.mapUrl) || (address ? mapsSearch(address) : "");
       return (
         <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           <div className="s-two">
             <div>
               <p className="s-address" {...ie("address")}>{address}</p>
-              {map && (
-                <a className="s-link" href={map} target="_blank" rel="noopener noreferrer">
-                  {st("map", lang)}<Ext />
-                </a>
+              {(map || address) && (
+                <p className="s-addr-acts">
+                  {map && (
+                    <a className="s-link" href={map} target="_blank" rel="noopener noreferrer">
+                      {st("map", lang)}<span className="s-sr">: {address || pick(doc.name, lang)} {st("newTab", lang)}</span><Ext />
+                    </a>
+                  )}
+                  {address && <CopyButton text={oneLine(address)} lang={lang} what={st("copyAddress", lang)} inert={ctx.inert} />}
+                </p>
               )}
             </div>
             <OpenNow lang={lang} rows={list(d.rows).map((r) => ({ id: String(r.id), days: t(r.days), time: String(r.time ?? "") }))} />
@@ -234,13 +253,13 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 )}
                 {d.phone && (
                   <li>
-                    {st("phone", lang)}: <a href={`tel:${String(d.phone).replace(/[^\d+]/g, "")}`}>{d.phone}</a>
+                    {st("phone", lang)}: <a href={telHref(d.phone) || undefined}>{d.phone}</a>
                   </li>
                 )}
                 {doc.whatsapp && (
                   <li>
                     <a href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
-                      {st("whatsapp", lang)}<Ext />
+                      {st("whatsapp", lang)}<span className="s-sr"> {st("newTab", lang)}</span><Ext />
                     </a>
                   </li>
                 )}
@@ -347,7 +366,12 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               return (
                 <article className="s-card s-loc" key={it.id}>
                   <h3>{t(it.name)}</h3>
-                  {address && <p className="s-loc-address">{address}</p>}
+                  {address && (
+                    <div className="s-loc-addr">
+                      <p className="s-loc-address">{address}</p>
+                      <CopyButton text={oneLine(address)} lang={lang} what={st("copyAddress", lang)} inert={ctx.inert} />
+                    </div>
+                  )}
                   <dl>
                     {t(it.mrt) && (
                       <div>
@@ -361,27 +385,26 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                         <dd>{t(it.hours)}</dd>
                       </div>
                     )}
-                    {it.phone && (
-                      <div>
-                        <dt>{st("phone", lang)}</dt>
-                        <dd>
-                          <a href={`tel:${String(it.phone).replace(/[^\d+]/g, "")}`}>{it.phone}</a>
-                        </dd>
-                      </div>
-                    )}
                   </dl>
-                  <p className="s-loc-links">
-                    {address && (
-                      <a className="s-link" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">
-                        {st("directions", lang)}<span className="s-sr"> {t(it.name)}</span><Ext />
-                      </a>
-                    )}
-                    {wa && (
-                      <a className="s-link" href={waLink(wa, pick(doc.whatsappMsg, lang))} target="_blank" rel="noopener noreferrer">
-                        {st("whatsapp", lang)}<Ext />
-                      </a>
-                    )}
-                  </p>
+                  {(address || telHref(it.phone) || wa) && (
+                    <div className="s-acts">
+                      {address && (
+                        <a className="s-act" href={mapsSearch(address)} target="_blank" rel="noopener noreferrer">
+                          <span>{st("directions", lang)}<span className="s-sr"> {t(it.name)} {st("newTab", lang)}</span></span><Ext />
+                        </a>
+                      )}
+                      {telHref(it.phone) && (
+                        <a className="s-act" href={telHref(it.phone)}>
+                          <span>{st("call", lang)}<span className="s-sr"> {t(it.name)}</span> <bdi>{String(it.phone)}</bdi></span>
+                        </a>
+                      )}
+                      {wa && (
+                        <a className="s-act" href={waLink(wa, pick(doc.whatsappMsg, lang))} target="_blank" rel="noopener noreferrer">
+                          <span>{st("whatsapp", lang)}<span className="s-sr"> {t(it.name)} {st("newTab", lang)}</span></span><Ext />
+                        </a>
+                      )}
+                    </div>
+                  )}
                   {d.showMap && address && (
                     <iframe
                       className="s-map"
@@ -438,8 +461,11 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   <div>
                     <dt>PayNow</dt>
                     <dd>
-                      <strong>{d.paynow}</strong>
-                      {d.payee && <small>{d.payee}</small>}
+                      <span className="s-pay-num">
+                        <strong>{d.paynow}</strong>
+                        <CopyButton text={String(d.paynow)} lang={lang} what={st("copyPayNow", lang)} inert={ctx.inert} />
+                      </span>
+                      {d.payee && <small>{st("payeeLabel", lang)}: {d.payee}</small>}
                     </dd>
                   </div>
                 )}
@@ -450,7 +476,12 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   </div>
                 ))}
               </dl>
-              {t(d.after) && <p className="s-pay-after" {...ie("after")}>{t(d.after)}</p>}
+              {t(d.after) && (
+                <div className="s-pay-after" role="note">
+                  <span className="s-pay-after-label">{st("afterPay", lang)}</span>
+                  <p {...ie("after")}>{t(d.after)}</p>
+                </div>
+              )}
               {doc.whatsapp && (
                 <a className="s-link" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
                   {st("whatsapp", lang)}<Ext />
@@ -459,7 +490,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
             </div>
             {qr && (
               <figure className="s-qr">
-                <img src={qr} alt={st("qrAlt", lang)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                <QrZoom url={qr} alt={st("qrAlt", lang)} caption={st("scanPay", lang)} lang={lang} inert={ctx.inert} />
                 <figcaption>{st("scanPay", lang)}</figcaption>
               </figure>
             )}
@@ -476,7 +507,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
               return (
                 <li key={it.id}>
                   {href ? (
-                    <a href={ctx.inert ? undefined : href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{t(it.label)}</a>
+                    <a href={ctx.inert ? undefined : href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{t(it.label)}{href.startsWith("http") && <span className="s-sr"> {st("newTab", lang)}</span>}</a>
                   ) : (
                     <span>{t(it.label)}</span>
                   )}
@@ -604,7 +635,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
   ].filter(Boolean) as string[];
   return (
     <>
-      <footer className="s-footer">
+      <footer className="s-footer" inert={ctx.inert}>
         <div className="s-wrap">
           <nav className="s-foot-nav" aria-label={st("footerNav", lang)}>
             {navLinks(doc, lang).map((b) => (
@@ -616,6 +647,7 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
         </div>
       </footer>
       {(doc.whatsapp || doc.chat?.enabled) && (
+        <Guard on={ctx.inert}>
         <div className="s-float" role="region" aria-label={st("quickContact", lang)}>
           {doc.chat?.enabled && (
             <ChatWidget
@@ -630,11 +662,12 @@ export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }
             />
           )}
           {doc.whatsapp && (
-            <a className="s-wa" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer">
-              {st("whatsapp", lang)}
+            <a className="s-wa" href={siteWa(doc, lang)} target="_blank" rel="noopener noreferrer" tabIndex={ctx.inert ? -1 : undefined}>
+              {st("whatsapp", lang)}<span className="s-sr"> {st("newTab", lang)}</span>
             </a>
           )}
         </div>
+        </Guard>
       )}
     </>
   );
