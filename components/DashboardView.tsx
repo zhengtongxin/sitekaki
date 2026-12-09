@@ -6,6 +6,7 @@ import UiLangToggle from "@/components/UiLangToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import CreateSiteForm from "@/components/CreateSiteForm";
 import DeleteSiteButton from "@/components/DeleteSiteButton";
+import DuplicateSiteButton from "@/components/DuplicateSiteButton";
 import { ShareButton } from "@/components/SharePanel";
 import "@/app/dash.css";
 
@@ -111,7 +112,7 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
                       <Link className="btn" href={`/builder/${s.slug}/chats`}>{ui("chats", lang)}</Link>
                     )}
                     </div>
-                    <div className="act-end"><DeleteSiteButton slug={s.slug} lang={lang} /></div>
+                    <div className="act-end"><DuplicateSiteButton slug={s.slug} name={pick(s.draft.name, lang)} lang={lang} root={prefix ? `${host}/s/` : sample.slice(1)} prefix={prefix} /><DeleteSiteButton slug={s.slug} lang={lang} /></div>
                   </div>
                 </li>
               );

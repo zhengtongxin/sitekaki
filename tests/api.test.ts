@@ -14,6 +14,8 @@ vi.mock("@/lib/supabase/server", () => ({ currentUser: vi.fn(async () => ({ id: 
 vi.mock("@/lib/ai", () => ({ draftSite: vi.fn() }));
 
 import * as store from "@/lib/store";
+import { templateDoc } from "@/lib/templates";
+import type { SiteDoc } from "@/lib/types";
 import { currentUser } from "@/lib/supabase/server";
 import { POST as createPOST } from "@/app/api/sites/route";
 import { DELETE as siteDELETE, PUT as sitePUT } from "@/app/api/sites/[slug]/route";
@@ -144,6 +146,63 @@ describe("POST /api/sites", () => {
       expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template, modules: [] }))).status).toBe(201);
       expect(created().blocks.map((b) => b.type)).toEqual(["hero", "legal"]);
     }
+  });
+});
+
+describe("POST /api/sites with copyOf", () => {
+  const source = () => {
+    const doc = templateDoc("cafe", "Bean There");
+    doc.demo = true;
+    doc.chat = { enabled: true, greeting: { en: "Hi", zh: "你好" }, notes: [{ id: "n1", title: "Wifi", body: "free" }] };
+    return { slug: "bean", draft: doc, published: doc };
+  };
+  const ids = (d: SiteDoc) => JSON.stringify(d).match(/"id":"[^"]+"/g) ?? [];
+  it("404 {error: source} for an unknown or foreign source, without creating", async () => {
+    vi.mocked(store.getSite).mockResolvedValueOnce(null);
+    const res = await createPOST(req("POST", { name: "Copy", slug: "copy-one", copyOf: "nope" }));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "source" });
+    expect(store.createSite).not.toHaveBeenCalled();
+  });
+  it("copies the draft with fresh ids, the new name, not demo, chat notes kept", async () => {
+    const src = source();
+    vi.mocked(store.getSite).mockResolvedValueOnce(src as never);
+    const res = await createPOST(req("POST", { name: "Copy", slug: "copy-one", copyOf: "bean" }));
+    expect(res.status).toBe(201);
+    expect(store.getSite).toHaveBeenCalledWith("bean");
+    const doc = vi.mocked(store.createSite).mock.calls[0][1];
+    expect(vi.mocked(store.createSite).mock.calls[0][0]).toBe("copy-one");
+    expect(doc.name).toEqual({ en: "Copy", zh: "Copy" });
+    expect(doc.demo).toBe(false);
+    expect(doc.blocks.map((b) => b.type)).toEqual(src.draft.blocks.map((b) => b.type));
+    expect(doc.chat?.notes).toHaveLength(1);
+    expect(doc.chat?.notes[0]).toMatchObject({ title: "Wifi", body: "free" });
+    const before = new Set(ids(src.draft));
+    const after = ids(doc);
+    expect(after.length).toBe(ids(src.draft).length);
+    expect(after.filter((i) => before.has(i))).toEqual([]);
+    expect(await res.json()).toEqual({ slug: "copy-one", ai: undefined });
+  });
+  it("a bilingual source name keeps its Chinese part", async () => {
+    const src = source();
+    src.draft.name = { en: "Bean There", zh: "豆子咖啡" };
+    vi.mocked(store.getSite).mockResolvedValueOnce(src as never);
+    await createPOST(req("POST", { name: "Copy", slug: "copy-one", copyOf: "bean" }));
+    expect(vi.mocked(store.createSite).mock.calls[0][1].name).toEqual({ en: "Copy", zh: "豆子咖啡" });
+  });
+  it("never publishes, and flags photos kept in the source's bucket folder", async () => {
+    const src = source();
+    const hero = src.draft.blocks.find((b) => b.type === "hero")!;
+    hero.data = { ...hero.data, image: "https://x.supabase.co/storage/v1/object/public/site-images/bean/0123456789abcdef.jpg" };
+    vi.mocked(store.getSite).mockResolvedValueOnce(src as never);
+    const res = await createPOST(req("POST", { name: "Copy", slug: "copy-one", copyOf: "bean" }));
+    expect(store.setPublished).not.toHaveBeenCalled();
+    expect((await res.json()).photos).toBe(true);
+  });
+  it("still validates name and slug", async () => {
+    expect((await createPOST(req("POST", { name: "", slug: "copy-one", copyOf: "bean" }))).status).toBe(400);
+    expect((await createPOST(req("POST", { name: "Copy", slug: "admin", copyOf: "bean" }))).status).toBe(400);
+    expect(store.getSite).not.toHaveBeenCalled();
   });
 });
 

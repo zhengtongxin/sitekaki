@@ -70,6 +70,12 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         <Icon name="external" size={16} />{!compact && <span>{ui("viewLive", uiLang)}</span>}
       </a>
     ) : null;
+  // Opens the full-page draft preview (app/builder/[slug]/preview) in a new tab, in the language being previewed.
+  const previewLink = (compact: boolean) => (
+    <a className="btn" href={`/builder/${slug}/preview?lang=${pv}`} target="_blank" rel="noopener noreferrer" {...(compact ? { "aria-label": ui("prevFull", uiLang), title: ui("prevFull", uiLang) } : {})}>
+      <Icon name="external" size={16} />{!compact && <span>{ui("prevFull", uiLang)}</span>}
+    </a>
+  );
   const shareBtn = (compact: boolean) =>
     live && host ? (
       <button type="button" className="btn" onClick={() => { setMoreOpen(false); publish.onShare(); }} {...(compact ? { "aria-label": pick(SHARE.share, uiLang), title: pick(SHARE.share, uiLang) } : {})}>
@@ -121,6 +127,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         </button>
         )}
         {L < 2 && enquiriesLink(L >= 1)}
+        {L < 2 && previewLink(L >= 1)}
         {L < 2 && liveLink(L >= 1)}
         {L < 2 && shareBtn(L >= 1)}
         {/* Always mounted so the button keeps focus while the bar re-measures. */}
@@ -148,6 +155,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
                   </div>
                   <ThemeToggle lang={uiLang} variant="menu" />
                   {enquiriesLink(false)}
+                  {previewLink(false)}
                   {liveLink(false)}
                   {shareBtn(false)}
                   <button type="button" className="btn" aria-haspopup="dialog" onClick={() => { setMoreOpen(false); onHelp(); }}>
