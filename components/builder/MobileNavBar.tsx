@@ -4,7 +4,8 @@ import { BLOCK_MAP } from "@/lib/blocks";
 import { Block, Lang, pick } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import Icon from "@/components/Icon";
-import { FULL, MOB, MTab, MTABS } from "./strings";
+import { FULL, HIDE, MOB, MTab, MTABS } from "./strings";
+import { sectionHide } from "./useSectionOps";
 
 const PATH_MOB: Record<MTab | "trash", string> = {
   page: "M6 3h12v18H6zM9 7h6M9 11h6M9 15h3",
@@ -45,6 +46,7 @@ export function MobileActions({ uiLang, selected, index: i, count, full, onEdit,
       <button type="button" aria-label={ui("moveUp", uiLang)} title={ui("moveUp", uiLang)} disabled={i <= 0} onClick={() => onMove(i, -1)}><Icon name="up" size={18} /></button>
       <button type="button" aria-label={ui("moveDown", uiLang)} title={ui("moveDown", uiLang)} disabled={i >= count - 1} onClick={() => onMove(i, 1)}><Icon name="down" size={18} /></button>
       <button type="button" aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} disabled={full} onClick={() => onDuplicate(i)}><Icon name="copy" size={18} /></button>
+      <button type="button" className="m-acts-hide" aria-label={pick(selected.hidden ? HIDE.show : HIDE.hide, uiLang)} title={pick(selected.hidden ? HIDE.show : HIDE.hide, uiLang)} onClick={() => sectionHide.toggle?.(selected.id)}><Icon name={selected.hidden ? "eye" : "eyeOff"} size={18} /></button>
       <button type="button" className="m-acts-del" aria-label={ui("remove", uiLang)} title={ui("remove", uiLang)} onClick={() => onRemove(i)}><MobIcon name="trash" size={18} /></button>
       <button type="button" aria-label={pick(MOB.deselect, uiLang)} title={pick(MOB.deselect, uiLang)} onClick={() => {
           onDeselect();

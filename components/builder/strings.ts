@@ -42,6 +42,15 @@ export const SAY = {
   removed: { en: "Removed {x}", zh: "已移除{x}" },
   added: { en: "Added {x}", zh: "已添加{x}" },
   layout: { en: "Added a typical layout: 4 sections", zh: "已添加常见布局：4 个区块" },
+  hidden: { en: "Hid {x}. Visitors will not see it.", zh: "已隐藏{x}，访客将看不到它。" },
+  shown: { en: "{x} is visible again", zh: "{x}已重新显示" },
+};
+
+/** Hide/show a section (kept in the draft, left off the published site). */
+export const HIDE = {
+  hide: { en: "Hide from visitors", zh: "对访客隐藏" },
+  show: { en: "Show to visitors", zh: "对访客显示" },
+  badge: { en: "Hidden — visitors will not see this", zh: "已隐藏 — 访客看不到此区块" },
 };
 
 /** Right-panel tabs (desktop) and the phone bottom bar. */

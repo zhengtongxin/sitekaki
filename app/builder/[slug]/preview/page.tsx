@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
 import { getSite } from "@/lib/store";
-import { Lang } from "@/lib/types";
+import { Lang, pick } from "@/lib/types";
+import { visibleDoc } from "@/lib/visible";
 import { parseLang, ui, UI_COOKIE } from "@/lib/ui";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 
@@ -24,7 +25,8 @@ export default async function DraftPreview({ params, searchParams }: Props) {
   if (!(await currentUser())) redirect("/login");
   const site = await getSite(slug);
   if (!site) notFound();
-  const doc = site.draft;
+  // Shows what would be published: hidden sections are left out, as on the live site.
+  const doc = visibleDoc(site.draft);
   const lang = parseLang((await searchParams).lang);
   const uiLang = parseLang((await cookies()).get(UI_COOKIE)?.value);
   const ctx = { lang, slug, doc, draft: true };
@@ -40,6 +42,7 @@ export default async function DraftPreview({ params, searchParams }: Props) {
       <SiteShell doc={doc} lang={lang}>
         <SiteHeader ctx={ctx} langHref={langHref} />
         <main>
+          {!doc.blocks.some((b) => b.type === "hero") && <h1 className="s-sr">{pick(doc.name, lang)}</h1>}
           {doc.blocks.map((b, i) => (
             <RenderBlock key={b.id} block={b} ctx={ctx} index={i} />
           ))}

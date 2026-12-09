@@ -1,5 +1,6 @@
 import { BLOCK_MAP, Field } from "./blocks";
 import { SiteDoc } from "./types";
+import { visibleDoc } from "./visible";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -40,7 +41,9 @@ function fieldLines(fields: Field[], data: Record<string, any>, indent = ""): st
   return out;
 }
 
-export function siteChunks(doc: SiteDoc): Chunk[] {
+/** Hidden sections are left out: the assistant must not answer visitors from content they cannot see. */
+export function siteChunks(input: SiteDoc): Chunk[] {
+  const doc = visibleDoc(input);
   const chunks: Chunk[] = [
     {
       title: doc.kind === "personal" ? "Person" : "Business",

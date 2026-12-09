@@ -1,4 +1,5 @@
 import { Lang, SiteDoc } from "./types";
+import { visibleDoc } from "./visible";
 
 /*
  * Pure helpers for the generated share card (1200x630). ImageResponse ships
@@ -92,10 +93,12 @@ export function resolveCard(doc: SiteDoc, lang: Lang, url: string): OgCard {
   const name = coveredText(doc.name, lang);
   if (!name) return { ...base, kind: "neutral", name: "", subtitle: "" };
 
-  const hero = doc.blocks.find((b) => b.type === "hero");
+  // Only what visitors can see: a hidden hero or about section must not supply the subtitle.
+  const shown = visibleDoc(doc);
+  const hero = shown.blocks.find((b) => b.type === "hero");
   let subtitle = hero ? coveredText(hero.data.subtitle, lang) : "";
   if (!subtitle) {
-    const about = doc.blocks.find((b) => b.type === "about");
+    const about = shown.blocks.find((b) => b.type === "about");
     subtitle = about ? coveredText(about.data.body, lang) : "";
   }
   return { ...base, kind: "text", name: firstLine(name, 60), subtitle: firstLine(subtitle, 110) };

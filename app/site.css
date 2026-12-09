@@ -70,6 +70,13 @@
 
 .s-demo { background: #fef3c7; color: #5c3d00; font-size: 14px; text-align: center; padding: 6px 16px; }
 
+.s-langbar { background: color-mix(in srgb, var(--s-primary) 10%, var(--s-bg)); border-bottom: 1px solid var(--s-line); font-size: 14px; color: var(--s-text); }
+.s-langbar-in { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-block: 4px; text-align: center; }
+.s-langbar-msg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; min-width: 0; }
+.s-langbar a { color: var(--s-primary-text, var(--s-primary)); font-weight: 650; text-underline-offset: .2em; display: inline-flex; align-items: center; min-height: 32px; }
+.s-langbar-x { background: none; border: 0; color: var(--s-muted); font: inherit; font-size: 22px; line-height: 1; width: 44px; height: 44px; flex-shrink: 0; cursor: pointer; border-radius: 8px; }
+.s-langbar-x:hover { color: var(--s-text); }
+.s-langbar a:focus-visible, .s-langbar-x:focus-visible { outline: 2px solid var(--s-text); outline-offset: 2px; }
 .s-header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--s-bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--s-line); }
 .site .s-header .s-header-in { max-width: 1240px; }
 .s-header-in { display: flex; align-items: center; gap: 20px; min-height: 64px; }
@@ -473,7 +480,7 @@
   .site, .site-dark { --s-bg: #fff; --s-alt: #fff; --s-text: #000; --s-muted: #000; --s-line: #888; --s-card: #fff; --s-accent-text: #000; }
   .site, .site *:not(img):not(svg) { color: #000 !important; background: none !important; box-shadow: none !important; text-shadow: none !important; }
   .site { background: #fff !important; font-size: 12pt; }
-  .s-float, .s-chat, .s-header, .s-skip, .s-demo, .s-mnav, .s-announce, .s-totop, .s-lb, .s-open, .s-today { display: none !important; }
+  .s-float, .s-chat, .s-header, .s-skip, .s-demo, .s-langbar, .s-mnav, .s-announce, .s-totop, .s-lb, .s-open, .s-today { display: none !important; }
   .s-sec { padding-block: 18pt !important; }
   .s-sec, details, tr, figure, .s-card { break-inside: avoid; }
   details::details-content { content-visibility: visible !important; display: block !important; height: auto !important; }

@@ -1,5 +1,6 @@
 import { BLOCK_MAP } from "./blocks";
 import { Block, BlockType, L, SiteDoc } from "./types";
+import { hiddenCount, visibleDoc } from "./visible";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -57,8 +58,14 @@ function leaves(data: Record<string, any>): [string, string | L][] {
 const en = (v: string | L) => (typeof v === "string" ? v : v.en).trim();
 const label = (b: Block) => BLOCK_MAP[b.type].label;
 
-/** Problems a fixed rule can spot without the AI. Runs in the browser, instantly. */
-export function checkSite(doc: SiteDoc): Issue[] {
+/**
+ * Problems a fixed rule can spot without the AI. Runs in the browser, instantly.
+ * Hidden sections are not checked (visitors do not see them, so neither does the contact rule);
+ * one "worth a look" line says how many there are, so the owner does not forget them.
+ */
+export function checkSite(draft: SiteDoc): Issue[] {
+  const doc = visibleDoc(draft);
+  const hidden = hiddenCount(draft);
   const out: Issue[] = [];
   let untranslated = 0;
 
@@ -136,6 +143,20 @@ export function checkSite(doc: SiteDoc): Issue[] {
       level: "should",
       text: { en: `${untranslated} text${untranslated > 1 ? "s are" : " is"} missing in English or 中文`, zh: `有 ${untranslated} 处文字缺少英文或中文` },
       fix: "Fill in every missing 中文 or English text so both languages say the same thing.",
+    });
+  }
+
+  if (hidden && !doc.blocks.length) {
+    out.unshift({
+      key: "allhidden",
+      level: "must",
+      text: { en: "Every section is hidden: visitors would see an empty page", zh: "所有区块都已隐藏：访客只会看到空白页面" },
+    });
+  } else if (hidden) {
+    out.push({
+      key: "hidden",
+      level: "should",
+      text: { en: `${hidden} section${hidden > 1 ? "s are" : " is"} hidden from visitors`, zh: `有 ${hidden} 个区块对访客隐藏` },
     });
   }
 

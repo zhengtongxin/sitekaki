@@ -11,6 +11,7 @@ import OpenNow from "./OpenNow";
 import CopyButton from "./CopyButton";
 import QrZoom from "./QrZoom";
 import PreviewGuard from "./PreviewGuard";
+import LangSuggest from "./LangSuggest";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -36,10 +37,6 @@ const telHref = (v: unknown) => {
 const mapsSearch = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ", ");
 
-const TT_HEAD = {
-  en: { day: "Day", time: "Time", name: "Class", who: "With" },
-  zh: { day: "日期", time: "时间", name: "课程", who: "负责人" },
-};
 
 const Guard = ({ on, children }: { on?: boolean; children: ReactNode }) => (on ? <PreviewGuard>{children}</PreviewGuard> : <>{children}</>);
 
@@ -436,7 +433,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
       const days: string[] = [];
       for (const r of rows) if (!days.includes(t(r.day))) days.push(t(r.day));
       const hasWho = rows.some((r) => r.who);
-      const H = TT_HEAD[lang];
+      const H = { day: st("ttDay", lang), time: st("ttTime", lang), name: st("ttClass", lang), who: st("ttWho", lang) };
       const cap = t(d.title) || H.day;
       return (
         <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
@@ -666,6 +663,7 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
           <MobileNav lang={lang} inert={ctx.inert} links={links.map((b) => ({ href: `#b-${b.id}`, label: pick(b.data.title, lang) }))} />
         </div>
       </header>
+      {!ctx.inert && !ctx.draft && <LangSuggest slug={ctx.slug} lang={lang} hrefs={{ en: langHref("en"), zh: langHref("zh") }} hint={st("langHint", lang === "zh" ? "en" : "zh")} action={st("langSwitch", lang === "zh" ? "en" : "zh")} dismiss={st("dismiss", lang === "zh" ? "en" : "zh")} />}
     </>
   );
 }

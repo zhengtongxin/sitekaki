@@ -2,14 +2,19 @@ import { cache } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { getPublished } from "@/lib/store";
-import { Lang, pick } from "@/lib/types";
+import { Lang, pick, SiteDoc } from "@/lib/types";
+import { visibleDoc } from "@/lib/visible";
 import { parseLang } from "@/lib/ui";
 import { heroImage, jsonLdScript, platformOrigin, siteJsonLd, siteUrl } from "@/lib/siteUrl";
 import { RenderBlock, SiteFooter, SiteHeader, SiteShell } from "@/components/site/Blocks";
 
 export const dynamic = "force-dynamic";
 
-const load = cache(getPublished);
+// Visitors never see hidden sections: everything below (viewport, metadata, JSON-LD, nav, footer, page) reads this.
+const load = cache(async (slug: string): Promise<SiteDoc | null> => {
+  const doc = await getPublished(slug);
+  return doc && visibleDoc(doc);
+});
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> };
 
@@ -68,6 +73,8 @@ export default async function PublicSite({ params, searchParams }: Props) {
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />}
       <SiteHeader ctx={ctx} langHref={langHref} />
       <main>
+        {/* Hero hidden (or none): the page still gets one h1, the site name, for screen readers; section headings stay h2. */}
+        {!doc.blocks.some((b) => b.type === "hero") && <h1 className="s-sr">{pick(doc.name, lang)}</h1>}
         {doc.blocks.map((b, i) => (
           <RenderBlock key={b.id} block={b} ctx={ctx} index={i} />
         ))}

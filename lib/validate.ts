@@ -25,7 +25,13 @@ export function parseDoc(input: any): SiteDoc | null {
       : {}),
     demo: !!input.demo,
     ...(input.kind === "personal" ? { kind: "personal" as const } : {}),
-    blocks: blocks.map((b: any) => ({ id: b.id, type: b.type, data: sanitizeData(BLOCK_MAP[b.type as keyof typeof BLOCK_MAP].fields, b.data) })),
+    // `hidden` is kept only when strictly true, so visible sections stay exactly as before.
+    blocks: blocks.map((b: any) => ({
+      id: b.id,
+      type: b.type,
+      data: sanitizeData(BLOCK_MAP[b.type as keyof typeof BLOCK_MAP].fields, b.data),
+      ...(b.hidden === true ? { hidden: true as const } : {}),
+    })),
     ...(input.chat ? { chat: parseChat(input.chat) } : {}),
   };
 }

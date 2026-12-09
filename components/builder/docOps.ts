@@ -15,7 +15,18 @@ export const END = "canvas-end";
 export function cloneBlock(b: Block): Block {
   const data = structuredClone(b.data);
   for (const v of Object.values(data)) if (Array.isArray(v)) v.forEach((it) => it && typeof it === "object" && (it.id = newId()));
-  return { id: newId(), type: b.type, data };
+  return { id: newId(), type: b.type, data, ...(b.hidden ? { hidden: true as const } : {}) };
+}
+
+/** Hides a visible section or shows a hidden one; `hidden` is dropped (not set to false) when shown. */
+export function toggleHidden(blocks: Block[], id: string): Block[] {
+  return blocks.map((b) => {
+    if (b.id !== id) return b;
+    if (!b.hidden) return { ...b, hidden: true as const };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { hidden, ...rest } = b;
+    return rest;
+  });
 }
 
 /** Inserts `blk` before the section `before` (or at the end), unless the page is full. */

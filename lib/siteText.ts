@@ -105,6 +105,13 @@ const T = {
   call: { en: "Call", zh: "致电" },
   newTab: { en: "(opens in a new tab)", zh: "（在新标签页打开）" },
   payeeLabel: { en: "Payee", zh: "收款人" },
+  ttDay: { en: "Day", zh: "日期" },
+  ttTime: { en: "Time", zh: "时间" },
+  ttClass: { en: "Class", zh: "课程" },
+  ttWho: { en: "With", zh: "负责人" },
+  langHint: { en: "This site is also in English", zh: "这个网站有中文版" },
+  langSwitch: { en: "Switch to English", zh: "切换到中文" },
+  dismiss: { en: "Dismiss", zh: "关闭" },
   afterPay: { en: "After paying", zh: "付款后" },
 } as const;
 

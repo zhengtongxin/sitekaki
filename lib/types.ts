@@ -32,6 +32,8 @@ export interface Block {
   id: string;
   type: BlockType;
   data: Record<string, any>;
+  /** Kept in the draft but left off the published site (see lib/visible.ts). Absent means visible. */
+  hidden?: true;
 }
 
 export type ThemeFont = "sans" | "serif" | "rounded";

@@ -4,7 +4,7 @@ import { Dispatch, RefObject, SetStateAction, useEffect, useRef, useState } from
 import { arrayMove } from "@dnd-kit/sortable";
 import { BLOCK_MAP, createBlock } from "@/lib/blocks";
 import { Block, BlockType, Lang, pick, SiteDoc } from "@/lib/types";
-import { cloneBlock, insertBlock, LAYOUT, MAX_BLOCKS } from "./docOps";
+import { cloneBlock, insertBlock, LAYOUT, MAX_BLOCKS, toggleHidden } from "./docOps";
 import { SAY } from "./strings";
 
 /** Smooth scrolling, unless the owner asked the system for reduced motion. */
@@ -13,6 +13,13 @@ export const scrollBehavior = (): ScrollBehavior =>
 
 export const scrollToSection = (id: string, block: ScrollLogicalPosition, delay: number) =>
   setTimeout(() => document.getElementById(`w-${id}`)?.scrollIntoView({ block, behavior: scrollBehavior() }), delay);
+
+/**
+ * Hide/show reaches the canvas toolbar and the phone action row through this slot, which the mounted
+ * editor's useSectionOps fills on every render (one editor per page). Builder.tsx does not pass it as a
+ * prop yet; when it does, CanvasActions can carry it like move/remove and this slot can go.
+ */
+export const sectionHide: { toggle: ((id: string) => void) | null } = { toggle: null };
 
 interface Options {
   doc: SiteDoc;
@@ -118,6 +125,19 @@ export function useSectionOps({ doc, docRef, setDoc, sel, setSel, phone, uiLang,
     if (sel === b.id) setSel(null);
     say(SAY.removed, labelOf(b));
   };
+  /** Hides a section from visitors (or shows it again). Goes through setDoc, so undo/redo and autosave see it. */
+  const toggleHide = (id: string) => {
+    const b = docRef.current.blocks.find((x) => x.id === id);
+    if (!b) return;
+    setBlocks((blocks) => toggleHidden(blocks, id));
+    say(b.hidden ? SAY.shown : SAY.hidden, labelOf(b));
+  };
+  useEffect(() => {
+    sectionHide.toggle = toggleHide;
+  });
+  useEffect(() => () => {
+    sectionHide.toggle = null;
+  }, []);
   /** Alt+Arrow moves the selected section; Delete/Backspace removes it, but only from the section frame itself. */
   const onSectionKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const selected = doc.blocks.find((b) => b.id === sel);
@@ -147,5 +167,5 @@ export function useSectionOps({ doc, docRef, setDoc, sel, setSel, phone, uiLang,
     focusAfter.current = { id: blks[0].id, el: null };
   };
 
-  return { said, insert, insertAt, move, duplicate, remove, onSectionKey, startLayout };
+  return { said, insert, insertAt, move, duplicate, remove, toggleHide, onSectionKey, startLayout };
 }

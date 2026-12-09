@@ -680,3 +680,12 @@
   :root:not([data-theme="light"]):not(:has(body > .site)) .dash-top, :root:not([data-theme="light"]):not(:has(body > .site)) .bld-top { box-shadow: inset 0 -1px 0 var(--night-line); }
   :root:not([data-theme="light"]):not(:has(body > .site)) .bld-frame { box-shadow: 0 0 0 1px #2e333d; }
 }
+
+/* Editor: a section hidden from visitors stays editable, dimmed under diagonal stripes with a tag (see lib/visible.ts). */
+.blk.blk-hidden .blk-body { position: relative; opacity: .55; }
+.blk.blk-hidden.selected .blk-body, .blk.blk-hidden:focus-within .blk-body { opacity: .8; }
+.blk.blk-hidden .blk-body::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: repeating-linear-gradient(135deg, rgba(20,22,28,.13) 0 10px, transparent 10px 22px); }
+.blk > .blk-hidden-tag { position: absolute; top: 8px; left: 8px; z-index: 3; margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fff; font: 600 13px/1.2 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; pointer-events: none; max-width: calc(100% - 16px); }
+.bld-frame.scaled .blk > .blk-hidden-tag { transform: scale(var(--pv-inv, 1)); transform-origin: top left; top: calc(8px * var(--pv-inv, 1)); left: calc(8px * var(--pv-inv, 1)); }
+@media (prefers-reduced-motion: no-preference) { .blk.blk-hidden .blk-body { transition: opacity .15s; } }
+.site-dark .blk.blk-hidden .blk-body::after { background: repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 10px, transparent 10px 22px); }

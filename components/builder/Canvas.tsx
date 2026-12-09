@@ -12,7 +12,8 @@ import Icon from "@/components/Icon";
 import { EmptyStart, InsertPoint } from "./InsertMenu";
 import type { FrameHandlers } from "./InlineText";
 import { END, NEW, sectionCtxKey } from "./docOps";
-import { FULL } from "./strings";
+import { FULL, HIDE } from "./strings";
+import { sectionHide } from "./useSectionOps";
 import { useStable } from "./useStable";
 import { useReducedMotion } from "./useBuilderLayout";
 
@@ -70,11 +71,14 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
     };
   }, [actions, id, type, selected]);
   const onSelect = () => actions.select(id);
+  const hidden = !!block.hidden;
+  // Screen readers hear the hidden state with the section's name; sighted owners see the striped overlay and tag.
+  const name = hidden ? `${label} (${pick(HIDE.badge, uiLang)})` : label;
   return (
     <div
       ref={setNodeRef}
       id={`w-${block.id}`}
-      className={`blk${selected ? " selected" : ""}${isDragging ? " dragging" : ""}${dropBefore ? " drop-before" : ""}`}
+      className={`blk${hidden ? " blk-hidden" : ""}${selected ? " selected" : ""}${isDragging ? " dragging" : ""}${dropBefore ? " drop-before" : ""}`}
       style={{ transform: CSS.Translate.toString(transform && scale !== 1 ? { ...transform, x: transform.x / scale, y: transform.y / scale } : transform), transition }}
       onClick={(e) => {
         ie.onClick(e);
@@ -83,13 +87,13 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
       onDoubleClick={ie.onDoubleClick}
       onPointerMove={ie.onPointerMove}
       onPointerLeave={ie.onPointerLeave}
-      {...(phone ? {} : { role: "group", tabIndex: -1, "aria-label": label, onKeyDown: ie.onKeyDown })}
+      {...(phone ? {} : { role: "group", tabIndex: -1, "aria-label": name, onKeyDown: ie.onKeyDown })}
       onPointerDown={phone ? undefined : (listeners?.onPointerDown as React.PointerEventHandler<HTMLDivElement> | undefined)}
     >
       {phone && (
         // Phone: a transparent button over the section selects it (the frame's click handler does the work).
         // The section itself is not the button, so its rendered text does not become the button's label.
-        <button type="button" className="blk-pick" aria-label={label} aria-pressed={selected} />
+        <button type="button" className="blk-pick" aria-label={name} aria-pressed={selected} />
       )}
       {!phone && (
       <div className="blk-bar" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -108,8 +112,12 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
         <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={index === 0} onClick={() => actions.move(index, -1)}><Icon name="up" size={14} /></button>
         <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={index === count - 1} onClick={() => actions.move(index, 1)}><Icon name="down" size={14} /></button>
         <button type="button" title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} disabled={full} onClick={() => actions.duplicate(index)}><Icon name="copy" size={14} /></button>
+        <button type="button" className="blk-hide" title={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} aria-label={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} onClick={() => sectionHide.toggle?.(id)}><Icon name={hidden ? "eye" : "eyeOff"} size={14} /></button>
         <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={() => actions.remove(index)}><Icon name="close" size={14} /></button>
       </div>
+      )}
+      {hidden && (
+        <span className="blk-hidden-tag" aria-hidden="true"><Icon name="eyeOff" size={14} /> {pick(HIDE.badge, uiLang)}</span>
       )}
       {/* While editing, links and buttons in the body still do nothing. */}
       <div className="blk-body" inert={!editing} onClickCapture={editing ? (e) => e.preventDefault() : undefined}>
