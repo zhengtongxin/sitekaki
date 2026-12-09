@@ -9,7 +9,7 @@ import "@/app/copilot.css";
 
 const T = {
   fine: { en: "Looks fine", zh: "没有问题" },
-  rulesOk: { en: "Wording, contact details and empty sections: nothing to fix.", zh: "文字、联系方式和空白板块：没有需要修正的地方。" },
+  rulesOk: { en: "Wording, contact details and empty sections: nothing to fix.", zh: "文字、联系方式和空白区块：没有需要修正的地方。" },
   aiOk: { en: "AI read-through: nothing else found.", zh: "AI 通读：没有发现其他问题。" },
   reading: { en: "AI is reading your site", zh: "AI 正在阅读您的网站" },
   close: { en: "Close", zh: "关闭" },

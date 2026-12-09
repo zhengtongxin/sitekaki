@@ -1,14 +1,14 @@
 /* Inspector (right-hand editing panel) */
-.ins-pair { background: #f7f8fa; border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px 9px; }
+.ins-pair { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px 9px; }
 .ins-pair legend { float: left; width: 100%; padding: 0; margin-bottom: 6px; }
 .ins-pair .pair-row { clear: both; }
 .ins-pair .tag { width: auto; min-width: 34px; padding: 0 6px; font-size: 11px; }
 .ins-input { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.ins-pair .is-missing input, .ins-pair .is-missing textarea { border-style: dashed; background: #fffdf7; }
-.ins-missing { font-size: 11px; color: #92400e; font-weight: 600; }
+.ins-pair .is-missing input, .ins-pair .is-missing textarea { border-style: dashed; background: var(--missing-bg); }
+.ins-missing { font-size: 11px; color: var(--warn-ink); font-weight: 600; }
 .ins-missing::before { content: "\25CF "; font-size: 8px; vertical-align: 1px; }
 .ins-count { font-size: 12px; color: var(--muted); justify-self: end; font-variant-numeric: tabular-nums; }
-.ins-count.full { color: #b54708; font-weight: 700; }
+.ins-count.full { color: var(--full-ink); font-weight: 700; }
 .field > .ins-count { justify-self: end; }
 
 .ins-item { overflow: hidden; }

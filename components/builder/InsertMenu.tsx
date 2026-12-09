@@ -235,12 +235,12 @@ function InsertPopover({ anchor, uiLang, full, fullMsg, onPick, onClose }: Popov
 
 const EMPTY = {
   title: { en: "Your page is empty", zh: "页面还是空的" },
-  lead: { en: "Pick a quick start, or drag a component here from the left.", zh: "选择一种快速开始方式，或从左侧拖入组件。" },
-  leadPhone: { en: "Pick a quick start, or add sections from the Add tab.", zh: "选择一种快速开始方式，或在“添加”页中添加区块。" },
+  lead: { en: "Pick a quick start, or drag a section here from the left.", zh: "选择一种快速开始方式，或从左侧拖入区块。" },
+  leadPhone: { en: "Pick a quick start, or add sections from the Add tab.", zh: "选择一种快速开始方式，或在“添加”标签页中添加区块。" },
   hero: { en: "Add a welcome banner", zh: "添加首页横幅" },
   layout: { en: "Start from a typical layout", zh: "使用常见页面布局" },
   layoutSub: { en: "Banner, about, services and contact", zh: "横幅、关于、服务和联系" },
-  ai: { en: "Ask the AI builder", zh: "让 AI 帮我建站" },
+  ai: { en: "Ask the AI builder", zh: "让 AI 建站助手帮忙" },
 };
 
 /** Shown in the canvas when the page has no sections. */

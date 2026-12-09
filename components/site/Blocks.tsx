@@ -34,6 +34,11 @@ const telHref = (v: unknown) => {
 const mapsSearch = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ", ");
 
+const TT_HEAD = {
+  en: { day: "Day", time: "Time", name: "Class", who: "With" },
+  zh: { day: "日期", time: "时间", name: "课程", who: "负责人" },
+};
+
 const Guard = ({ on, children }: { on?: boolean; children: ReactNode }) => (on ? <PreviewGuard>{children}</PreviewGuard> : <>{children}</>);
 
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
@@ -186,7 +191,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
     case "reviews":
       return (
         <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
-          <div className="s-grid">
+          <div
+            className={`s-grid s-review-grid${list(d.items).length > 3 ? " s-snap" : ""}`}
+            {...(list(d.items).length > 3 ? { role: "region", tabIndex: 0, "aria-label": t(d.title) || st("reviewsWord", lang) } : {})}
+          >
             {list(d.items).map((it) => {
               const n = Math.max(1, Math.min(5, Number(it.rating) || 5));
               return (
@@ -307,10 +315,10 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                   <p className="s-offer-price">
                     {d.price}
                     {d.was && (
-                      <s>
+                      <span className="s-offer-was">
                         <span className="s-sr">{st("usual", lang)} </span>
-                        {d.was}
-                      </s>
+                        <s>{d.was}</s>
+                      </span>
                     )}
                   </p>
                 )}
@@ -422,29 +430,60 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
         </Section>
       );
     case "timetable": {
-      const rows = list(d.rows);
+      const rows = list(d.rows).filter((r) => t(r.name) || r.time);
       const days: string[] = [];
       for (const r of rows) if (!days.includes(t(r.day))) days.push(t(r.day));
+      const hasWho = rows.some((r) => r.who);
+      const H = TT_HEAD[lang];
+      const cap = t(d.title) || H.day;
       return (
         <Section alt={alt} block={block} ie={ctx.inert} title={t(d.title)}>
           {t(d.note) && <p className="s-intro" {...ie("note")}>{t(d.note)}</p>}
           <div className="s-tt">
-            {days.map((day) => (
-              <div className="s-tt-day" key={day}>
-                <h3>{day}</h3>
-                <ul>
-                  {rows.filter((r) => t(r.day) === day).map((r) => (
-                    <li key={r.id}>
-                      <span className="s-tt-time">{r.time}</span>
-                      <span>
-                        <strong>{t(r.name)}</strong>
-                        {r.who && <small>{r.who}</small>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <table className="s-tt-table">
+              <caption className="s-sr">{cap}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{H.day}</th>
+                  <th scope="col">{H.time}</th>
+                  <th scope="col">{H.name}</th>
+                  {hasWho && <th scope="col">{H.who}</th>}
+                </tr>
+              </thead>
+              {days.map((day) => {
+                const rs = rows.filter((r) => t(r.day) === day);
+                return (
+                  <tbody key={day}>
+                    {rs.map((r, i) => (
+                      <tr key={r.id}>
+                        {i === 0 && <th scope="rowgroup" rowSpan={rs.length} className="s-tt-dayc">{day}</th>}
+                        <td className="s-tt-time">{r.time}</td>
+                        <td className="s-tt-name">{t(r.name)}</td>
+                        {hasWho && <td className="s-tt-who">{r.who}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                );
+              })}
+            </table>
+            <div className="s-tt-stack">
+              {days.map((day) => (
+                <section className="s-tt-day" key={day} aria-label={day}>
+                  <h3 aria-hidden="true">{day}</h3>
+                  <ul>
+                    {rows.filter((r) => t(r.day) === day).map((r) => (
+                      <li key={r.id}>
+                        <span className="s-tt-time">{r.time}</span>
+                        <span>
+                          <strong>{t(r.name)}</strong>
+                          {r.who && <small>{r.who}</small>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </div>
         </Section>
       );
@@ -523,10 +562,12 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           <ol className="s-exp">
             {list(d.items).map((it) => (
               <li key={it.id}>
-                {it.period && <span className="s-exp-when">{String(it.period)}</span>}
-                <strong>{t(it.role)}</strong>
-                {t(it.org) && <span className="s-exp-org">{t(it.org)}</span>}
-                {t(it.desc) && <p>{t(it.desc)}</p>}
+                <span className="s-exp-when">{it.period ? String(it.period) : ""}</span>
+                <div className="s-exp-body">
+                  <strong>{t(it.role)}</strong>
+                  {t(it.org) && <span className="s-exp-org">{t(it.org)}</span>}
+                  {t(it.desc) && <p>{t(it.desc)}</p>}
+                </div>
               </li>
             ))}
           </ol>
@@ -559,15 +600,22 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
           <ul className="s-post-list">
             {list(d.items).filter((it) => t(it.name)).map((it) => {
               const href = linkUrl(it.url);
+              const inner = (
+                <>
+                  {it.date && <span className="s-post-date">{String(it.date)}</span>}
+                  <strong>{t(it.name)}</strong>
+                  {t(it.note) && <span className="s-post-note">{t(it.note)}</span>}
+                  {href && <span className="s-post-go" aria-hidden="true">↗</span>}
+                  {href && href.startsWith("http") && <span className="s-sr"> {st("newTab", lang)}</span>}
+                </>
+              );
               return (
                 <li key={it.id}>
-                  {it.date && <span className="s-post-date">{String(it.date)}</span>}
                   {href ? (
-                    <a href={ctx.inert ? undefined : href} target="_blank" rel="noopener noreferrer">{t(it.name)}</a>
+                    <a className="s-post-row" href={ctx.inert ? undefined : href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{inner}</a>
                   ) : (
-                    <strong>{t(it.name)}</strong>
+                    <div className="s-post-row">{inner}</div>
                   )}
-                  {t(it.note) && <p>{t(it.note)}</p>}
                 </li>
               );
             })}

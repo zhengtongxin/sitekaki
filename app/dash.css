@@ -52,8 +52,8 @@
 .health[open] summary::after { transform: rotate(180deg); }
 .health summary:focus-visible, .health-list a:focus-visible { outline: 2px solid var(--ai-ink); outline-offset: 2px; border-radius: 4px; }
 .health-bar { display: inline-flex; gap: 3px; }
-.health-bar i { width: 14px; height: 6px; border-radius: 3px; background: #dfe2e8; }
-.health-bar i.on { background: #1f9d57; }
+.health-bar i { width: 14px; height: 6px; border-radius: 3px; background: var(--meter-off); }
+.health-bar i.on { background: var(--meter-on); }
 .health-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .health-list li { display: flex; gap: 8px; align-items: baseline; }
 .health-list .mark { width: 14px; flex-shrink: 0; text-align: center; font-weight: 700; }
@@ -63,3 +63,5 @@
 .health-ok { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
 .health-ok span { color: var(--ok-ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .health summary::after { transition: none; } }
+/* Small phones: with the theme button in the bar there is no room left for the owner's email, so it is hidden there. */
+@media (max-width: 420px) { .dash-top .who:has(.theme-tog) .who-email { display: none; } }

@@ -3,25 +3,25 @@ import { MAX_BLOCKS } from "./docOps";
 
 export const PUB_ERR = {
   failed: { en: "Publishing failed. Check your connection and try again.", zh: "发布失败，请检查网络后重试。" },
-  invalid: { en: "Your draft is no longer valid for publishing. Review your sections and try again.", zh: "草稿已不符合发布要求，请检查各区块后重试。" },
+  invalid: { en: "Your draft can’t be published yet. Check your sections and try again.", zh: "草稿已不符合发布要求，请检查各区块后重试。" },
 };
 export type PubErr = keyof typeof PUB_ERR;
 
 export const HIST = {
   undo: { en: "Undo", zh: "撤销" },
   redo: { en: "Redo", zh: "重做" },
-  undoKey: { en: "Undo (Ctrl+Z)", zh: "撤销 (Ctrl+Z)" },
-  redoKey: { en: "Redo (Ctrl+Shift+Z)", zh: "重做 (Ctrl+Shift+Z)" },
+  undoKey: { en: "Undo (Ctrl+Z)", zh: "撤销（Ctrl+Z）" },
+  redoKey: { en: "Redo (Ctrl+Shift+Z)", zh: "重做（Ctrl+Shift+Z）" },
 };
 
-export const FULL = { en: `A page can have at most ${MAX_BLOCKS} sections. Remove one to add another.`, zh: `每个页面最多 ${MAX_BLOCKS} 个区块，请先删除一个再添加。` };
+export const FULL = { en: `A page can have at most ${MAX_BLOCKS} sections. Remove one to add another.`, zh: `每个页面最多 ${MAX_BLOCKS} 个区块，请先移除一个再添加。` };
 
 export const MORE = { more: { en: "More", zh: "更多" }, uiLang: { en: "Interface language", zh: "界面语言" } };
 export const DEVICE_LABEL = { en: "Preview device", zh: "预览设备" };
 export const ZOOM_LABEL = { en: "Desktop preview shown at", zh: "电脑预览缩放至" };
 
 export const MOB = {
-  nav: { en: "Editor sections", zh: "编辑器分区" },
+  nav: { en: "Editor tabs", zh: "编辑器标签页" },
   page: { en: "Page", zh: "页面" },
   add: { en: "Add", zh: "添加" },
   edit: { en: "Edit", zh: "编辑" },
@@ -39,7 +39,7 @@ export const MOB = {
 export const SAY = {
   up: { en: "Moved {x} up", zh: "已将{x}上移" },
   down: { en: "Moved {x} down", zh: "已将{x}下移" },
-  removed: { en: "Removed {x}", zh: "已删除{x}" },
+  removed: { en: "Removed {x}", zh: "已移除{x}" },
   added: { en: "Added {x}", zh: "已添加{x}" },
   layout: { en: "Added a typical layout: 4 sections", zh: "已添加常见布局：4 个区块" },
 };
@@ -65,7 +65,7 @@ export const CB = {
   greeting: { en: "Opening message", zh: "开场白" },
   greetingHint: { en: "The first thing visitors read when they open the chat.", zh: "访客打开聊天后看到的第一句话。" },
   useSuggested: { en: "Use suggestion", zh: "使用建议" },
-  bothEmpty: { en: "Both are empty, so the chat would open with a blank message.", zh: "两种语言都为空，聊天将以空白消息开场。" },
+  bothEmpty: { en: "Both languages are empty, so the chat would open with no message.", zh: "两种语言都为空，聊天将以空白讯息开场。" },
   fromPage: { en: "From your page", zh: "来自您的页面" },
   basics: { en: "Name and WhatsApp", zh: "名称与 WhatsApp" },
   basicsName: { en: "Name", zh: "名称" },
@@ -75,7 +75,7 @@ export const CB = {
   yourNotes: { en: "Your notes", zh: "您的备注" },
   notesHint: { en: "Facts that are not on your page. Only add what you are happy for customers to see.", zh: "页面上没有的信息。只添加您愿意让顾客看到的内容。" },
   notesCount: { en: "{n} of {max} notes", zh: "{n} / {max} 条备注" },
-  notesFull: { en: "You have reached {max} notes. Remove one to add another.", zh: "已达到 {max} 条备注上限，请先删除一条再添加。" },
+  notesFull: { en: "You have reached {max} notes. Remove one to add another.", zh: "已达到 {max} 条备注上限，请先移除一条再添加。" },
   addNote: { en: "Add a note", zh: "添加备注" },
   emptyNotes: { en: "No notes yet. Customers often ask about these. Tap one to start:", zh: "暂无备注。顾客常问这些问题，点按一个开始：" },
   emptyBody: { en: "No details yet: the assistant ignores this note.", zh: "尚未填写详情：助手会忽略这条备注。" },
@@ -105,8 +105,8 @@ export const CB = {
   notTested: { en: "Not tried yet", zh: "尚未测试" },
   retry: { en: "Try again", zh: "重试" },
   openPreview: { en: "Or open the chat in the page preview", zh: "或在页面预览中打开聊天" },
-  err401: { en: "You need to be signed in to test your draft. Sign in again, then retry.", zh: "需要登录才能测试草稿。请重新登录后再试。" },
-  err429: { en: "Too many test messages for now, or today’s AI allowance is used up. Wait a while and try again.", zh: "测试消息过多，或今日 AI 额度已用完。请稍后再试。" },
+  err401: { en: "You need to be signed in to test your draft. Sign in again, then try again.", zh: "需要登录才能测试草稿。请重新登录后再试。" },
+  err429: { en: "Too many test messages for now, or today’s AI allowance is used up. Wait a while and try again.", zh: "测试讯息过多，或今日 AI 额度已用完。请稍后再试。" },
   err404: { en: "Your saved draft still has the assistant turned off. Wait for “Saved”, then try again.", zh: "已保存的草稿中助手仍未开启。请等待显示“已保存”后再试。" },
   err5xx: { en: "The assistant is unavailable right now. Try again in a moment.", zh: "助手暂时无法使用，请稍后再试。" },
   errNet: { en: "Could not reach the assistant. Check your connection and try again.", zh: "无法连接助手。请检查网络后重试。" },

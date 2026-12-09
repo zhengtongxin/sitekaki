@@ -16,7 +16,7 @@ const T = {
   },
   font: { en: "Font", zh: "字体" },
   radius: { en: "Corners", zh: "圆角" },
-  hero: { en: "Top banner", zh: "顶部横幅" },
+  hero: { en: "Welcome banner", zh: "首页横幅" },
 } satisfies Record<string, L>;
 
 const PRESETS: { hex: string; name: L }[] = [

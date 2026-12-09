@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/supabase/server";
 import { getPublished } from "@/lib/store";
 import { parseLang, ui, uiMixed, UI_COOKIE } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import LoginForm from "@/components/LoginForm";
 import Icon from "@/components/Icon";
 import LandingPreview from "@/components/LandingPreview";
@@ -35,6 +36,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="auth">
           <div className="auth-top">
             <UiLangToggle lang={lang} />
+            <ThemeToggle lang={lang} />
           </div>
           <LoginForm lang={lang} initialError={error === "link" ? "errLink" : undefined} />
           <p className="assure">{uiMixed("assure", lang)}</p>

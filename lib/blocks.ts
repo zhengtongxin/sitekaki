@@ -58,11 +58,11 @@ export const BLOCKS: BlockDef[] = [
       },
       {
         key: "rating",
-        label: l("Google rating (optional)", "谷歌评分（可选）"),
+        label: l("Google rating (optional)", "Google 评分（可选）"),
         kind: "plain",
         hint: l("For example 4.8. Use your real rating; leave empty to hide.", "例如 4.8。请填写真实评分；留空则不显示。"),
       },
-      { key: "ratingCount", label: l("Number of Google reviews (optional)", "谷歌评价数量（可选）"), kind: "plain" },
+      { key: "ratingCount", label: l("Number of Google reviews (optional)", "Google 评价数量（可选）"), kind: "plain" },
     ],
     create: () => ({
       eyebrow: l("Your neighbourhood · Singapore", "您的社区 · 新加坡"),
@@ -222,7 +222,7 @@ export const BLOCKS: BlockDef[] = [
       { key: "address", label: l("Address", "地址"), kind: "long" },
       {
         key: "mapUrl",
-        label: l("Google Maps link", "谷歌地图链接"),
+        label: l("Google Maps link", "Google 地图链接"),
         kind: "plain",
         format: "link",
         hint: l("Leave empty to search for the address automatically.", "留空则自动按地址搜索。"),
@@ -384,7 +384,7 @@ export const BLOCKS: BlockDef[] = [
   {
     type: "faq",
     label: l("Questions and answers", "常见问题"),
-    blurb: l("Fold-out answers; the AI assistant uses them too", "可展开的问答；AI 助手也会参考"),
+    blurb: l("Fold-out answers; the chat assistant uses them too", "可展开的问答；聊天助手也会参考"),
     icon: "faq",
     fields: [
       { key: "title", label: l("Heading", "标题"), kind: "text" },
@@ -596,7 +596,7 @@ export const BLOCKS: BlockDef[] = [
           { key: "name", label: l("Name", "名称"), kind: "text" },
           { key: "desc", label: l("What it is", "简介"), kind: "long" },
           { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain", format: "link" },
-          { key: "image", label: l("Picture link (optional)", "图片链接（可选）"), kind: "plain", format: "image" },
+          { key: "image", label: l("Image link (optional)", "图片链接（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: l("Project name", "项目名称"), desc: l("", ""), url: "", image: "" }),
       },
@@ -646,7 +646,7 @@ export const BLOCKS: BlockDef[] = [
         kind: "list",
         itemLabel: l("Entry", "条目"),
         fields: [
-          { key: "date", label: l("Date", "日期"), kind: "plain", hint: l("For example 12 March 2026.", "例如 2026年3月12日。") },
+          { key: "date", label: l("Date", "日期"), kind: "plain", hint: l("For example 12 March 2026.", "例如 2026 年 3 月 12 日。") },
           { key: "name", label: l("Title", "标题"), kind: "text" },
           { key: "note", label: l("One line about it (optional)", "一句话说明（可选）"), kind: "text" },
           { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain", format: "link" },

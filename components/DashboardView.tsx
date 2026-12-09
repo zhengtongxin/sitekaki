@@ -3,6 +3,7 @@ import { Lang, pick, Site } from "@/lib/types";
 import { siteHealth } from "@/lib/siteHealth";
 import { liveLabel, liveUrl, ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import CreateSiteForm from "@/components/CreateSiteForm";
 import DeleteSiteButton from "@/components/DeleteSiteButton";
 import "@/app/dash.css";
@@ -35,6 +36,7 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
             <button className="btn small">{ui("signOut", lang)}</button>
           </form>
           <UiLangToggle lang={lang} />
+          <ThemeToggle lang={lang} />
         </div>
       </header>
 

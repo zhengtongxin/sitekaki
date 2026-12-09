@@ -49,7 +49,7 @@
   .bld[data-mtab] .bld-left { overflow-y: auto; overscroll-behavior: contain; border: 0; padding: 16px 12px 24px; }
   .bld[data-mtab] .bld-left h2, .bld[data-mtab] .bld-left h3, .bld[data-mtab] .bld-left .hint { display: block; }
   .bld[data-mtab] .bld-left .ai-card { width: 100%; margin-bottom: 18px; }
-  .bld[data-mtab] .pal-item { width: 100%; min-height: 56px; margin: 0 0 4px; padding: 8px 10px; cursor: pointer; touch-action: manipulation; border-color: var(--line); background: #fff; }
+  .bld[data-mtab] .pal-item { width: 100%; min-height: 56px; margin: 0 0 4px; padding: 8px 10px; cursor: pointer; touch-action: manipulation; border-color: var(--line); background: var(--card); }
   .bld[data-mtab] .pal-item small { display: block; }
   .bld[data-mtab] .pal-item.soon { display: flex; border-style: dashed; background: transparent; }
   .bld[data-mtab] .pal-icon { width: 36px; height: 36px; }

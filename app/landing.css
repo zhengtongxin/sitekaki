@@ -58,3 +58,15 @@ main.land::before { content: ""; grid-column: 1 / 3; grid-row: 1 / 3; z-index: -
   .pv { justify-self: center; }
   .how { flex-direction: column; align-items: flex-start; }
 }
+
+/* Dark theme: the form column turns dark too, so a hairline keeps it apart from the dark pitch panel. */
+:root[data-theme="dark"]:not(:has(body > .site)) .land .land-form { box-shadow: inset 1px 0 0 var(--line); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(:has(body > .site)) .land .land-form { box-shadow: inset 1px 0 0 var(--line); }
+}
+@media (max-width: 860px) {
+  :root[data-theme="dark"]:not(:has(body > .site)) .land .land-form { box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line); }
+}
+@media (max-width: 860px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(:has(body > .site)) .land .land-form { box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line); }
+}

@@ -15,13 +15,22 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0e13" },
+    { media: "(prefers-color-scheme: dark)", color: "#121419" },
   ],
 };
 
+// Applies the owner's stored theme (components/ThemeToggle.tsx, same key) before first paint, so a
+// page never flashes the wrong theme. Allowed by the CSP in next.config.ts: script-src already permits
+// inline scripts ('unsafe-inline', no nonce). Do not add a hash there: browsers ignore 'unsafe-inline'
+// once a hash is listed, which would block Next.js's own inline scripts.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("sk-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

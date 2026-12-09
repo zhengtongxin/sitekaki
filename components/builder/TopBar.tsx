@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Lang, pick } from "@/lib/types";
 import { liveUrl, ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import Icon from "@/components/Icon";
 import type { SaveState } from "./useAutosave";
 import { useTopBarLevel } from "./useBuilderLayout";
@@ -130,6 +131,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
                     <span className="bld-more-cap" aria-hidden="true">{pick(MORE.uiLang, uiLang)}</span>
                     <UiLangToggle lang={uiLang} />
                   </div>
+                  <ThemeToggle lang={uiLang} variant="menu" />
                   {enquiriesLink(false)}
                   {liveLink(false)}
                 </>

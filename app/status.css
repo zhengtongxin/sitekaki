@@ -6,10 +6,16 @@
 .status-line { color: var(--muted, #586070); max-width: 34em; }
 .status-alt { color: var(--muted, #586070); font-size: 12.5px; margin-top: 2px; }
 .status-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
-.status-bare { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f3f4f6; color: #0c0e13; }
-.status-bare .status-line, .status-bare .status-alt { color: #586070; }
-.status-bare .status-ic { background: #f1f0ff; color: #4338ca; }
-.status-bare button.btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #4338ca; background: #4338ca; color: #fff; font: inherit; font-weight: 550; cursor: pointer; }
+/* global-error renders without globals.css, so .status-bare carries its own light and dark values. */
+.status-bare { --sb-bg: #f3f4f6; --sb-ink: #0c0e13; --sb-muted: #586070; --sb-ic: #f1f0ff; --sb-brand: #4338ca; --sb-on-brand: #fff;
+  margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--sb-bg); color: var(--sb-ink); }
+@media (prefers-color-scheme: dark) {
+  .status-bare { --sb-bg: #121419; --sb-ink: #e9ebf0; --sb-muted: #a3aab8; --sb-ic: #27234a; --sb-brand: #a39dff; --sb-on-brand: #12141a; color-scheme: dark; }
+}
+.status-bare .status-line, .status-bare .status-alt { color: var(--sb-muted); }
+.status-bare .status-ic { background: var(--sb-ic); color: var(--sb-brand); }
+.status-bare button.btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--sb-brand); background: var(--sb-brand); color: var(--sb-on-brand); font: inherit; font-weight: 550; cursor: pointer; }
+.status-bare :focus-visible { outline: 2px solid var(--sb-brand); outline-offset: 2px; }
 
 /* Builder loading skeleton: mirrors .bld (top bar, palette, canvas, inspector). */
 .bld-skel { height: 100vh; display: grid; grid-template: "top top top" 52px "left canvas right" minmax(0, 1fr) / 264px minmax(0, 1fr) 328px; background: var(--bg); }
@@ -17,10 +23,10 @@
 .bld-skel-left { grid-area: left; background: var(--panel); border-right: 1px solid var(--line); padding: 16px; display: grid; gap: 10px; align-content: start; }
 .bld-skel-right { grid-area: right; background: var(--panel); border-left: 1px solid var(--line); padding: 16px; display: grid; gap: 10px; align-content: start; }
 .bld-skel-canvas { grid-area: canvas; padding: 22px; display: grid; gap: 14px; align-content: start; }
-.bld-skel i { display: block; border-radius: 6px; background: #e4e7ec; height: 14px; animation: skel-pulse 1.4s ease-in-out infinite; }
+.bld-skel i { display: block; border-radius: 6px; background: var(--skel); height: 14px; animation: skel-pulse 1.4s ease-in-out infinite; }
 .bld-skel-top i { background: var(--night-2); height: 28px; }
 .bld-skel-left i.tile { height: 40px; border-radius: 8px; }
-.bld-skel-canvas i.blk-s { height: 120px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.bld-skel-canvas i.blk-s { height: 120px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
 .bld-skel-canvas i.blk-s.tall { height: 200px; }
 @keyframes skel-pulse { 50% { opacity: .55; } }
 @media (max-width: 900px) {
@@ -32,3 +38,8 @@
 /* UI language toggle: fixed-width segments so a refresh never shifts the layout. */
 .seg.ui-lang button { min-width: 3.4em; text-align: center; }
 .seg.ui-lang[aria-busy="true"] { opacity: .7; }
+
+/* Theme toggle (components/ThemeToggle.tsx): an icon button beside the language toggle. */
+.theme-tog { padding-inline: 8px; flex-shrink: 0; }
+.auth-top:has(.theme-tog) { gap: 8px; }
+.seg.theme-seg button { min-width: 3.4em; text-align: center; }
