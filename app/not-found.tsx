@@ -15,6 +15,7 @@ export default async function NotFound() {
   const other = lang === "zh" ? "en" : "zh";
   return (
     <OwnerStyles>
+      <OwnerTheme />
       <main className="status" lang={lang === "zh" ? "zh-Hans" : "en"}>
         <div className="status-card">
           <span className="status-ic" aria-hidden="true"><Icon name="link" size={22} /></span>
