@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
 import { parseLang, ui, UI_COOKIE } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import ResetForm from "@/components/ResetForm";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function Reset() {
         <div className="auth">
           <div className="auth-top">
             <UiLangToggle lang={lang} />
+            <ThemeToggle lang={lang} />
           </div>
           <ResetForm lang={lang} />
           <p className="note"><a href="/login">{ui("backToSignIn", lang)}</a></p>

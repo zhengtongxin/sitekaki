@@ -3,6 +3,7 @@ import { aiTake, createSite, listSites } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { blankDoc, demoDoc, Draft, moduleDoc, personalDemoDoc, personalDoc } from "@/lib/seed";
 import { MODULES } from "@/lib/blocks";
+import { isTemplateId, templateDoc } from "@/lib/templates";
 import { RESERVED_SLUGS, SLUG_RE, SiteDoc } from "@/lib/types";
 import { draftSite } from "@/lib/ai";
 import { allow, sameOrigin } from "@/lib/rateLimit";
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
   let ai: boolean | undefined;
   if (body?.template === "demo") doc = body?.kind === "personal" ? personalDemoDoc(name) : demoDoc(name);
   else if (body?.template === "blank") doc = blankDoc(name);
+  // Industry starter templates; an unknown id falls through to the usual paths below.
+  else if (isTemplateId(body?.template)) doc = templateDoc(body.template, name);
   else if (body?.kind === "personal") doc = personalDoc(name);
   else {
     const known = MODULES.map((m) => m.key);

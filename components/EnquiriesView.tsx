@@ -6,6 +6,7 @@ import { Lang, waLink } from "@/lib/types";
 import { ui, uiMixed } from "@/lib/ui";
 import { safeEmail } from "@/lib/validate";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import LeadReply from "@/components/LeadReply";
 import DeleteLeadButton from "@/components/DeleteLeadButton";
 import "@/app/owner.css";
@@ -99,6 +100,7 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
             </a>
           )}
           <UiLangToggle lang={lang} />
+          <ThemeToggle lang={lang} />
         </div>
       </header>
       <main aria-labelledby="ow-title">

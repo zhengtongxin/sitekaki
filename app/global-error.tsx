@@ -16,13 +16,21 @@ function detect(): "en" | "zh" {
 
 export default function GlobalError({ retry }: { error?: unknown; retry: () => void }) {
   const [lang, setLang] = useState<"en" | "zh">("en");
+  // "light" / "dark" once the stored choice is read; undefined follows the system scheme (CSS media query).
+  const [theme, setTheme] = useState<"light" | "dark">();
   useEffect(() => {
     const l = detect();
     if (l !== "en") setLang(l); // eslint-disable-line react-hooks/set-state-in-effect
+    try {
+      const t = localStorage.getItem("sk-theme"); // same key as components/ThemeToggle.tsx
+      if (t === "light" || t === "dark") setTheme(t);
+    } catch {
+      // Storage blocked: keep following the system scheme.
+    }
   }, []);
   const other = lang === "zh" ? "en" : "zh";
   return (
-    <html lang={lang === "zh" ? "zh-Hans" : "en"}>
+    <html lang={lang === "zh" ? "zh-Hans" : "en"} data-theme={theme}>
       <body className="status-bare">
         <main className="status">
           <div className="status-card">

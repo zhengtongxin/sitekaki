@@ -57,7 +57,10 @@
 .site :focus-visible { outline: 3px solid var(--s-accent-text); outline-offset: 2px; }
 .site p { text-wrap: pretty; }
 .site :is(h1, h2, h3) { text-wrap: balance; }
-.site :is(.s-card, .s-contact-list, .s-loc dd, .s-post-list, .s-exp, .s-form-done) { overflow-wrap: anywhere; }
+.site :is(.s-card, .s-post-list, .s-exp, .s-form-done) { overflow-wrap: break-word; }
+.site :is(.s-contact-list, .s-loc dd) { overflow-wrap: anywhere; }
+.site :is(.s-card, .s-post-list, .s-exp, .s-form-done) :is(a[href^="http"], a[href^="mailto:"], a[href^="tel:"], .s-link, .s-proj-link) { overflow-wrap: anywhere; }
+.site :is(h1, h2, h3, .s-card strong, .s-trust-list strong, .s-exp strong, .s-post-row strong) { overflow-wrap: break-word; word-break: normal; }
 .site :is(.s-link, .s-contact-list a, .s-loc-links a, .s-footer a, .s-fine a, .s-prose a) { text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .site :is(.s-link, .s-contact-list a, .s-loc-links a):hover { text-decoration-thickness: 2px; }
 .site .s-btn:focus-visible { outline-offset: 3px; box-shadow: 0 0 0 2px var(--s-bg); }
@@ -386,6 +389,7 @@
 .site .s-proj .s-proj-link { margin-top: auto; padding-top: 12px; }
 .site .s-gallery-grid { align-items: start; }
 .site .s-card-head { align-items: baseline; }
+.site .s-card-head > :first-child { flex: 1 1 0; min-width: 0; }
 .site .s-trust-list li { height: 100%; }
 .site-me .s-narrow > * { max-width: none; }
 @container (min-width: 721px) {
@@ -402,7 +406,13 @@
   .site .s-trust-list:has(> :nth-child(4):last-child), .site .s-gallery-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .site .s-grid:has(> :only-child), .site .s-trust-list:has(> :only-child) { grid-template-columns: minmax(0, 520px); }
   .site .s-gallery-grid:has(> :only-child) { grid-template-columns: minmax(0, 640px); }
-  .site-me .s-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Personal sites are one 720px column whatever the container width: never more than 2 columns, 1 when narrow */
+@container (min-width: 721px) {
+  .site-me .s-grid, .site-me .s-loc-grid, .site-me .s-trust-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-me .s-grid:has(> :only-child), .site-me .s-trust-list:has(> :only-child) { grid-template-columns: minmax(0, 520px); }
+  .site-me .s-gallery-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site.site-me .s-trust-list:has(> :nth-child(4):last-child), .site.site-me .s-grid:has(> :nth-child(3):last-child), .site.site-me .s-loc-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 720px) {
   .site .s-snap { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; gap: 14px; padding-bottom: 12px; margin-inline: -18px; padding-inline: 18px; scroll-padding-inline: 18px; scrollbar-width: thin; }

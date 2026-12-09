@@ -392,6 +392,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .bld-top.lv3 .bld-name { flex: 0 1 auto; min-width: 5em; }
 .bld-top.lv3 .save { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bld-top.lv1 .bld-top-r > .btn:not(.primary), .bld-top.lv2 .bld-top-r > .btn:not(.primary), .bld-top.lv3 .bld-top-r > .btn:not(.primary) { padding-inline: 9px; }
+/* Level 1 keeps the theme toggle (icon button) in the bar; a tighter gap leaves room for it at 1280. */
+.bld-top.lv1 .bld-top-r { gap: 6px; }
+.bld-top .theme-tog { min-width: 34px; justify-content: center; }
 .bld-more { position: relative; }
 .bld-more[hidden], .bld-more-panel[hidden] { display: none; }
 .bld-more-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; gap: 10px; min-width: 240px; padding: 12px; background: var(--night); border: 1px solid var(--night-line); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }

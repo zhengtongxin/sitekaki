@@ -118,6 +118,33 @@ describe("POST /api/sites", () => {
   it("201 on success", async () => {
     expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(201);
   });
+  const created = () => vi.mocked(store.createSite).mock.calls[0][1];
+  it("builds from an industry template", async () => {
+    expect((await createPOST(req("POST", { name: "Bean There", slug: "bean-there", template: "cafe" }))).status).toBe(201);
+    const doc = created();
+    expect(store.createSite).toHaveBeenCalledWith("bean-there", expect.any(Object));
+    expect(doc.name.en).toBe("Bean There");
+    expect(doc.theme).toMatchObject({ primary: "#92400e", font: "serif" });
+    expect(doc.blocks.some((b) => b.type === "announce")).toBe(true);
+  });
+  it("the freelancer template makes a personal site", async () => {
+    await createPOST(req("POST", { name: "Ann", slug: "ann-tan", template: "freelancer" }));
+    expect(created().kind).toBe("personal");
+  });
+  it("keeps demo and blank working", async () => {
+    await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "demo" }));
+    expect(created().demo).toBe(true);
+    vi.clearAllMocks();
+    await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }));
+    expect(created().blocks).toEqual([]);
+  });
+  it("an unknown template id falls back to the module path", async () => {
+    for (const template of ["nope", "__proto__", "constructor", 7]) {
+      vi.clearAllMocks();
+      expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template, modules: [] }))).status).toBe(201);
+      expect(created().blocks.map((b) => b.type)).toEqual(["hero", "legal"]);
+    }
+  });
 });
 
 describe("POST /api/sites/[slug]/leads", () => {

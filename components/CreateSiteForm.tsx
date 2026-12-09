@@ -6,6 +6,16 @@ import { MODULES } from "@/lib/blocks";
 import { Lang, pick, slugify } from "@/lib/types";
 import { ui, uiMixed, UiKey } from "@/lib/ui";
 import Icon from "./Icon";
+import TemplatePicker from "./TemplatePicker";
+import { TemplateId } from "@/lib/templates";
+
+/** How a business site starts: an industry template, the AI builder, or ticking sections. */
+type Path = "template" | "ai" | "manual";
+const PATHS: { key: Path; label: UiKey; hint: UiKey; icon: string }[] = [
+  { key: "template", label: "startTpl", hint: "startTplHint", icon: "layers" },
+  { key: "ai", label: "startAiPath", hint: "startAiPathHint", icon: "spark" },
+  { key: "manual", label: "startManual", hint: "startManualHint", icon: "services" },
+];
 
 /** `root` is the text shown beside the address box; `prefix` puts it before the box instead of after. */
 export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; root: string; prefix?: boolean }) {
@@ -16,27 +26,35 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
   const [modules, setModules] = useState<string[]>(MODULES.filter((m) => m.on).map((m) => m.key));
   const [about, setAbout] = useState("");
   const [demo, setDemo] = useState(false);
-  const [manual, setManual] = useState(false);
+  const [path, setPath] = useState<Path>("template");
+  const [tpl, setTpl] = useState<TemplateId | null>(null);
   const [source, setSource] = useState("");
   const [me, setMe] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiKey | null>(null);
+  const manual = path === "manual";
+  const fromTpl = !me && !demo && path === "template";
   const useAi = !me && !demo && manual && about.trim().length >= 20;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (fromTpl && !tpl) {
+      setError("errTpl");
+      document.querySelector<HTMLInputElement>('.tpl-card input')?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(me ? (demo ? { name, slug, kind: "personal", template: "demo" } : { name, slug, kind: "personal" }) : demo ? { name, slug, template: "demo" } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
+        body: JSON.stringify(me ? (demo ? { name, slug, kind: "personal", template: "demo" } : { name, slug, kind: "personal" }) : demo ? { name, slug, template: "demo" } : fromTpl ? { name, slug, template: tpl } : manual ? { name, slug, modules, about } : { name, slug, modules: [] }),
       });
       if (res.ok) {
         const made = await res.json().catch(() => ({}));
         // The AI builder picks this up when the editor opens and builds the site from it.
-        if (!demo && (me || !manual) && source.trim().length >= 20) {
+        if (!demo && (me || path === "ai") && source.trim().length >= 20) {
           try {
             sessionStorage.setItem(`sk-import:${slug}`, source.trim());
           } catch {}
@@ -89,7 +107,25 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         </div>
         <small id="slug-hint" aria-live="polite">{slug && slug.length < 3 ? ui("errSlug", lang) : ui("addressHint", lang)}</small>
       </label>
-      {!demo && (me || !manual) && (
+      {!me && !demo && (
+        <fieldset className="start-path">
+          <legend>{ui("startLabel", lang)}</legend>
+          <div className="opts">
+            {PATHS.map((p) => (
+              <label key={p.key} className="path-opt">
+                <input type="radio" name="sk-start" value={p.key} checked={path === p.key} onChange={() => { setPath(p.key); setError(null); }} />
+                <Icon name={p.icon} size={17} />
+                <span>
+                  <strong>{ui(p.label, lang)}</strong>
+                  <small>{ui(p.hint, lang)}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {fromTpl && <TemplatePicker lang={lang} value={tpl} onChange={(id) => { setTpl(id); setError(null); }} invalid={error === "errTpl"} />}
+      {!demo && (me || path === "ai") && (
         <>
           <p className="start-ai"><Icon name="spark" size={16} /> <span>{ui(me ? "startAiHintMe" : "startAiHint", lang)}</span></p>
           <label className="about-box">
@@ -98,12 +134,6 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
             <small id="paste-hint">{ui(me ? "pasteHintMe" : "pasteHint", lang)}</small>
           </label>
         </>
-      )}
-      {!me && !demo && (
-        <label className="radio">
-          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
-          {ui("manual", lang)}
-        </label>
       )}
       {!me && !demo && manual && (
         <>
@@ -150,7 +180,7 @@ export default function CreateSiteForm({ lang, root, prefix }: { lang: Lang; roo
         {ui(me ? "demoInsteadMe" : "demoInstead", lang)}
       </label>
       {error && <p className="form-error" role="alert">{ui(error, lang)}</p>}
-      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(demo || (!me && manual) ? "create" : "startAi", lang)}</button>
+      <button className="btn primary" disabled={busy}>{busy ? ui(useAi ? "drafting" : "creating", lang) : ui(fromTpl ? "createTpl" : demo || (!me && manual) ? "create" : "startAi", lang)}</button>
     </form>
   );
 }

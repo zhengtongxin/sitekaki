@@ -289,6 +289,18 @@ const UI = {
   skipToPanel: { en: "Skip to edit panel", zh: "跳到编辑面板" },
   stars: { en: "stars", zh: "星" },
   ownCrumbs: { en: "Breadcrumb", zh: "页面路径" },
+  startLabel: { en: "How do you want to start?", zh: "您想怎样开始？" },
+  startTpl: { en: "Start from a template", zh: "从模板开始" },
+  startTplHint: { en: "Sections and wording ready for your trade", zh: "已备好适合您行业的区块和文字" },
+  startAiPath: { en: "Describe it and let AI build it", zh: "描述您的业务，让 AI 搭建" },
+  startAiPathHint: { en: "Chat with the AI, or paste what you already have", zh: "与 AI 聊天，或粘贴已有资料" },
+  startManual: { en: "Pick sections myself", zh: "自己挑选区块" },
+  startManualHint: { en: "Tick what your business needs", zh: "勾选您的业务所需" },
+  tplLegend: { en: "Choose a template", zh: "选择模板" },
+  tplHint: { en: "Every template is in English and 中文. Replace each [bracket] with your own details before you publish.", zh: "每个模板都有中英文版本。发布前请把每个［方括号］换成您自己的资料。" },
+  tplPersonal: { en: "Personal site", zh: "个人网站" },
+  errTpl: { en: "Choose a template first.", zh: "请先选择一个模板。" },
+  createTpl: { en: "Create from this template", zh: "用此模板创建" },
 } as const;
 
 export type UiKey = keyof typeof UI;

@@ -94,6 +94,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
           </span>
         )}
         {L < 2 && <UiLangToggle lang={uiLang} />}
+        {L < 2 && <ThemeToggle lang={uiLang} />}
         {!phone && (
         <button type="button" className={`btn ai${tab === "build" && !selected ? " active" : ""}`} onClick={openBuild} {...iconOnly(ui("tabBuild", uiLang))}>
           <Icon name="spark" size={16} />{L < 1 && <span>{ui("tabBuild", uiLang)}</span>}

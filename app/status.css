@@ -12,6 +12,9 @@
 @media (prefers-color-scheme: dark) {
   .status-bare { --sb-bg: #121419; --sb-ink: #e9ebf0; --sb-muted: #a3aab8; --sb-ic: #27234a; --sb-brand: #a39dff; --sb-on-brand: #12141a; color-scheme: dark; }
 }
+/* An explicit stored choice wins over the system scheme (global-error sets data-theme on <html> after mount). */
+html[data-theme="dark"] .status-bare { --sb-bg: #121419; --sb-ink: #e9ebf0; --sb-muted: #a3aab8; --sb-ic: #27234a; --sb-brand: #a39dff; --sb-on-brand: #12141a; color-scheme: dark; }
+html[data-theme="light"] .status-bare { --sb-bg: #f3f4f6; --sb-ink: #0c0e13; --sb-muted: #586070; --sb-ic: #f1f0ff; --sb-brand: #4338ca; --sb-on-brand: #fff; color-scheme: light; }
 .status-bare .status-line, .status-bare .status-alt { color: var(--sb-muted); }
 .status-bare .status-ic { background: var(--sb-ic); color: var(--sb-brand); }
 .status-bare button.btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--sb-brand); background: var(--sb-brand); color: var(--sb-on-brand); font: inherit; font-weight: 550; cursor: pointer; }

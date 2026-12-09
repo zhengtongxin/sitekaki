@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Lang } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Clamp, fullDate, LangChip, langAttr, relTime } from "@/components/EnquiriesView";
 import "@/app/owner.css";
 
@@ -45,7 +46,10 @@ export default function ChatsView({ slug, siteName, lang, logs, now, initialGaps
           </nav>
           <h1 id="ow-title">{ui("chats", lang)} · {siteName}</h1>
         </div>
-        <UiLangToggle lang={lang} />
+        <div className="who">
+          <UiLangToggle lang={lang} />
+          <ThemeToggle lang={lang} />
+        </div>
       </header>
       <main aria-labelledby="ow-title">
       {logs.length === 0 ? (
