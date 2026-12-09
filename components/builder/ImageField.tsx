@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Lang } from "@/lib/types";
 import { safeUrl } from "@/lib/validate";
 import {
@@ -12,7 +11,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_SIDE,
   SKIP_DOWNSCALE_BYTES,
-  slugFromPath,
+  StoredPhoto,
   uploadError,
   UploadError,
 } from "@/lib/images";
@@ -20,6 +19,8 @@ import { IMG, UPLOAD_ERR } from "./strings";
 import "@/app/imagefield.css";
 
 interface Props {
+  /** Slug of the site being edited; photos are stored under it. */
+  slug: string;
   id: string;
   label: string;
   hint?: string;
@@ -80,17 +81,9 @@ function send(url: string, body: Blob, onPct: (p: number | null) => void): Promi
   });
 }
 
-/** The slug of the site being edited: from /builder/<slug>, or (preview pages) the editor's own enquiries link. */
-function editingSlug(pathSlug: string | null): string | null {
-  if (pathSlug) return pathSlug;
-  const a = document.querySelector<HTMLAnchorElement>('a[href^="/builder/"][href$="/enquiries"]');
-  return slugFromPath(a?.getAttribute("href"));
-}
-
 /** An image field: upload a photo (drop, pick or camera) or paste a link. The value stays a plain URL string. */
-export default function ImageField({ id, label, hint, value, uiLang, onChange }: Props) {
+export default function ImageField({ slug, id, label, hint, value, uiLang, onChange }: Props) {
   const T = (k: keyof typeof IMG) => IMG[k][uiLang];
-  const pathSlug = slugFromPath(usePathname());
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadBtn = useRef<HTMLButtonElement>(null);
@@ -100,6 +93,7 @@ export default function ImageField({ id, label, hint, value, uiLang, onChange }:
   const [drag, setDrag] = useState(false);
   const [linkOpen, setLinkOpen] = useState(() => value.trim() !== "" && !/\/storage\/v1\/object\/public\//.test(value));
 
+  const [libOpen, setLibOpen] = useState(false);
   const text = value;
   const bad = text.trim() !== "" && !goodLink(text);
   const preview = text.trim() !== "" && !bad ? safeUrl(text) : "";
@@ -112,6 +106,7 @@ export default function ImageField({ id, label, hint, value, uiLang, onChange }:
     setErr(e);
     setPhase({ kind: "idle" });
     if (e === "storage_off") setLinkOpen(true);
+    if (e === "quota") setLibOpen(true);
   };
 
   async function take(file: File | undefined) {
@@ -123,8 +118,6 @@ export default function ImageField({ id, label, hint, value, uiLang, onChange }:
     const blob = await downscale(file);
     if (!isAllowed(blob.type)) return fail("type");
     if (blob.size > MAX_IMAGE_BYTES) return fail("too_large");
-    const slug = editingSlug(pathSlug);
-    if (!slug) return fail("failed");
     setPhase({ kind: "up", pct: 0 });
     const res = await send(`/api/sites/${encodeURIComponent(slug)}/images`, blob, (pct) => setPhase({ kind: "up", pct }));
     const url = res.body && typeof res.body === "object" ? (res.body as { url?: unknown }).url : undefined;
@@ -237,7 +230,126 @@ export default function ImageField({ id, label, hint, value, uiLang, onChange }:
           <small id={linkErrId} className="form-error" role="alert">{T("badLink")}</small>
         )}
       </details>
+      <Library slug={slug} open={libOpen} setOpen={setLibOpen} value={value} uiLang={uiLang} disabled={busy} onPick={(u) => { onChange(u); setErr(null); setSay(T("done")); }} onSay={setSay} />
       {hint && <small>{hint}</small>}
     </div>
+  );
+}
+
+type Lib =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "error"; off: boolean }
+  | { kind: "ok"; images: StoredPhoto[]; max: number };
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+
+/** The site's stored photos: reuse one without uploading again, or delete one nothing uses. */
+function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }: {
+  slug: string;
+  open: boolean;
+  setOpen: (o: boolean) => void;
+  value: string;
+  uiLang: Lang;
+  disabled: boolean;
+  onPick: (url: string) => void;
+  onSay: (s: string) => void;
+}) {
+  const T = (k: keyof typeof IMG) => IMG[k][uiLang];
+  const [lib, setLib] = useState<Lib>({ kind: "idle" });
+  const [ask, setAsk] = useState<string | null>(null);
+  const base = `/api/sites/${encodeURIComponent(slug)}/images`;
+
+  async function load() {
+    setLib({ kind: "loading" });
+    setAsk(null);
+    try {
+      const r = await fetch(base, { cache: "no-store" });
+      const b = await r.json().catch(() => null);
+      if (r.ok && b && Array.isArray(b.images)) return setLib({ kind: "ok", images: b.images, max: Number(b.max) || 60 });
+      setLib({ kind: "error", off: b?.error === "storage_off" });
+    } catch {
+      setLib({ kind: "error", off: false });
+    }
+  }
+
+  async function del(p: StoredPhoto) {
+    setAsk(null);
+    try {
+      const r = await fetch(base, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: p.path }) });
+      if (r.ok || r.status === 404) {
+        setLib((l) => (l.kind === "ok" ? { ...l, images: l.images.filter((x) => x.path !== p.path) } : l));
+        return onSay(T("delDone"));
+      }
+      onSay(r.status === 409 ? T("delBusy") : T("delFailed"));
+      if (r.status === 409) void load();
+    } catch {
+      onSay(T("delFailed"));
+    }
+  }
+
+  const images = lib.kind === "ok" ? lib.images : [];
+  const atLimit = lib.kind === "ok" && images.length >= lib.max;
+
+  return (
+    <details
+      className="imgf-lib"
+      open={open}
+      data-full={atLimit || undefined}
+      onToggle={(e) => {
+        const o = e.currentTarget.open;
+        setOpen(o);
+        if (o) void load();
+      }}
+    >
+      <summary>{T("library")}</summary>
+      {open && (
+        <div className="imgf-lib-body">
+          {lib.kind === "loading" && <p className="imgf-sub" role="status">{T("libLoading")}</p>}
+          {lib.kind === "error" && (
+            <p className="imgf-sub" role="alert">
+              {lib.off ? T("libOff") : T("libFailed")}{" "}
+              {!lib.off && <button type="button" className="btn quiet small" onClick={() => void load()}>{T("retry")}</button>}
+            </p>
+          )}
+          {lib.kind === "ok" && (
+            <>
+              <p className="imgf-count">{fill(T("libCount"), { n: images.length, max: lib.max })}</p>
+              {atLimit && <p className="imgf-full" role="status">{fill(T("libFull"), { max: lib.max })}</p>}
+              {images.length === 0 && <p className="imgf-sub">{T("libEmpty")}</p>}
+              <ul className="imgf-grid">
+                {images.map((p, i) => {
+                  const here = p.url === value;
+                  const inUse = p.used || here;
+                  const n = fill(T("photoN"), { n: i + 1 });
+                  return (
+                    <li key={p.path} className="imgf-cell" data-here={here || undefined}>
+                      <button type="button" className="imgf-use" disabled={disabled} aria-label={`${T("use")}: ${n}`} aria-pressed={here} onClick={() => onPick(p.url)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.url} alt="" loading="lazy" decoding="async" width={88} height={88} />
+                      </button>
+                      {here && <span className="imgf-tag" data-here>{T("current")}</span>}
+                      {inUse ? (
+                        here ? null : (
+                          <span className="imgf-tag" title={T("inUseWhy")} tabIndex={0} aria-label={`${T("inUse")}. ${T("inUseWhy")}`}>{T("inUse")}</span>
+                        )
+                      ) : ask === p.path ? (
+                        <span className="imgf-ask" role="group" aria-label={T("delAsk")}>
+                          <button type="button" className="btn small imgf-danger" onClick={() => void del(p)}>{T("delYes")}</button>
+                          <button type="button" className="btn quiet small" onClick={() => setAsk(null)}>{T("delNo")}</button>
+                        </span>
+                      ) : (
+                        <button type="button" className="btn quiet small imgf-del" aria-label={`${T("delLabel")}: ${n}`} onClick={() => setAsk(p.path)}>{T("del")}</button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {images.some((p) => p.used || p.url === value) && <p className="imgf-sub">{T("inUseWhy")}</p>}
+            </>
+          )}
+        </div>
+      )}
+    </details>
   );
 }

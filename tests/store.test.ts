@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const from = vi.fn();
 const anonFrom = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({ db: async () => ({ rpc, from }), anonDb: () => ({ from: anonFrom }) }));
+const storageFrom = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ db: async () => ({ rpc, from, storage: { from: storageFrom } }), anonDb: () => ({ from: anonFrom }) }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: any) => fn, revalidateTag: vi.fn() }));
 import { revalidateTag } from "next/cache";
 
@@ -234,6 +235,71 @@ describe("store: public copy cache is invalidated", () => {
     from.mockReturnValue(chain({ data: [{ slug: "s" }], error: null }));
     expect(await s.deleteSite("s")).toBe(true);
     expectRevalidated();
+  });
+});
+
+describe("deleteSite removes the site's stored photos first", () => {
+  const bucket = () => ({
+    list: vi.fn(async (_p: string, o: { offset: number }) => ({ data: o.offset === 0 ? [{ id: "1", name: "0123456789abcdef.jpg" }] : [], error: null })),
+    remove: vi.fn(async (p: string[]) => ({ data: p.map((name) => ({ name })), error: null })),
+  });
+  /** `from("sites")` answers the ownership select, then the delete. */
+  const sites = (found: any, deleted: any, order: string[] = []) =>
+    from.mockImplementation(() => {
+      const q: any = new Proxy(() => {}, {
+        get(_t, prop) {
+          if (prop === "then") return (res: any) => Promise.resolve(deleted).then(res);
+          if (prop === "maybeSingle") return () => { order.push("select"); return Promise.resolve(found); };
+          if (prop === "delete") return () => { order.push("delete"); return q; };
+          return () => q;
+        },
+      });
+      return q;
+    });
+  it("removes the folder after confirming the site, and before deleting the row", async () => {
+    const s = await load({});
+    const order: string[] = [];
+    const b = bucket();
+    b.remove.mockImplementation(async (p: string[]) => { order.push("remove"); return { data: p.map((name) => ({ name })), error: null }; });
+    storageFrom.mockReturnValue(b);
+    sites({ data: { slug: "s" }, error: null }, { data: [{ slug: "s" }], error: null }, order);
+    expect(await s.deleteSite("s")).toBe(true);
+    expect(storageFrom).toHaveBeenCalledWith("site-images");
+    expect(b.remove).toHaveBeenCalledWith(["s/0123456789abcdef.jpg"]);
+    expect(order).toEqual(["select", "remove", "delete"]);
+    expect(revalidateTag).toHaveBeenCalled();
+  });
+  it("touches nothing when the site is not the caller's (or the lookup fails)", async () => {
+    const s = await load({});
+    storageFrom.mockReturnValue(bucket());
+    sites({ data: null, error: null }, { data: [], error: null });
+    expect(await s.deleteSite("s")).toBe(false);
+    sites({ data: null, error: { message: "x" } }, { data: [], error: null });
+    expect(await s.deleteSite("s")).toBe(false);
+    expect(storageFrom).not.toHaveBeenCalled();
+  });
+  it("storage failures never change the result", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const s = await load({});
+    sites({ data: { slug: "s" }, error: null }, { data: [{ slug: "s" }], error: null });
+    storageFrom.mockImplementation(() => { throw new Error("storage down"); });
+    expect(await s.deleteSite("s")).toBe(true);
+    const b = bucket();
+    b.remove.mockRejectedValue(new Error("boom"));
+    storageFrom.mockReturnValue(b);
+    expect(await s.deleteSite("s")).toBe(true);
+    const gone = { list: async () => ({ data: null, error: { message: "Bucket not found" } }), remove: vi.fn() };
+    storageFrom.mockReturnValue(gone);
+    err.mockClear();
+    expect(await s.deleteSite("s")).toBe(true);
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+  it("a failed row delete still reports false", async () => {
+    const s = await load({});
+    storageFrom.mockReturnValue(bucket());
+    sites({ data: { slug: "s" }, error: null }, { data: null, error: { message: "x" } });
+    expect(await s.deleteSite("s")).toBe(false);
   });
 });
 

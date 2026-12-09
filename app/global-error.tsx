@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import "./status.css";
+import OwnerStyles from "./_owner/OwnerStyles";
 
 const T = {
   en: { h: "Something went wrong", p: "An unexpected error stopped this page. Please try again.", r: "Try again" },
@@ -32,19 +32,21 @@ export default function GlobalError({ retry }: { error?: unknown; retry: () => v
   return (
     <html lang={lang === "zh" ? "zh-Hans" : "en"} data-theme={theme}>
       <body className="status-bare">
-        <main className="status">
-          <div className="status-card">
-            <span className="status-ic" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v5M12 17h.01M12 3l10 18H2z" /></svg>
-            </span>
-            <h1>{T[lang].h}</h1>
-            <p className="status-line">{T[lang].p}</p>
-            <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
-            <div className="status-actions">
-              <button type="button" className="btn primary" onClick={() => retry()}>{T[lang].r}</button>
+        <OwnerStyles>
+          <main className="status">
+            <div className="status-card">
+              <span className="status-ic" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v5M12 17h.01M12 3l10 18H2z" /></svg>
+              </span>
+              <h1>{T[lang].h}</h1>
+              <p className="status-line">{T[lang].p}</p>
+              <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
+              <div className="status-actions">
+                <button type="button" className="btn primary" onClick={() => retry()}>{T[lang].r}</button>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </OwnerStyles>
       </body>
     </html>
   );

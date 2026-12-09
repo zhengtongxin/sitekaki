@@ -18,7 +18,7 @@ vi.mock("@/lib/rateLimit", async (orig) => ({ ...(await orig<typeof import("@/li
 import { getSite } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { allow } from "@/lib/rateLimit";
-import { DELETE, POST } from "@/app/api/sites/[slug]/images/route";
+import { DELETE, GET, POST } from "@/app/api/sites/[slug]/images/route";
 import { MAX_IMAGE_BYTES, MAX_SITE_IMAGES } from "@/lib/images";
 
 const HOST = "sitekaki.test";
@@ -94,6 +94,19 @@ describe("POST /api/sites/[slug]/images", () => {
     expect(bucket.list).toHaveBeenCalledWith("shop", expect.anything());
     expect(bucket.upload).not.toHaveBeenCalled();
   });
+  it("counts every page of the folder, so a short first page cannot hide the quota", async () => {
+    const page = (n: number, withId: boolean, from = 0) => Array.from({ length: n }, (_, i) => ({ id: withId ? String(from + i) : null, name: `${from + i}.jpg` }));
+    // 100 entries on page 1 (only 50 of them files), 20 files on page 2: 70 in all.
+    bucket.list.mockImplementation(async (_p: string, o: { offset: number }) => ({ data: o.offset === 0 ? [...page(50, true), ...page(50, false, 50)] : page(20, true, 200), error: null }));
+    const res = await POST(post(jpeg()), ctx());
+    expect(res.status).toBe(409);
+    expect(bucket.list.mock.calls.map((c) => c[1])).toEqual([{ limit: 100, offset: 0 }, { limit: 100, offset: 100 }]);
+    expect(bucket.upload).not.toHaveBeenCalled();
+  });
+  it("still uploads at 59 photos", async () => {
+    bucket.list.mockResolvedValueOnce({ data: Array.from({ length: MAX_SITE_IMAGES - 1 }, (_, i) => ({ id: String(i), name: `${i}.jpg` })), error: null });
+    expect((await POST(post(jpeg()), ctx())).status).toBe(201);
+  });
   it("501 storage_off when the bucket does not exist (list or upload)", async () => {
     bucket.list.mockResolvedValueOnce({ data: null, error: MISSING });
     let res = await POST(post(jpeg()), ctx());
@@ -152,5 +165,61 @@ describe("DELETE /api/sites/[slug]/images", () => {
     res = await DELETE(del({ path: P }), ctx());
     expect(res.status).toBe(501);
     expect(await res.json()).toEqual({ error: "storage_off" });
+  });
+});
+
+describe("GET /api/sites/[slug]/images", () => {
+  const A = "shop/aaaaaaaaaaaaaaaa.jpg";
+  const B = "shop/bbbbbbbbbbbbbbbb.png";
+  const C = "shop/cccccccccccccccc.webp";
+  const url = (p: string) => `https://x.supabase.co/storage/v1/object/public/site-images/${p}`;
+  const get = (headers: Record<string, string> = {}) => new Request(`https://${HOST}/api/sites/shop/images`, { headers: { origin: `https://${HOST}`, host: HOST, ...headers } });
+  const files = [
+    { id: "1", name: "aaaaaaaaaaaaaaaa.jpg", created_at: "2026-12-01T00:00:00Z", metadata: { size: 100 } },
+    { id: "2", name: "bbbbbbbbbbbbbbbb.png", created_at: "2026-12-03T00:00:00Z", metadata: { size: 200 } },
+    { id: "3", name: "cccccccccccccccc.webp", created_at: "2026-12-02T00:00:00Z", metadata: { size: 300 } },
+    { id: null, name: "folder" },
+  ];
+  it("works without an Origin header (same-site GET), refuses cross-site", async () => {
+    bucket.list.mockResolvedValueOnce({ data: [], error: null });
+    expect((await GET(new Request(`https://${HOST}/api/sites/shop/images`, { headers: { host: HOST } }), ctx())).status).toBe(200);
+    expect((await GET(get({ "sec-fetch-site": "cross-site" }), ctx())).status).toBe(403);
+    expect(from).toHaveBeenCalledTimes(1);
+  });
+  it("401 / 404 gates", async () => {
+    vi.mocked(currentUser).mockResolvedValueOnce(null as never);
+    expect((await GET(get(), ctx())).status).toBe(401);
+    vi.mocked(getSite).mockResolvedValueOnce(null);
+    expect((await GET(get(), ctx())).status).toBe(404);
+    expect(from).not.toHaveBeenCalled();
+  });
+  it("lists newest first; used = in the saved draft OR the published copy", async () => {
+    vi.mocked(getSite).mockResolvedValueOnce({ slug: "shop", draft: { blocks: [{ data: { image: url(A) } }] }, published: { blocks: [{ data: { items: [{ logo: url(B) }] } }] } } as never);
+    bucket.list.mockResolvedValueOnce({ data: files, error: null });
+    const res = await GET(get(), ctx());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.max).toBe(MAX_SITE_IMAGES);
+    expect(body.images.map((i: { path: string; used: boolean }) => [i.path, i.used])).toEqual([[B, true], [C, false], [A, true]]);
+    expect(body.images[0]).toMatchObject({ url: url(B), size: 200 });
+  });
+  it("501 without the bucket, 500 on other errors", async () => {
+    bucket.list.mockResolvedValueOnce({ data: null, error: MISSING });
+    expect((await GET(get(), ctx())).status).toBe(501);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    bucket.list.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    expect((await GET(get(), ctx())).status).toBe(500);
+  });
+});
+
+describe("DELETE refuses a photo that is still in use", () => {
+  it("409 in_use when the draft or the published copy shows it", async () => {
+    const P = "shop/0123456789abcdef.jpg";
+    const u = `https://x.supabase.co/storage/v1/object/public/site-images/${P}`;
+    vi.mocked(getSite).mockResolvedValueOnce({ slug: "shop", draft: {}, published: { blocks: [{ data: { image: u } }] } } as never);
+    const res = await DELETE(del({ path: P }), ctx());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "in_use" });
+    expect(bucket.remove).not.toHaveBeenCalled();
   });
 });

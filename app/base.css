@@ -1,0 +1,15 @@
+/* Shared base for every page (owner app and published sites). Loaded by app/layout.tsx.
+   Owner tokens live in globals.css (owner routes only); published sites never load it,
+   so each var() here carries the light-theme value as its fallback. Keep this file tiny. */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg, #f3f4f6);
+  color: var(--ink, #0c0e13);
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--brand, #4338ca); }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--brand, #4338ca); outline-offset: 2px; }

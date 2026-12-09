@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import OwnerStyles from "./_owner/OwnerStyles";
 
 const T = {
   en: { h: "Something went wrong", p: "An unexpected error stopped this page. Please try again.", r: "Try again", home: "Home" },
@@ -24,17 +25,19 @@ export default function ErrorPage({ retry }: { error: Error & { digest?: string 
   }, []);
   const other = lang === "zh" ? "en" : "zh";
   return (
-    <main className="status" lang={lang === "zh" ? "zh-Hans" : "en"}>
-      <div className="status-card">
-        <span className="status-ic" aria-hidden="true"><Icon name="announce" size={22} /></span>
-        <h1>{T[lang].h}</h1>
-        <p className="status-line">{T[lang].p}</p>
-        <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
-        <div className="status-actions">
-          <button type="button" className="btn primary" onClick={() => retry()}>{T[lang].r}</button>
-          <Link href="/" className="btn">{T[lang].home}</Link>
+    <OwnerStyles>
+      <main className="status" lang={lang === "zh" ? "zh-Hans" : "en"}>
+        <div className="status-card">
+          <span className="status-ic" aria-hidden="true"><Icon name="announce" size={22} /></span>
+          <h1>{T[lang].h}</h1>
+          <p className="status-line">{T[lang].p}</p>
+          <p className="status-alt" lang={other === "zh" ? "zh-Hans" : "en"}>{T[other].h}</p>
+          <div className="status-actions">
+            <button type="button" className="btn primary" onClick={() => retry()}>{T[lang].r}</button>
+            <Link href="/" className="btn">{T[lang].home}</Link>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </OwnerStyles>
   );
 }

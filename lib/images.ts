@@ -105,8 +105,71 @@ export function uploadError(status: number, body: unknown): UploadError {
   return "failed";
 }
 
-/** The site slug in an editor path such as `/builder/<slug>` or `/builder/<slug>/enquiries`. */
-export function slugFromPath(path: string | null | undefined): string | null {
-  const m = /^\/builder\/([a-z0-9][a-z0-9-]{1,30}[a-z0-9])(?:\/|$)/.exec(path ?? "");
-  return m ? m[1] : null;
+/** Where Supabase serves a public object of the bucket from. */
+const PUBLIC_URL_RE = new RegExp(`/storage/v1/object/public/${IMAGE_BUCKET}/([a-z0-9][a-z0-9-]{1,30}[a-z0-9]/[0-9a-f]{16}\\.(?:jpg|png|webp))`, "g");
+
+/**
+ * Storage paths (`<slug>/<hex>.<ext>`) of this bucket's public URLs found anywhere
+ * in a value (a site doc, or `{ draft, published }`): every string, at any depth.
+ */
+export function usedImagePaths(doc: unknown): Set<string> {
+  const out = new Set<string>();
+  let text: string;
+  try {
+    text = JSON.stringify(doc) ?? "";
+  } catch {
+    return out;
+  }
+  for (const m of text.matchAll(PUBLIC_URL_RE)) out.add(m[1]);
+  return out;
 }
+
+/** The part of a storage bucket the helpers below need (kept structural so tests can fake it). */
+export interface ListableBucket {
+  list(path: string, opts: { limit: number; offset: number }): PromiseLike<{ data: { id?: string | null; name: string; created_at?: string | null; metadata?: { size?: number } | null }[] | null; error: { message?: string } | null }>;
+}
+export type StoredImage = { name: string; createdAt: string | null; size: number | null };
+
+/** Page size for folder listings. */
+export const LIST_PAGE = 100;
+
+/**
+ * Every file in `<slug>/`, read page by page so a long folder is never
+ * under-counted. Folders (no id) are skipped. Throws the storage error.
+ */
+export async function listSiteImages(bucket: ListableBucket, slug: string): Promise<StoredImage[]> {
+  const out: StoredImage[] = [];
+  for (let offset = 0, guard = 0; guard < 50; guard++, offset += LIST_PAGE) {
+    const { data, error } = await bucket.list(slug, { limit: LIST_PAGE, offset });
+    if (error) throw error;
+    const page = data ?? [];
+    for (const o of page) if (o.id) out.push({ name: o.name, createdAt: o.created_at ?? null, size: o.metadata?.size ?? null });
+    if (page.length < LIST_PAGE) break;
+  }
+  return out;
+}
+
+/**
+ * Removes every file in `<slug>/`, in batches. Best effort: failures are logged,
+ * never thrown; a missing bucket is skipped silently. Returns how many were removed.
+ */
+export async function purgeSiteImages(bucket: ListableBucket & { remove(paths: string[]): PromiseLike<{ data: unknown[] | null; error: { message?: string } | null }> }, slug: string): Promise<number> {
+  let removed = 0;
+  try {
+    const files = await listSiteImages(bucket, slug);
+    for (let i = 0; i < files.length; i += LIST_PAGE) {
+      const res = await bucket.remove(files.slice(i, i + LIST_PAGE).map((f) => `${slug}/${f.name}`));
+      if (res.error) {
+        if (!isBucketMissing(res.error)) console.error("site images cleanup failed", res.error.message);
+        break;
+      }
+      removed += res.data?.length ?? 0;
+    }
+  } catch (e) {
+    if (!isBucketMissing(e)) console.error("site images cleanup failed", e instanceof Error ? e.message : (e as { message?: string })?.message);
+  }
+  return removed;
+}
+
+/** One stored photo as the GET route reports it. */
+export type StoredPhoto = { path: string; url: string; used: boolean; createdAt: string | null; size: number | null };

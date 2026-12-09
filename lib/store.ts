@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { anonDb, db } from "./supabase/server";
+import { IMAGE_BUCKET, purgeSiteImages } from "./images";
 import { ChatLog, Lead, Site, SiteDoc } from "./types";
 import { parseDoc } from "./validate";
 
@@ -119,8 +120,26 @@ export async function setPublished(slug: string, live: boolean): Promise<"ok" | 
   return "ok";
 }
 
+/**
+ * Deletes a site and, first, its uploaded photos.
+ *
+ * Order matters: the storage policies only allow list/remove for a folder whose
+ * `sites` row still exists and belongs to the caller, so the photos must go
+ * BEFORE the row. The existing select (under row-level security) confirms the
+ * site is the caller's. Trade-off, accepted: if the row delete then fails, the
+ * photos are already gone. Photo cleanup is best effort and never blocks or
+ * fails the delete (failures are logged; a missing bucket is skipped silently).
+ */
 export async function deleteSite(slug: string): Promise<boolean> {
-  const { data, error } = await (await db()).from("sites").delete().eq("slug", slug).select("slug");
+  const client = await db();
+  const { data: own, error: findErr } = await client.from("sites").select("slug").eq("slug", slug).maybeSingle();
+  if (findErr || !own) return false;
+  try {
+    await purgeSiteImages(client.storage.from(IMAGE_BUCKET), slug);
+  } catch (e) {
+    console.error("site images cleanup failed", e instanceof Error ? e.message : e);
+  }
+  const { data, error } = await client.from("sites").delete().eq("slug", slug).select("slug");
   const ok = !error && (data?.length ?? 0) > 0;
   if (ok) forgetPublished(slug);
   return ok;

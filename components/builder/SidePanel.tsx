@@ -139,6 +139,7 @@ export default function SidePanel({ slug, uiLang, phone, view, tab, setTab, sele
           )}
           <FieldsEditor
             key={selected.id}
+            slug={slug}
             idPrefix={selected.id}
             fields={BLOCK_MAP[selected.type].fields}
             data={selected.data}
@@ -170,7 +171,7 @@ export default function SidePanel({ slug, uiLang, phone, view, tab, setTab, sele
       ) : (
         <>
           {!phone && tabsEl}
-          <SettingsPanel uiLang={uiLang} phone={phone} doc={doc} setDoc={setDoc} live={live} publishing={publishing} onUnpublish={onUnpublish} />
+          <SettingsPanel slug={slug} uiLang={uiLang} phone={phone} doc={doc} setDoc={setDoc} live={live} publishing={publishing} onUnpublish={onUnpublish} />
         </>
       )}
     </aside>

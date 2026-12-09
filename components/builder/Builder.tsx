@@ -26,6 +26,8 @@ import Canvas, { CanvasActions } from "./Canvas";
 import SidePanel, { PanelView } from "./SidePanel";
 import { MobileActions, MobileNav } from "./MobileNavBar";
 import { scrollToSection, useSectionOps } from "./useSectionOps";
+import HelpDialog, { useHelpKey } from "./HelpDialog";
+import FirstRunTips, { resetTips } from "./FirstRunTips";
 
 // Palette drags only count once the pointer is over the page; reordering uses the nearest section.
 const collision: CollisionDetection = (args) => (String(args.active.id).startsWith(NEW) ? pointerWithin(args) : closestCenter(args));
@@ -62,6 +64,17 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [sharing, setSharing] = useState(false);
   // Phone editor: a "+" in the page opens the Add tab in "insert at position N" mode.
   const [insertIdx, setInsertIdx] = useState<number | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tipsRun, setTipsRun] = useState(0);
+  // First-run tips stay out of the way when the editor was opened to run the AI import or after an AI fallback.
+  const [tipsOff, setTipsOff] = useState(() => {
+    if (aiFellBack) return true;
+    try {
+      return typeof window !== "undefined" && !!sessionStorage.getItem(`sk-import:${site.slug}`);
+    } catch {
+      return false;
+    }
+  });
 
   // Autosave shortly after the owner stops making changes.
   const { save, saveNow, docRef } = useAutosave(slug, doc);
@@ -88,6 +101,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     onInserted: () => setRw("idle"),
   });
   const { insert, insertAt } = ops;
+
+  useHelpKey(!checking && !sharing, () => {
+    setMoreOpen(false);
+    setHelpOpen(true);
+  });
 
   const sensors = useSensors(useSensor(PointerSensor, POINTER), useSensor(KeyboardSensor, KEYBOARD));
 
@@ -285,6 +303,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           panel={{ tab, selected: !!selected, chatOn: chat.enabled, openBuild, openAi }}
           publish={{ live: pub !== null, dirty, publishing, onCheck: () => setChecking(true), onShare: () => setSharing(true) }}
           more={[moreOpen, setMoreOpen]}
+          onHelp={() => setHelpOpen(true)}
         />
 
         {pubErr && (
@@ -381,6 +400,19 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           </div>
         )}
       </DragOverlay>
+      <FirstRunTips key={tipsRun} uiLang={uiLang} blocked={phone || tipsOff || helpOpen || checking || publishing || sharing} />
+      {helpOpen && (
+        <HelpDialog
+          uiLang={uiLang}
+          onClose={() => setHelpOpen(false)}
+          onTipsAgain={() => {
+            resetTips();
+            setTipsOff(false);
+            setHelpOpen(false);
+            setTipsRun((n) => n + 1);
+          }}
+        />
+      )}
       {sharing && <SharePanel slug={slug} host={host} name={pick(doc.name, uiLang)} lang={uiLang} onClose={() => setSharing(false)} />}
       {checking && (
         <PublishCheck

@@ -27,7 +27,8 @@ function fieldLines(fields: Field[], data: Record<string, any>, indent = ""): st
       if (!en && !zh) continue;
       out.push(`${indent}${label}: ${en}${zh && zh !== en ? ` | 中文: ${zh}` : ""}`);
     } else if (f.kind === "plain" || f.kind === "rating") {
-      if (/link|photo|image/i.test(label)) continue; // URLs are not useful answers
+      // URLs are not useful answers. The field's format decides; the label is only a fallback for fields without one.
+      if (f.format === "image" || f.format === "link" || (!f.format && /link|photo|image/i.test(label))) continue;
       out.push(`${indent}${label}: ${v}`);
     } else if (f.kind === "list" && Array.isArray(v)) {
       v.forEach((item, i) => {

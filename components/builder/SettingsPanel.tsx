@@ -7,6 +7,7 @@ import FieldsEditor from "./Inspector";
 import StylePicker from "./StylePicker";
 
 interface Props {
+  slug: string;
   uiLang: Lang;
   phone: boolean;
   doc: SiteDoc;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 /** Site settings: name, style, dark mode, WhatsApp, demo banner, unpublish. A region (not a tab) on phones. */
-export default function SettingsPanel({ uiLang, phone, doc, setDoc, live, publishing, onUnpublish }: Props) {
+export default function SettingsPanel({ slug, uiLang, phone, doc, setDoc, live, publishing, onUnpublish }: Props) {
   return (
     <div
       className="bld-tabpanel"
@@ -28,6 +29,7 @@ export default function SettingsPanel({ uiLang, phone, doc, setDoc, live, publis
       <p className="hint">{ui("siteSettingsHint", uiLang)}</p>
       <div className="fields">
         <FieldsEditor
+          slug={slug}
           idPrefix="site"
           uiLang={uiLang}
           fields={[{ key: "name", kind: "text", label: { en: ui("bizName", "en"), zh: ui("bizName", "zh") } }]}
@@ -46,6 +48,7 @@ export default function SettingsPanel({ uiLang, phone, doc, setDoc, live, publis
         </div>
         {doc.whatsapp && (
           <FieldsEditor
+            slug={slug}
             idPrefix="wa" fields={[{ key: "whatsappMsg", kind: "text", label: { en: ui("whatsappMsg", "en"), zh: ui("whatsappMsg", "zh") } }]}
             data={{ whatsappMsg: doc.whatsappMsg ?? { en: "", zh: "" } }}
             onChange={(_, v) => setDoc((d) => ({ ...d, whatsappMsg: { en: String(v.en).slice(0, 300), zh: String(v.zh).slice(0, 300) } }))}

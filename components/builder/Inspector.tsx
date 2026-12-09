@@ -12,6 +12,8 @@ import "@/app/inspector.css";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 interface Props {
+  /** Slug of the site being edited (photo uploads are stored under it). */
+  slug: string;
   fields: Field[];
   data: Record<string, any>;
   uiLang: Lang;
@@ -54,7 +56,7 @@ function Counter({ len, max, uiLang }: { len: number; max: number; uiLang: Lang 
 
 type Focus = { id: string; kind: "first" | "toggle" | "up" | "down" | "add" };
 
-function ListField({ f, label, items, uiLang, id, setItems }: { f: Field; label: string; items: any[]; uiLang: Lang; id: string; setItems: (n: any[]) => void }) {
+function ListField({ f, label, items, uiLang, id, slug, setItems }: { f: Field; label: string; items: any[]; uiLang: Lang; id: string; slug: string; setItems: (n: any[]) => void }) {
   const keyOf = (it: any, i: number) => String(it?.id ?? i);
   const [open, setOpen] = useState<Set<string>>(() => new Set(items.length > 3 ? [] : items.map(keyOf)));
   const root = useRef<HTMLDivElement>(null);
@@ -126,6 +128,7 @@ function ListField({ f, label, items, uiLang, id, setItems }: { f: Field; label:
             </div>
             <div id={bodyId} data-body hidden={!isOpen} className="ins-item-body">
               <FieldsEditor
+                slug={slug}
                 fields={f.fields!}
                 data={it}
                 uiLang={uiLang}
@@ -144,7 +147,7 @@ function ListField({ f, label, items, uiLang, id, setItems }: { f: Field; label:
 }
 
 /** Builds the editing form for a component from its field list in lib/blocks.ts. */
-export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix }: Props) {
+export default function FieldsEditor({ slug, fields, data, uiLang, onChange, idPrefix }: Props) {
   return (
     <div className="fields">
       {fields.map((f) => {
@@ -189,7 +192,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
 
         if (f.kind === "plain" && f.format === "image") {
           return (
-            <ImageField key={f.key} id={id} label={label} hint={f.hint ? pick(f.hint, uiLang) : undefined} value={String(v ?? "")} uiLang={uiLang} onChange={(s) => onChange(f.key, s)} />
+            <ImageField key={f.key} slug={slug} id={id} label={label} hint={f.hint ? pick(f.hint, uiLang) : undefined} value={String(v ?? "")} uiLang={uiLang} onChange={(s) => onChange(f.key, s)} />
           );
         }
 
@@ -244,7 +247,7 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
 
         // list of repeating items (services, people, reviews, photos…)
         const items: any[] = Array.isArray(v) ? v : [];
-        return <ListField key={f.key} f={f} label={label} items={items} uiLang={uiLang} id={id} setItems={(n) => onChange(f.key, n)} />;
+        return <ListField key={f.key} f={f} label={label} items={items} uiLang={uiLang} id={id} slug={slug} setItems={(n) => onChange(f.key, n)} />;
       })}
     </div>
   );

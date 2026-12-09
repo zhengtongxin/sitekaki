@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
-import "./site.css";
-import "./status.css";
+// Only the shared base here: published sites (/s/[slug]) load site.css from their own layout, and owner
+// routes load globals.css + site.css + status.css from theirs (login, reset, builder layouts; app/page.tsx).
+import "./base.css";
 
 export const metadata: Metadata = {
   title: "SiteKaki — AI website builder for small businesses and individuals",

@@ -136,13 +136,34 @@ export const IMG = {
   badLink: { en: "Enter an image link starting with https://.", zh: "请填写以 https:// 开头的图片链接。" },
   preview: { en: "Current photo", zh: "当前照片" },
   dismiss: { en: "Dismiss", zh: "关闭" },
+  library: { en: "Choose from uploaded photos", zh: "从已上传的照片中选择" },
+  libCount: { en: "{n} of {max} photos", zh: "{n} / {max} 张照片" },
+  libFull: { en: "This site has reached the limit of {max} photos. Choose one below, or delete one you no longer use.", zh: "此网站的照片已达 {max} 张上限。请从下方选择一张，或删除不再使用的照片。" },
+  libEmpty: { en: "No photos uploaded yet.", zh: "还没有上传过照片。" },
+  libLoading: { en: "Loading photos…", zh: "正在加载照片…" },
+  libFailed: { en: "Could not load your photos. Try again.", zh: "无法加载照片，请重试。" },
+  libOff: { en: "Photo upload is not switched on for this site yet.", zh: "此网站尚未开启照片上传。" },
+  retry: { en: "Try again", zh: "重试" },
+  use: { en: "Use this photo", zh: "使用此照片" },
+  current: { en: "In this field", zh: "当前使用" },
+  inUse: { en: "In use", zh: "使用中" },
+  inUseWhy: { en: "A section on your site uses this photo. Remove it from that section first, then it can be deleted.", zh: "您网站的某个区块正在使用此照片。请先从该区块移除，然后才能删除。" },
+  del: { en: "Delete", zh: "删除" },
+  delLabel: { en: "Delete this photo from storage", zh: "从存储中删除此照片" },
+  delAsk: { en: "Delete for good?", zh: "确定永久删除？" },
+  delYes: { en: "Delete", zh: "删除" },
+  delNo: { en: "Keep", zh: "保留" },
+  delDone: { en: "Photo deleted.", zh: "照片已删除。" },
+  delFailed: { en: "Could not delete that photo. Try again.", zh: "无法删除该照片，请重试。" },
+  delBusy: { en: "That photo is in use, so it was kept.", zh: "该照片正在使用，已保留。" },
+  photoN: { en: "Photo {n}", zh: "照片 {n}" },
 };
 
 /** Why an upload failed (keys match UploadError in lib/images.ts). */
 export const UPLOAD_ERR = {
   too_large: { en: "That photo is too large. Use one under 2 MB, or a smaller photo.", zh: "照片太大。请使用小于 2 MB 的照片。" },
   type: { en: "That file is not a photo we can use. Use a JPEG, PNG or WebP.", zh: "无法使用此文件。请使用 JPEG、PNG 或 WebP 照片。" },
-  quota: { en: "This site already has 60 photos, the most it can keep.", zh: "此网站已有 60 张照片，已达上限。" },
+  quota: { en: "This site already has 60 photos, the most it can keep. Choose one under “Choose from uploaded photos”, or delete one you no longer use.", zh: "此网站已有 60 张照片，已达上限。请在“从已上传的照片中选择”中选用一张，或删除不再使用的照片。" },
   auth: { en: "You are signed out. Sign in again to upload photos.", zh: "您已退出登录。请重新登录后再上传照片。" },
   storage_off: { en: "Photo upload is not switched on for this site yet. Paste a link instead.", zh: "此网站尚未开启照片上传。请改为粘贴图片链接。" },
   busy: { en: "Too many uploads at once. Wait a minute and try again.", zh: "上传过于频繁，请稍候一分钟再试。" },
@@ -167,4 +188,54 @@ export const SHARE = {
   scan: { en: "Scan to visit our site", zh: "扫码访问我们的网站" },
   close: { en: "Close", zh: "关闭" },
   failed: { en: "Could not make the QR code for this address.", zh: "无法为此网址生成二维码。" },
+};
+
+/**
+ * Keyboard shortcuts: the ONE list the help dialog is built from. Keep it in step with
+ * useHistory.ts / docOps.ts (undo, redo), useSectionOps.ts (Alt+Arrow, Delete), InlineText.tsx (Enter, Escape).
+ * Key tokens: "Mod" (⌘ on macOS, Ctrl elsewhere), "Alt" (⌥ on macOS), "Shift", or a literal key.
+ * Each entry has one or more alternative combinations.
+ */
+export type KeyCombo = string[];
+export const SHORTCUTS: { id: string; keys: KeyCombo[]; label: { en: string; zh: string } }[] = [
+  { id: "undo", keys: [["Mod", "Z"]], label: { en: "Undo", zh: "撤销" } },
+  { id: "redo", keys: [["Mod", "Shift", "Z"], ["Ctrl", "Y"]], label: { en: "Redo", zh: "重做" } },
+  { id: "up", keys: [["Alt", "↑"]], label: { en: "Move the selected section up", zh: "上移所选区块" } },
+  { id: "down", keys: [["Alt", "↓"]], label: { en: "Move the selected section down", zh: "下移所选区块" } },
+  { id: "remove", keys: [["Delete"], ["Backspace"]], label: { en: "Remove the selected section (its handle in focus)", zh: "移除所选区块（焦点在其手柄上时）" } },
+  { id: "edit", keys: [["Enter"]], label: { en: "Edit the text of the selected section", zh: "编辑所选区块的文字" } },
+  { id: "commit", keys: [["Enter"]], label: { en: "Finish editing text", zh: "完成文字编辑" } },
+  { id: "cancel", keys: [["Esc"]], label: { en: "Cancel editing, or close a window", zh: "取消编辑，或关闭窗口" } },
+  { id: "drag", keys: [["Space"]], label: { en: "Pick up or drop a section with its handle, then use ↑ ↓", zh: "用手柄拿起或放下区块，再按 ↑ ↓ 移动" } },
+  { id: "help", keys: [["?"]], label: { en: "Open this help", zh: "打开此帮助" } },
+];
+
+export const HELP = {
+  open: { en: "Help and shortcuts", zh: "帮助和快捷键" },
+  close: { en: "Close", zh: "关闭" },
+  how: { en: "How do I…", zh: "我该如何…" },
+  keys: { en: "Keyboard shortcuts", zh: "键盘快捷键" },
+  tipsAgain: { en: "Show tips again", zh: "再次显示提示" },
+  tipsReset: { en: "Tips will show again", zh: "提示将再次显示" },
+  tasks: [
+    { id: "text", q: { en: "Change text", zh: "修改文字" }, a: { en: "Double-click any text on the page, type, then press Enter.", zh: "双击页面上的任何文字，输入后按 Enter。" } },
+    { id: "add", q: { en: "Add a section", zh: "添加区块" }, a: { en: "Click the “+” between two sections, or drag one in from Sections.", zh: "点击两个区块之间的“+”，或从“区块”中拖入。" } },
+    { id: "move", q: { en: "Reorder sections", zh: "调整区块顺序" }, a: { en: "Drag a section by its handle, or select it and press Alt+↑ or Alt+↓.", zh: "拖动区块的手柄，或选中后按 Alt+↑ 或 Alt+↓。" } },
+    { id: "phone", q: { en: "See it on a phone", zh: "查看手机效果" }, a: { en: "Use the Desktop / Phone switch above the page.", zh: "使用页面上方的“电脑 / 手机”切换。" } },
+    { id: "ai", q: { en: "Build with AI", zh: "用 AI 建站" }, a: { en: "Open the AI builder tab and describe what you want.", zh: "打开“AI 建站”标签，描述您想要的内容。" } },
+    { id: "chat", q: { en: "Set up the chat assistant", zh: "设置聊天助手" }, a: { en: "Open the Chat assistant tab, add notes, then turn it on.", zh: "打开“聊天助手”标签，添加备注后开启。" } },
+    { id: "publish", q: { en: "Publish my site", zh: "发布网站" }, a: { en: "Press Publish. We check the site first, then it goes live.", zh: "点击“发布”。我们会先检查网站，然后上线。" } },
+    { id: "share", q: { en: "Share it with a QR code", zh: "用二维码分享" }, a: { en: "After publishing, press Share for the link and a printable QR code.", zh: "发布后点击“分享”，获取链接和可打印的二维码。" } },
+  ],
+};
+
+export const TIPS = {
+  next: { en: "Next", zh: "下一步" },
+  done: { en: "Got it", zh: "知道了" },
+  skip: { en: "Skip all", zh: "全部跳过" },
+  of: { en: "{n} of {t}", zh: "第 {n} 条，共 {t} 条" },
+  region: { en: "Editor tips", zh: "编辑器提示" },
+  text: { en: "Double-click any text to edit it.", zh: "双击任何文字即可编辑。" },
+  add: { en: "Add a section here.", zh: "在此处添加区块。" },
+  publish: { en: "Publish when you are ready. We check the site first.", zh: "准备好后点击发布，我们会先检查网站。" },
 };

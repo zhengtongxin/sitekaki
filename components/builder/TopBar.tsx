@@ -10,7 +10,7 @@ import Icon from "@/components/Icon";
 import { ShareIcon } from "@/components/SharePanel";
 import type { SaveState } from "./useAutosave";
 import { useTopBarLevel } from "./useBuilderLayout";
-import { DEVICE_LABEL, HIST, MORE, SHARE, Tab, ZOOM_LABEL } from "./strings";
+import { DEVICE_LABEL, HELP, HIST, MORE, SHARE, Tab, ZOOM_LABEL } from "./strings";
 
 export interface TopBarProps {
   slug: string;
@@ -24,10 +24,11 @@ export interface TopBarProps {
   panel: { tab: Tab; selected: boolean; chatOn: boolean; openBuild: () => void; openAi: () => void };
   publish: { live: boolean; dirty: boolean; publishing: boolean; onCheck: () => void; onShare: () => void };
   more: [boolean, Dispatch<SetStateAction<boolean>>];
+  onHelp: () => void;
 }
 
 /** The editor's top bar; collapses into icon-only buttons and a "More" menu as room runs out. */
-export default function TopBar({ slug, host, uiLang, phone, name, save, history, view, panel, publish, more }: TopBarProps) {
+export default function TopBar({ slug, host, uiLang, phone, name, save, history, view, panel, publish, more, onHelp }: TopBarProps) {
   const [moreOpen, setMoreOpen] = more;
   const { pv, setPv, device, setDevice, scaled, zoom } = view;
   const { live, dirty, publishing } = publish;
@@ -102,6 +103,11 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         )}
         {L < 2 && <UiLangToggle lang={uiLang} />}
         {L < 2 && <ThemeToggle lang={uiLang} />}
+        {L < 2 && (
+          <button type="button" className="btn help-btn" aria-label={pick(HELP.open, uiLang)} title={`${pick(HELP.open, uiLang)} (?)`} aria-haspopup="dialog" onClick={onHelp}>
+            <span aria-hidden="true">?</span>
+          </button>
+        )}
         {!phone && (
         <button type="button" className={`btn ai${tab === "build" && !selected ? " active" : ""}`} onClick={openBuild} {...iconOnly(ui("tabBuild", uiLang))}>
           <Icon name="spark" size={16} />{L < 1 && <span>{ui("tabBuild", uiLang)}</span>}
@@ -144,6 +150,9 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
                   {enquiriesLink(false)}
                   {liveLink(false)}
                   {shareBtn(false)}
+                  <button type="button" className="btn" aria-haspopup="dialog" onClick={() => { setMoreOpen(false); onHelp(); }}>
+                    <span aria-hidden="true">?</span><span>{pick(HELP.open, uiLang)}</span>
+                  </button>
                 </>
               )}
             </div>

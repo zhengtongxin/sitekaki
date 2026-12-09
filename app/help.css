@@ -1,0 +1,45 @@
+/* Builder: help dialog and first-run tips. */
+.help { width: min(620px, 100%); }
+.help-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 18px; }
+.help-body h3 { margin: 16px 0 8px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-2); }
+.help-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.help-tasks li { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 4px 14px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+.help-tasks strong { font-weight: 650; }
+.help-tasks span { color: var(--ink-3); }
+.help-keys { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.help-keys th, .help-keys td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.help-keys th { text-align: start; font-weight: 400; padding-inline-end: 12px; color: var(--ink-3); }
+.help-keys td { text-align: end; white-space: nowrap; }
+.help-combo { display: inline-flex; gap: 4px; }
+.help-combo kbd { min-width: 24px; padding: 2px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--subtle); color: var(--ink); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1.3; text-align: center; }
+.help-or { margin: 0 6px; font-size: 12px; color: var(--muted); }
+.help-foot { margin: 14px 0 0; }
+.help-link { padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.help-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.bld-top .help-btn { min-width: 34px; justify-content: center; font-weight: 700; }
+@media (max-width: 560px) {
+  .help-tasks li { grid-template-columns: 1fr; }
+  .help-keys th, .help-keys td { display: block; text-align: start; }
+  .help-keys th { padding-bottom: 2px; border-bottom: 0; }
+  .help-keys td { padding-top: 0; white-space: normal; }
+}
+
+/* First-run tips: small, non-modal, never intercept clicks outside their own buttons. */
+.tips { position: fixed; z-index: 40; width: min(260px, calc(100vw - 24px)); pointer-events: none; }
+.tips-card { position: relative; pointer-events: auto; display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--night); color: #fff; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow-dialog, 0 8px 24px rgba(0,0,0,.3)); border: 1px solid var(--night-line); }
+.tips-card p { margin: 0; }
+.tips-n { font-size: 11.5px; color: var(--night-muted); }
+.tips-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tips-acts button { padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.tips-skip { border: 0; background: none; color: var(--night-muted); text-decoration: underline; }
+.tips-next { border: 1px solid transparent; background: #fff; color: #0c0e13; font-weight: 650; }
+.tips-acts button:focus-visible { outline: 2px solid #b9afff; outline-offset: 2px; }
+.tips-arrow { position: absolute; width: 10px; height: 10px; background: var(--night); border: 1px solid var(--night-line); transform: rotate(45deg); }
+.tips.below .tips-arrow { top: -6px; border-right: 0; border-bottom: 0; }
+.tips.side .tips-arrow { left: -6px; top: 14px; border-top: 0; border-right: 0; }
+.tips.side-l .tips-arrow { right: -6px; top: 14px; border-bottom: 0; border-left: 0; }
+.tips.above .tips-arrow { bottom: -6px; border-left: 0; border-top: 0; }
+/* The insert point's "+" is shown while its tip is up. */
+.ins.tip-on .ins-btn { opacity: 1; }
+.ins.tip-on .ins-line { opacity: .85; }
+.bld-top .btn.tip-ring { box-shadow: 0 0 0 3px #b9afff; }

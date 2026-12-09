@@ -1,4 +1,7 @@
-/* Styles for the platform itself: dashboard and builder. Published sites use site.css. */
+/* Styles for the platform itself: dashboard and builder. Published sites use site.css.
+   Owner routes only: imported (with site.css and status.css) by app/page.tsx, app/login, app/reset and
+   app/builder layouts; boundary pages load it lazily via app/_owner/OwnerStyles.tsx. Never import it from
+   app/layout.tsx or statically from not-found/error files (that ships it to published sites). */
 /* .bld-frame (the editor's site preview) and .pv (the landing page's phone mock) repeat the light tokens,
    so pictures of a published site never pick up the dark theme. */
 :root, .bld-frame, .pv {
@@ -320,17 +323,7 @@
     color-scheme: dark;
   }
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-}
-h1, h2, h3, p { margin: 0; }
-a { color: var(--brand); }
-button, input, textarea, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Reset, body font, link colour and focus ring: app/base.css (loaded on every page, before this file). */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }
 

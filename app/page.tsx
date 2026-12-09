@@ -1,3 +1,7 @@
+// Owner-app styles (the root layout only loads app/base.css); before any component import so the order matches.
+import "./globals.css";
+import "./site.css";
+import "./status.css";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { countLeads, listSites } from "@/lib/store";

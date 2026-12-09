@@ -45,16 +45,16 @@ export const BLOCKS: BlockDef[] = [
       { key: "cta", label: l("Button text", "按钮文字"), kind: "text" },
       {
         key: "image",
-        label: l("Background image link (optional)", "背景图片链接（可选）"),
+        label: l("Background photo (optional)", "背景照片（可选）"),
         kind: "plain",
         format: "image",
       },
       {
         key: "photo",
-        label: l("Your photo link (personal sites, optional)", "您的照片链接（个人网站，可选）"),
+        label: l("Your photo (personal sites, optional)", "您的照片（个人网站，可选）"),
         kind: "plain",
         format: "image",
-        hint: l("Shown as a round photo above your greeting. Leave empty to show your initials.", "以圆形照片显示在问候语上方。留空则显示姓名缩写。"),
+        hint: l("Upload a photo, or paste a link. Shown as a round photo above your greeting; leave empty to show your initials.", "上传照片，或粘贴链接。以圆形照片显示在问候语上方；留空则显示姓名缩写。"),
       },
       {
         key: "rating",
@@ -143,7 +143,7 @@ export const BLOCKS: BlockDef[] = [
           { key: "name", label: l("Name", "姓名"), kind: "plain" },
           { key: "role", label: l("Role", "职位"), kind: "text" },
           { key: "bio", label: l("Short bio", "简介"), kind: "long" },
-          { key: "photo", label: l("Photo link (optional)", "照片链接（可选）"), kind: "plain", format: "image" },
+          { key: "photo", label: l("Photo (optional)", "照片（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: "Name", role: l("Role", "职位"), bio: l("", ""), photo: "" }),
       },
@@ -197,7 +197,7 @@ export const BLOCKS: BlockDef[] = [
         kind: "list",
         itemLabel: l("Photo", "照片"),
         fields: [
-          { key: "url", label: l("Image link", "图片链接"), kind: "plain", format: "image" },
+          { key: "url", label: l("Photo", "照片"), kind: "plain", format: "image" },
           { key: "caption", label: l("Caption", "说明文字"), kind: "text" },
         ],
         newItem: () => ({ url: "", caption: l("", "") }),
@@ -367,7 +367,7 @@ export const BLOCKS: BlockDef[] = [
         fields: [
           { key: "name", label: l("Name", "名称"), kind: "text" },
           { key: "detail", label: l("Small line (optional)", "补充说明（可选）"), kind: "text" },
-          { key: "logo", label: l("Logo image link (optional)", "标志图片链接（可选）"), kind: "plain", format: "image" },
+          { key: "logo", label: l("Logo (optional)", "标志（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: l("Licence or award", "执照或奖项"), detail: l("", ""), logo: "" }),
       },
@@ -493,10 +493,10 @@ export const BLOCKS: BlockDef[] = [
       { key: "paynow", label: l("PayNow UEN or mobile number", "PayNow UEN 或手机号码"), kind: "plain" },
       {
         key: "qr",
-        label: l("PayNow QR image link (optional)", "PayNow 收款码图片链接（可选）"),
+        label: l("PayNow QR code (optional)", "PayNow 收款码（可选）"),
         kind: "plain",
         format: "image",
-        hint: l("Save the QR from your banking app and paste a link to the image.", "从银行应用保存收款码，然后粘贴图片链接。"),
+        hint: l("Save the QR from your banking app, then upload it here, or paste a link.", "从银行应用保存收款码，然后在此上传，或粘贴链接。"),
       },
       {
         key: "methods",
@@ -596,7 +596,7 @@ export const BLOCKS: BlockDef[] = [
           { key: "name", label: l("Name", "名称"), kind: "text" },
           { key: "desc", label: l("What it is", "简介"), kind: "long" },
           { key: "url", label: l("Link (optional)", "链接（可选）"), kind: "plain", format: "link" },
-          { key: "image", label: l("Image link (optional)", "图片链接（可选）"), kind: "plain", format: "image" },
+          { key: "image", label: l("Photo (optional)", "照片（可选）"), kind: "plain", format: "image" },
         ],
         newItem: () => ({ name: l("Project name", "项目名称"), desc: l("", ""), url: "", image: "" }),
       },

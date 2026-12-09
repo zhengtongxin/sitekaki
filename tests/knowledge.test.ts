@@ -50,6 +50,33 @@ describe("siteChunks", () => {
   });
 });
 
+describe("siteChunks: URLs never enter the knowledge", () => {
+  const T = (en: string) => ({ en, zh: en });
+  const d = (): SiteDoc =>
+    ({
+      ...doc(),
+      blocks: [
+        { id: "t", type: "trust", data: { items: [{ id: "a", name: T("Licensed"), detail: T(""), logo: "https://cdn.test/logo-secret.png" }] } },
+        { id: "p", type: "payment", data: { payee: "Tembusu", paynow: "91234567", qr: "https://cdn.test/qr-secret.png" } },
+        { id: "j", type: "projects", data: { items: [{ id: "b", name: T("Site"), desc: T("Built it"), url: "https://example.test/link-secret", image: "https://cdn.test/img-secret.jpg" }] } },
+      ],
+    }) as unknown as SiteDoc;
+  it("skips image and link fields by format, whatever their label says", () => {
+    const text = siteChunks(d()).map((c) => c.text).join("\n");
+    expect(text).toContain("Licensed");
+    expect(text).toContain("Tembusu");
+    expect(text).not.toMatch(/secret|https?:/);
+  });
+  it("does not rely on the label wording", async () => {
+    const { BLOCK_MAP } = await import("../lib/blocks");
+    const fields = [...BLOCK_MAP.trust.fields, ...BLOCK_MAP.payment.fields, ...BLOCK_MAP.projects.fields];
+    const urlFields = fields.flatMap((f) => (f.kind === "list" ? f.fields ?? [] : [f])).filter((f) => f.format);
+    expect(urlFields.length).toBeGreaterThan(2);
+    // At least one image field has a label with none of the old regex's words.
+    expect(urlFields.some((f) => f.format === "image" && !/link|photo|image/i.test(f.label.en))).toBe(true);
+  });
+});
+
 describe("selectChunks", () => {
   const mk = (title: string, text: string): Chunk => ({ title, text });
   it("returns everything under budget", () => {

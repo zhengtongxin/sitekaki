@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   checkImage,
   fitWithin,
@@ -8,7 +8,9 @@ import {
   MAX_IMAGE_BYTES,
   newImagePath,
   sniffImage,
-  slugFromPath,
+  listSiteImages,
+  purgeSiteImages,
+  usedImagePaths,
   uploadError,
 } from "@/lib/images";
 import { safeUrl } from "@/lib/validate";
@@ -88,13 +90,6 @@ describe("paths", () => {
       ["shop/0123456789abcdef.jpg"],
     ]) expect(isSitePath(bad, "shop"), String(bad)).toBe(false);
   });
-  it("slugFromPath reads the editor URL", () => {
-    expect(slugFromPath("/builder/tembusu")).toBe("tembusu");
-    expect(slugFromPath("/builder/tembusu/enquiries")).toBe("tembusu");
-    expect(slugFromPath("/zzpreview/builder")).toBeNull();
-    expect(slugFromPath("/builder/../x")).toBeNull();
-    expect(slugFromPath(null)).toBeNull();
-  });
 });
 
 describe("misc", () => {
@@ -123,5 +118,76 @@ describe("misc", () => {
   it("safeUrl keeps a Supabase public URL", () => {
     const u = "https://abcd1234.supabase.co/storage/v1/object/public/site-images/shop/0123456789abcdef.jpg";
     expect(safeUrl(u)).toBe(u);
+  });
+});
+
+const URL_OF = (p: string) => `https://abc.supabase.co/storage/v1/object/public/site-images/${p}`;
+
+describe("usedImagePaths", () => {
+  it("finds the bucket's public URLs anywhere in a doc", () => {
+    const doc = {
+      blocks: [
+        { data: { image: URL_OF("shop/0123456789abcdef.jpg"), items: [{ logo: URL_OF("shop/aaaaaaaaaaaaaaaa.png") }, { nested: { deep: [URL_OF("shop/bbbbbbbbbbbbbbbb.webp")] } }] } },
+      ],
+      note: { en: `see ${URL_OF("shop/cccccccccccccccc.jpg")}?v=2 for more`, zh: "" },
+    };
+    expect([...usedImagePaths(doc)].sort()).toEqual(["shop/0123456789abcdef.jpg", "shop/aaaaaaaaaaaaaaaa.png", "shop/bbbbbbbbbbbbbbbb.webp", "shop/cccccccccccccccc.jpg"]);
+  });
+  it("ignores other buckets, other hosts' paths, malformed names, and non-docs", () => {
+    expect(usedImagePaths({ a: "https://abc.supabase.co/storage/v1/object/public/other/shop/0123456789abcdef.jpg", b: "https://x.test/shop/0123456789abcdef.jpg", c: URL_OF("shop/short.jpg"), d: URL_OF("shop/0123456789abcdef.gif") }).size).toBe(0);
+    for (const v of [null, undefined, 5, "", [], {}]) expect(usedImagePaths(v).size).toBe(0);
+  });
+  it("counts a photo once however often it is used", () => {
+    const u = URL_OF("shop/0123456789abcdef.jpg");
+    expect(usedImagePaths({ draft: [u, u], published: u }).size).toBe(1);
+  });
+  it("survives a circular value", () => {
+    const o: Record<string, unknown> = {};
+    o.self = o;
+    expect(usedImagePaths(o).size).toBe(0);
+  });
+});
+
+const files = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: String(from + i), name: `${from + i}.jpg` }));
+function fakeBucket(total: number) {
+  const all = files(total);
+  return {
+    list: vi.fn(async (_p: string, o: { limit: number; offset: number }) => ({ data: all.slice(o.offset, o.offset + o.limit), error: null })),
+    remove: vi.fn(async (paths: string[]): Promise<{ data: { name: string }[] | null; error: { message?: string } | null }> => ({ data: paths.map((name) => ({ name })), error: null })),
+  };
+}
+
+describe("listSiteImages / purgeSiteImages", () => {
+  it("reads every page", async () => {
+    const b = fakeBucket(250);
+    expect((await listSiteImages(b, "shop")).length).toBe(250);
+    expect(b.list.mock.calls.map((c) => c[1].offset)).toEqual([0, 100, 200]);
+  });
+  it("stops after an exact multiple of the page size", async () => {
+    const b = fakeBucket(100);
+    expect((await listSiteImages(b, "shop")).length).toBe(100);
+    expect(b.list).toHaveBeenCalledTimes(2);
+  });
+  it("throws the storage error", async () => {
+    await expect(listSiteImages({ list: async () => ({ data: null, error: { message: "boom" } }) }, "shop")).rejects.toMatchObject({ message: "boom" });
+  });
+  it("purge removes everything in batches of 100", async () => {
+    const b = fakeBucket(230);
+    expect(await purgeSiteImages(b, "shop")).toBe(230);
+    expect(b.remove.mock.calls.map((c) => c[0].length)).toEqual([100, 100, 30]);
+    expect(b.remove.mock.calls[0][0][0]).toBe("shop/0.jpg");
+  });
+  it("purge never throws: logs a failure, skips a missing bucket silently", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const b = fakeBucket(5);
+    b.remove.mockResolvedValueOnce({ data: null, error: { message: "denied" } });
+    expect(await purgeSiteImages(b, "shop")).toBe(0);
+    expect(err).toHaveBeenCalledTimes(1);
+    err.mockClear();
+    const gone = { list: async () => ({ data: null, error: { message: "Bucket not found" } }), remove: vi.fn() };
+    expect(await purgeSiteImages(gone, "shop")).toBe(0);
+    expect(gone.remove).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
   });
 });
