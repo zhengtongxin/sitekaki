@@ -15,8 +15,8 @@ export function validContact(v: string): boolean {
   return t.replace(/\D/g, "").length >= 7;
 }
 
-export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { slug: string; lang: Lang; inert?: boolean; personal?: boolean; /** ready-made wa.me link, offered if sending fails */ whatsapp?: string }) {
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed" | "busy">("idle");
+export default function LeadForm({ slug, lang, inert, draft, personal, whatsapp }: { slug: string; lang: Lang; inert?: boolean; /** owner draft preview: validate, but do not send */ draft?: boolean; personal?: boolean; /** ready-made wa.me link, offered if sending fails */ whatsapp?: string }) {
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "preview" | "failed" | "busy">("idle");
   const [vals, setVals] = useState({ name: "", contact: "", message: "" });
   const [errs, setErrs] = useState<Errs>({});
   const [sentTo, setSentTo] = useState("");
@@ -29,7 +29,7 @@ export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { sl
   const sending = useRef(false);
 
   useEffect(() => {
-    if (state === "sent") doneRef.current?.focus();
+    if (state === "sent" || state === "preview") doneRef.current?.focus();
   }, [state]);
 
   useEffect(() => {
@@ -57,6 +57,10 @@ export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { sl
     setErrs(next);
     if (next.name) return nameRef.current?.focus();
     if (next.contact) return contactRef.current?.focus();
+    if (draft) {
+      setState("preview");
+      return;
+    }
     const body = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     sending.current = true;
     setState("sending");
@@ -81,6 +85,16 @@ export default function LeadForm({ slug, lang, inert, personal, whatsapp }: { sl
       sending.current = false;
     }
   }
+
+  if (state === "preview")
+    return (
+      <div className="s-form-done" role="status" tabIndex={-1} ref={doneRef}>
+        <p>{st("draftNote", lang)}</p>
+        <button className="s-btn" type="button" onClick={() => setState("idle")}>
+          {st("draftBack", lang)}
+        </button>
+      </div>
+    );
 
   if (state === "sent")
     return (

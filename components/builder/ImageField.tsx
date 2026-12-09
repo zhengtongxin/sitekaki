@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import { Lang } from "@/lib/types";
 import { safeUrl } from "@/lib/validate";
 import {
@@ -11,12 +11,22 @@ import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_SIDE,
   SKIP_DOWNSCALE_BYTES,
+  editorInUse,
   StoredPhoto,
   uploadError,
   UploadError,
 } from "@/lib/images";
 import { IMG, UPLOAD_ERR } from "./strings";
 import "@/app/imagefield.css";
+
+/** What the editor gives the photo picker; absent (null) outside the editor, e.g. in tests. */
+export interface PhotoPickerApi {
+  /** Saves pending edits now; resolves when the save settles (whatever its result). */
+  flush: () => Promise<unknown>;
+  /** The live doc and every undo/redo snapshot. */
+  docs: () => readonly unknown[];
+}
+export const PhotoPicker = createContext<PhotoPickerApi | null>(null);
 
 interface Props {
   /** Slug of the site being edited; photos are stored under it. */
@@ -260,9 +270,22 @@ function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }
   const [ask, setAsk] = useState<string | null>(null);
   const base = `/api/sites/${encodeURIComponent(slug)}/images`;
 
+  const api = useContext(PhotoPicker);
+  // Photos the editor still references but the server may not know about yet: the live doc
+  // (autosave may be pending) and every undo/redo step (Ctrl+Z would bring the URL back).
+  const editorPaths = () => editorInUse(api?.docs() ?? [], slug);
+  const flush = async () => {
+    try {
+      await api?.flush();
+    } catch {
+      // A failed save still leaves the editor's own list to protect the photo.
+    }
+  };
+
   async function load() {
     setLib({ kind: "loading" });
     setAsk(null);
+    await flush();
     try {
       const r = await fetch(base, { cache: "no-store" });
       const b = await r.json().catch(() => null);
@@ -275,8 +298,10 @@ function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }
 
   async function del(p: StoredPhoto) {
     setAsk(null);
+    await flush();
     try {
-      const r = await fetch(base, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: p.path }) });
+      // `inUse` is advisory (see the route): it keeps the owner's own undo history working.
+      const r = await fetch(base, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: p.path, inUse: editorPaths() }) });
       if (r.ok || r.status === 404) {
         setLib((l) => (l.kind === "ok" ? { ...l, images: l.images.filter((x) => x.path !== p.path) } : l));
         return onSay(T("delDone"));
@@ -289,6 +314,8 @@ function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }
   }
 
   const images = lib.kind === "ok" ? lib.images : [];
+  const local = open && lib.kind === "ok" ? new Set(editorPaths()) : new Set<string>();
+  const isUsed = (p: StoredPhoto) => p.used || local.has(p.path);
   const atLimit = lib.kind === "ok" && images.length >= lib.max;
 
   return (
@@ -320,7 +347,7 @@ function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }
               <ul className="imgf-grid">
                 {images.map((p, i) => {
                   const here = p.url === value;
-                  const inUse = p.used || here;
+                  const inUse = isUsed(p) || here;
                   const n = fill(T("photoN"), { n: i + 1 });
                   return (
                     <li key={p.path} className="imgf-cell" data-here={here || undefined}>
@@ -345,7 +372,7 @@ function Library({ slug, open, setOpen, value, uiLang, disabled, onPick, onSay }
                   );
                 })}
               </ul>
-              {images.some((p) => p.used || p.url === value) && <p className="imgf-sub">{T("inUseWhy")}</p>}
+              {images.some((p) => isUsed(p) || p.url === value) && <p className="imgf-sub">{T("inUseWhy")}</p>}
             </>
           )}
         </div>

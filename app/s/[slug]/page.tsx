@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { getPublished } from "@/lib/store";
 import { Lang, pick } from "@/lib/types";
@@ -12,6 +12,15 @@ export const dynamic = "force-dynamic";
 const load = cache(getPublished);
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> };
+
+// Browser bar follows the site's own look, never the owner app's theme: the solid hero is the primary colour,
+// otherwise the page background (white, or the site-dark background from app/site.css). Same cached read as the page.
+export async function generateViewport({ params }: Pick<Props, "params">): Promise<Viewport> {
+  const doc = await load((await params).slug);
+  if (!doc) return {};
+  const primary = /^#[0-9a-fA-F]{6}$/.test(doc.theme.primary) ? doc.theme.primary : "#2563eb";
+  return { themeColor: doc.theme.hero === "solid" ? primary : doc.theme.dark ? "#101314" : "#ffffff" };
+}
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;

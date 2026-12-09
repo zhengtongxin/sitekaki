@@ -10,6 +10,11 @@ import {
   sniffImage,
   listSiteImages,
   purgeSiteImages,
+  purgeUnusedImages,
+  clientInUse,
+  editorInUse,
+  readCapped,
+  MAX_CLIENT_PATHS,
   usedImagePaths,
   uploadError,
 } from "@/lib/images";
@@ -189,5 +194,57 @@ describe("listSiteImages / purgeSiteImages", () => {
     expect(gone.remove).not.toHaveBeenCalled();
     expect(err).not.toHaveBeenCalled();
     err.mockRestore();
+  });
+});
+
+describe("purgeUnusedImages", () => {
+  it("leaves paths in `keep` in place and reports how many", async () => {
+    const b = fakeBucket(5);
+    expect(await purgeUnusedImages(b, "shop", new Set(["shop/1.jpg", "shop/3.jpg", "other/1.jpg"]))).toEqual({ removed: 3, kept: 2 });
+    expect(b.remove).toHaveBeenCalledWith(["shop/0.jpg", "shop/2.jpg", "shop/4.jpg"]);
+  });
+  it("removes nothing when everything is kept", async () => {
+    const b = fakeBucket(2);
+    expect(await purgeUnusedImages(b, "shop", new Set(["shop/0.jpg", "shop/1.jpg"]))).toEqual({ removed: 0, kept: 2 });
+    expect(b.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("clientInUse / editorInUse", () => {
+  const P = "shop/0123456789abcdef.jpg";
+  const url = (p: string) => `https://x.supabase.co/storage/v1/object/public/site-images/${p}`;
+  it("server side keeps only this folder's well-formed paths, capped", () => {
+    expect([...clientInUse([P, "other/0123456789abcdef.jpg", "shop/../x", 5, null], "shop")]).toEqual([P]);
+    expect(clientInUse("nope", "shop").size).toBe(0);
+    const many = Array.from({ length: MAX_CLIENT_PATHS + 10 }, (_, i) => `shop/${i.toString(16).padStart(16, "0")}.jpg`);
+    expect(clientInUse(many, "shop").size).toBe(MAX_CLIENT_PATHS);
+  });
+  it("editor side collects this folder's paths from every doc, deduplicated", () => {
+    const docs = [{ a: url(P) }, { b: [url(P), url("other/aaaaaaaaaaaaaaaa.png")] }, null];
+    expect(editorInUse(docs, "shop")).toEqual([P]);
+  });
+});
+
+describe("readCapped", () => {
+  const stream = (chunks: number[], onPull?: () => void) => {
+    let i = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(c) {
+        onPull?.();
+        if (i < chunks.length) c.enqueue(new Uint8Array(chunks[i++]).fill(7));
+        else c.close();
+      },
+    });
+  };
+  it("returns the whole body when it fits", async () => {
+    const out = await readCapped(stream([3, 4]), 7);
+    expect(out?.length).toBe(7);
+    expect(out?.[6]).toBe(7);
+    expect((await readCapped(null, 10))?.length).toBe(0);
+  });
+  it("gives up (null) once past the limit and stops pulling", async () => {
+    let pulls = 0;
+    expect(await readCapped(stream(Array(1000).fill(10), () => pulls++), 25)).toBeNull();
+    expect(pulls).toBeLessThan(10);
   });
 });

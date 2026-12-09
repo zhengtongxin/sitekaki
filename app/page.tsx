@@ -8,8 +8,10 @@ import { countLeads, listSites } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { parseLang, UI_COOKIE } from "@/lib/ui";
 import DashboardView from "@/components/DashboardView";
+import OwnerTheme, { ownerViewport } from "./_owner/theme";
 
 export const dynamic = "force-dynamic";
+export const viewport = ownerViewport;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ code?: string; error?: string; error_code?: string }> }) {
   // A confirmation email may land here instead of /auth/callback.
@@ -26,5 +28,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sites = await listSites();
   const leads = await countLeads(sites.map((x) => x.slug));
 
-  return <DashboardView sites={sites} leads={leads} email={user.email ?? ""} host={host} lang={lang} />;
+  return (
+    <>
+      <OwnerTheme />
+      <DashboardView sites={sites} leads={leads} email={user.email ?? ""} host={host} lang={lang} />
+    </>
+  );
 }

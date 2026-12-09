@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { anonDb, db } from "./supabase/server";
-import { IMAGE_BUCKET, purgeSiteImages } from "./images";
+import { IMAGE_BUCKET, purgeUnusedImages, usedImagePaths } from "./images";
 import { ChatLog, Lead, Site, SiteDoc } from "./types";
 import { parseDoc } from "./validate";
 
@@ -120,8 +120,42 @@ export async function setPublished(slug: string, live: boolean): Promise<"ok" | 
   return "ok";
 }
 
+/** The draft and published docs of every site the signed-in owner has (row-level security scopes it). Throws on a database error. */
+export async function listOwnerDocs(): Promise<{ slug: string; draft: unknown; published: unknown }[]> {
+  const { data, error } = await (await db()).from("sites").select("slug, draft, published_sites(doc)");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row: any) => {
+    const pub = Array.isArray(row.published_sites) ? row.published_sites[0] : row.published_sites;
+    return { slug: row.slug, draft: row.draft, published: pub?.doc ?? null };
+  });
+}
+
 /**
- * Deletes a site and, first, its uploaded photos.
+ * Removes the photos in `<slug>/` that none of the owner's sites (draft or
+ * published) references; `except` leaves one site out of that check (the one
+ * being deleted). A photo another site still shows, e.g. after "Duplicate
+ * site" copied its URL, stays in place. Best effort: never throws. If the
+ * owner's sites cannot be read, nothing is removed.
+ */
+export async function purgeSiteImages(slug: string, { except }: { except?: string } = {}): Promise<void> {
+  let keep: Set<string>;
+  try {
+    keep = usedImagePaths((await listOwnerDocs()).filter((s) => s.slug !== except).map((s) => [s.draft, s.published]));
+  } catch (e) {
+    console.error("site images cleanup skipped: could not read the owner's sites", e instanceof Error ? e.message : e);
+    return;
+  }
+  try {
+    const { kept } = await purgeUnusedImages((await db()).storage.from(IMAGE_BUCKET), slug, keep);
+    if (kept > 0) console.warn("site images cleanup kept photos another site still uses", slug, kept);
+  } catch (e) {
+    console.error("site images cleanup failed", e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * Deletes a site and, first, its uploaded photos (those no other site of the
+ * owner references).
  *
  * Order matters: the storage policies only allow list/remove for a folder whose
  * `sites` row still exists and belongs to the caller, so the photos must go
@@ -129,16 +163,13 @@ export async function setPublished(slug: string, live: boolean): Promise<"ok" | 
  * site is the caller's. Trade-off, accepted: if the row delete then fails, the
  * photos are already gone. Photo cleanup is best effort and never blocks or
  * fails the delete (failures are logged; a missing bucket is skipped silently).
+ * Anything left behind is cleared when the slug is next used (see POST /api/sites).
  */
 export async function deleteSite(slug: string): Promise<boolean> {
   const client = await db();
   const { data: own, error: findErr } = await client.from("sites").select("slug").eq("slug", slug).maybeSingle();
   if (findErr || !own) return false;
-  try {
-    await purgeSiteImages(client.storage.from(IMAGE_BUCKET), slug);
-  } catch (e) {
-    console.error("site images cleanup failed", e instanceof Error ? e.message : e);
-  }
+  await purgeSiteImages(slug, { except: slug });
   const { data, error } = await client.from("sites").delete().eq("slug", slug).select("slug");
   const ok = !error && (data?.length ?? 0) > 0;
   if (ok) forgetPublished(slug);

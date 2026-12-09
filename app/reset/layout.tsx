@@ -2,7 +2,15 @@
 import "../globals.css";
 import "../site.css";
 import "../status.css";
+import OwnerTheme, { ownerViewport } from "../_owner/theme";
+
+export const viewport = ownerViewport;
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <OwnerTheme />
+      {children}
+    </>
+  );
 }

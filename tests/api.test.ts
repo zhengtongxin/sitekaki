@@ -9,6 +9,7 @@ vi.mock("@/lib/store", () => ({
   getSite: vi.fn(async () => ({ slug: "shop" })),
   setPublished: vi.fn(async () => "ok"),
   addLead: vi.fn(async () => "ok"),
+  purgeSiteImages: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/supabase/server", () => ({ currentUser: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/lib/ai", () => ({ draftSite: vi.fn() }));
@@ -118,6 +119,21 @@ describe("POST /api/sites", () => {
     expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(409);
   });
   it("201 on success", async () => {
+    expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(201);
+  });
+  it("clears photos left in a reused slug's folder only after a successful create", async () => {
+    expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(201);
+    expect(store.purgeSiteImages).toHaveBeenCalledWith("myshop");
+    vi.mocked(store.purgeSiteImages).mockClear();
+    vi.mocked(store.createSite).mockResolvedValueOnce("taken");
+    expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(409);
+    vi.mocked(store.createSite).mockResolvedValueOnce("error");
+    expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(500);
+    expect(store.purgeSiteImages).not.toHaveBeenCalled();
+  });
+  it("a storage failure during that cleanup never fails the create", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(store.purgeSiteImages).mockRejectedValueOnce(new Error("storage down"));
     expect((await createPOST(req("POST", { name: "Shop", slug: "myshop", template: "blank" }))).status).toBe(201);
   });
   const created = () => vi.mocked(store.createSite).mock.calls[0][1];

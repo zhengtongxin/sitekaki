@@ -64,7 +64,17 @@ describe("ThemeToggle", () => {
     expect(metas[0]).not.toHaveAttribute("media");
     await user.click(screen.getByRole("button", { name: "Light" }));
     expect(Array.from(metas).map((m) => m.content)).toEqual(["#f3f4f6", "#f3f4f6"]);
-    // Note: restoring the media pair on "System" goes through the `media` IDL property, which jsdom lacks, so it is not asserted here.
+    await user.click(screen.getByRole("button", { name: "System" }));
+    expect(Array.from(metas).map((m) => m.getAttribute("media"))).toEqual(["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]);
+    expect(Array.from(metas).map((m) => m.content)).toEqual(["#f3f4f6", "#121419"]);
+  });
+
+  it("does nothing to the browser bar when the page has no theme-color meta", async () => {
+    const user = userEvent.setup();
+    render(<ThemeToggle lang="en" variant="menu" />);
+    await user.click(screen.getByRole("button", { name: "Dark" }));
+    expect(document.querySelectorAll("meta[name=theme-color]")).toHaveLength(0);
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
   });
 
   it("speaks Chinese", () => {

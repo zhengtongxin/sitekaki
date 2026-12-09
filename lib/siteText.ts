@@ -22,6 +22,8 @@ const T = {
   contactMissing: { en: "Please enter an email or phone number so we can reply.", zh: "请填写电邮或电话，以便我们回复。" },
   retryHint: { en: "Your details are still here. Check your connection and press Send again.", zh: "您填写的内容还在。请检查网络后再次点击发送。" },
   sentNext: { en: "We will reply to", zh: "我们会回复至" },
+  draftNote: { en: "This is a preview. Enquiries are not sent.", zh: "这是预览，咨询不会发送。" },
+  draftBack: { en: "Back to the form", zh: "返回表单" },
   sentAnother: { en: "Send another message", zh: "再发一条留言" },
   charsLeft: { en: "characters left", zh: "字可输入" },
   map: { en: "Open in Google Maps", zh: "在 Google 地图中打开" },

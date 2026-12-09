@@ -149,16 +149,23 @@ export async function listSiteImages(bucket: ListableBucket, slug: string): Prom
   return out;
 }
 
+type RemovableBucket = ListableBucket & { remove(paths: string[]): PromiseLike<{ data: unknown[] | null; error: { message?: string } | null }> };
+
 /**
- * Removes every file in `<slug>/`, in batches. Best effort: failures are logged,
- * never thrown; a missing bucket is skipped silently. Returns how many were removed.
+ * Removes every file in `<slug>/` whose path is not in `keep` (paths that some
+ * site still references), in batches. Best effort: failures are logged, never
+ * thrown; a missing bucket is skipped silently. Returns how many were removed
+ * and how many were left in place because `keep` lists them.
  */
-export async function purgeSiteImages(bucket: ListableBucket & { remove(paths: string[]): PromiseLike<{ data: unknown[] | null; error: { message?: string } | null }> }, slug: string): Promise<number> {
+export async function purgeUnusedImages(bucket: RemovableBucket, slug: string, keep: ReadonlySet<string>): Promise<{ removed: number; kept: number }> {
   let removed = 0;
+  let kept = 0;
   try {
-    const files = await listSiteImages(bucket, slug);
-    for (let i = 0; i < files.length; i += LIST_PAGE) {
-      const res = await bucket.remove(files.slice(i, i + LIST_PAGE).map((f) => `${slug}/${f.name}`));
+    const all = (await listSiteImages(bucket, slug)).map((f) => `${slug}/${f.name}`);
+    const doomed = all.filter((p) => !keep.has(p));
+    kept = all.length - doomed.length;
+    for (let i = 0; i < doomed.length; i += LIST_PAGE) {
+      const res = await bucket.remove(doomed.slice(i, i + LIST_PAGE));
       if (res.error) {
         if (!isBucketMissing(res.error)) console.error("site images cleanup failed", res.error.message);
         break;
@@ -168,7 +175,67 @@ export async function purgeSiteImages(bucket: ListableBucket & { remove(paths: s
   } catch (e) {
     if (!isBucketMissing(e)) console.error("site images cleanup failed", e instanceof Error ? e.message : (e as { message?: string })?.message);
   }
-  return removed;
+  return { removed, kept };
+}
+
+/** Removes every file in `<slug>/` (see purgeUnusedImages). Returns how many were removed. */
+export async function purgeSiteImages(bucket: RemovableBucket, slug: string): Promise<number> {
+  return (await purgeUnusedImages(bucket, slug, new Set())).removed;
+}
+
+/** Most paths the editor sends with a delete request as "still in my undo history". */
+export const MAX_CLIENT_PATHS = 300;
+
+/**
+ * The editor's list of `slug`'s photo paths it still references (live doc and
+ * undo/redo snapshots), as sent with DELETE. Anything malformed or outside the
+ * folder is dropped and the list is capped, so a client can never make the
+ * check expensive.
+ */
+export function clientInUse(raw: unknown, slug: string): Set<string> {
+  const out = new Set<string>();
+  if (!Array.isArray(raw)) return out;
+  for (const p of raw.slice(0, MAX_CLIENT_PATHS)) if (isSitePath(p, slug)) out.add(p);
+  return out;
+}
+
+/** The editor side of clientInUse: `slug`'s paths referenced by any of `docs`, capped. */
+export function editorInUse(docs: readonly unknown[], slug: string): string[] {
+  const prefix = `${slug}/`;
+  return [...usedImagePaths(docs)].filter((p) => p.startsWith(prefix)).slice(0, MAX_CLIENT_PATHS);
+}
+
+/**
+ * Reads a request body, giving up (null) as soon as more than `limit` bytes
+ * have arrived, so a body without Content-Length (chunked) is never buffered
+ * past the cap. The stream is cancelled on the way out.
+ */
+export async function readCapped(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | null> {
+  if (!body) return new Uint8Array(0);
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
 }
 
 /** One stored photo as the GET route reports it. */

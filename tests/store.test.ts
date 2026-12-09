@@ -303,6 +303,79 @@ describe("deleteSite removes the site's stored photos first", () => {
   });
 });
 
+describe("photo cleanup respects the owner's other sites", () => {
+  const url = (p: string) => `https://x.supabase.co/storage/v1/object/public/site-images/${p}`;
+  const A = "shop/aaaaaaaaaaaaaaaa.jpg";
+  const B = "shop/bbbbbbbbbbbbbbbb.jpg";
+  const bucket = () => ({
+    list: vi.fn(async (_p: string, o: { offset: number }) => ({ data: o.offset === 0 ? [{ id: "1", name: "aaaaaaaaaaaaaaaa.jpg" }, { id: "2", name: "bbbbbbbbbbbbbbbb.jpg" }] : [], error: null })),
+    remove: vi.fn(async (p: string[]) => ({ data: p.map((name) => ({ name })), error: null })),
+  });
+  /** `from("sites")`: the ownership select (maybeSingle), the owner's docs (awaited select), the delete. */
+  const sites = (owner: any) =>
+    from.mockImplementation(() => {
+      let deleting = false;
+      const q: any = new Proxy(() => {}, {
+        get(_t, prop) {
+          if (prop === "then") return (res: any) => Promise.resolve(deleting ? { data: [{ slug: "s" }], error: null } : owner).then(res);
+          if (prop === "maybeSingle") return () => Promise.resolve({ data: { slug: "s" }, error: null });
+          if (prop === "delete") return () => { deleting = true; return q; };
+          return () => q;
+        },
+      });
+      return q;
+    });
+  it("listOwnerDocs returns each site's draft and published doc", async () => {
+    const s = await load({});
+    sites({ data: [{ slug: "a", draft: { x: 1 }, published_sites: [{ doc: { y: 2 } }] }, { slug: "b", draft: {}, published_sites: null }], error: null });
+    expect(await s.listOwnerDocs()).toEqual([{ slug: "a", draft: { x: 1 }, published: { y: 2 } }, { slug: "b", draft: {}, published: null }]);
+    sites({ data: null, error: { message: "boom" } });
+    await expect(s.listOwnerDocs()).rejects.toThrow("boom");
+  });
+  it("deleteSite keeps photos another site (e.g. a duplicate) references, ignoring the site being deleted", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const s = await load({});
+    const b = bucket();
+    storageFrom.mockReturnValue(b);
+    sites({
+      data: [
+        { slug: "shop", draft: { a: url(A), b: url(B) }, published_sites: null },
+        { slug: "copy", draft: {}, published_sites: { doc: { hero: url(A) } } },
+      ],
+      error: null,
+    });
+    expect(await s.deleteSite("shop")).toBe(true);
+    expect(b.remove).toHaveBeenCalledWith([B]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("kept"), "shop", 1);
+  });
+  it("deleteSite removes no photos when the owner's sites cannot be read, and still deletes the row", async () => {
+    const s = await load({});
+    const b = bucket();
+    storageFrom.mockReturnValue(b);
+    sites({ data: null, error: { message: "boom" } });
+    expect(await s.deleteSite("shop")).toBe(true);
+    expect(b.remove).not.toHaveBeenCalled();
+  });
+  it("purgeSiteImages (on create) clears a reused slug's leftovers but keeps what the owner's sites, the new one included, reference", async () => {
+    const s = await load({});
+    const b = bucket();
+    storageFrom.mockReturnValue(b);
+    sites({ data: [{ slug: "shop", draft: { a: url(A) }, published_sites: null }], error: null });
+    await s.purgeSiteImages("shop");
+    expect(b.remove).toHaveBeenCalledWith([B]);
+  });
+  it("purgeSiteImages never throws on storage errors", async () => {
+    const s = await load({});
+    sites({ data: [], error: null });
+    storageFrom.mockImplementation(() => { throw new Error("storage down"); });
+    await expect(s.purgeSiteImages("shop")).resolves.toBeUndefined();
+    const b = bucket();
+    b.remove.mockRejectedValue(new Error("boom"));
+    storageFrom.mockReturnValue(b);
+    await expect(s.purgeSiteImages("shop")).resolves.toBeUndefined();
+  });
+});
+
 describe("store: misconfiguration is logged, results unchanged", () => {
   const env = { NODE_ENV: "production", SERVER_TOKEN: "short-secret-token" };
   const logged = () => vi.mocked(console.error).mock.calls.map((c) => c.join(" ")).join("\n");

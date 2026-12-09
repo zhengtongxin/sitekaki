@@ -20,6 +20,8 @@ interface Ctx {
   doc: SiteDoc;
   /** true inside the builder: links and forms are shown but do nothing */
   inert?: boolean;
+  /** true on the owner's draft preview page: the enquiry form validates but never sends */
+  draft?: boolean;
 }
 
 /** Decorative "opens elsewhere" arrow: hidden from screen readers (they would read it as "north east arrow"). */
@@ -273,7 +275,7 @@ export function RenderBlock({ block, ctx, index = 0 }: { block: Block; ctx: Ctx;
                 )}
               </ul>
             </div>
-            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} personal={doc.kind === "personal"} whatsapp={doc.whatsapp ? siteWa(doc, lang) : undefined} />
+            <LeadForm slug={ctx.slug} lang={lang} inert={ctx.inert} draft={ctx.draft} personal={doc.kind === "personal"} whatsapp={doc.whatsapp ? siteWa(doc, lang) : undefined} />
           </div>
         </Section>
       );

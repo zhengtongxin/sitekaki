@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { aiTake, createSite, getSite, listSites } from "@/lib/store";
+import { aiTake, createSite, getSite, listSites, purgeSiteImages } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { blankDoc, demoDoc, Draft, moduleDoc, personalDemoDoc, personalDoc } from "@/lib/seed";
 import { MODULES } from "@/lib/blocks";
@@ -83,5 +83,13 @@ export async function POST(req: Request) {
   const result = await createSite(slug, doc);
   if (result === "taken") return NextResponse.json({ error: "taken" }, { status: 409 });
   if (result === "error") return NextResponse.json({ error: "failed" }, { status: 500 });
+  // Slug reuse: photo cleanup on delete is best effort, so `<slug>/` may still hold an earlier
+  // site's files. Now that the caller owns the row, the storage policies let them clear what none
+  // of their sites (this new one included, e.g. a copy) references. Never fails the create.
+  try {
+    await purgeSiteImages(slug);
+  } catch (e) {
+    console.error("site images cleanup failed", e instanceof Error ? e.message : e);
+  }
   return NextResponse.json({ slug, ai, ...(photos ? { photos } : {}) }, { status: 201 });
 }

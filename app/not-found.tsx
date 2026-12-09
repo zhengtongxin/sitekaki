@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { parseLang, UI_COOKIE } from "@/lib/ui";
 import Icon from "@/components/Icon";
 import OwnerStyles from "./_owner/OwnerStyles";
+import OwnerTheme from "./_owner/theme";
 
 const T = {
   en: { h: "Page not found", p: "The page you are looking for does not exist or has moved.", a: "Back to home" },

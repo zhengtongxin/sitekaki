@@ -64,5 +64,7 @@ export function useHistory(doc: SiteDoc, setDoc: Dispatch<SetStateAction<SiteDoc
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [step]);
-  return { can, step };
+  /** Every undo/redo snapshot (not the current doc): states a step can bring back, e.g. for the photo picker's "in use" check. */
+  const snapshots = useCallback((): SiteDoc[] => [...hist.current.past, ...hist.current.future], []);
+  return { can, step, snapshots };
 }

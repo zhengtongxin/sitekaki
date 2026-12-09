@@ -147,7 +147,7 @@ export const IMG = {
   use: { en: "Use this photo", zh: "使用此照片" },
   current: { en: "In this field", zh: "当前使用" },
   inUse: { en: "In use", zh: "使用中" },
-  inUseWhy: { en: "A section on your site uses this photo. Remove it from that section first, then it can be deleted.", zh: "您网站的某个区块正在使用此照片。请先从该区块移除，然后才能删除。" },
+  inUseWhy: { en: "A section of this site, another of your sites, or a change you can still undo uses this photo. Remove it there first, then it can be deleted.", zh: "此网站的某个区块、您的其他网站或可撤销的更改仍在使用此照片。请先在那里移除，然后才能删除。" },
   del: { en: "Delete", zh: "删除" },
   delLabel: { en: "Delete this photo from storage", zh: "从存储中删除此照片" },
   delAsk: { en: "Delete for good?", zh: "确定永久删除？" },

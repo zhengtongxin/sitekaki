@@ -8,14 +8,14 @@ const bucket = {
 };
 const from = vi.fn(() => bucket);
 
-vi.mock("@/lib/store", () => ({ getSite: vi.fn(async () => ({ slug: "shop" })) }));
+vi.mock("@/lib/store", () => ({ getSite: vi.fn(async () => ({ slug: "shop" })), listOwnerDocs: vi.fn(async () => []) }));
 vi.mock("@/lib/supabase/server", () => ({
   currentUser: vi.fn(async () => ({ id: "u1" })),
   db: vi.fn(async () => ({ storage: { from } })),
 }));
 vi.mock("@/lib/rateLimit", async (orig) => ({ ...(await orig<typeof import("@/lib/rateLimit")>()), allow: vi.fn(() => true) }));
 
-import { getSite } from "@/lib/store";
+import { getSite, listOwnerDocs } from "@/lib/store";
 import { currentUser } from "@/lib/supabase/server";
 import { allow } from "@/lib/rateLimit";
 import { DELETE, GET, POST } from "@/app/api/sites/[slug]/images/route";
@@ -220,6 +220,128 @@ describe("DELETE refuses a photo that is still in use", () => {
     const res = await DELETE(del({ path: P }), ctx());
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "in_use" });
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+});
+
+const PUB = (p: string) => `https://x.supabase.co/storage/v1/object/public/site-images/${p}`;
+
+describe("DELETE: other sites and the editor's own history", () => {
+  const P = "shop/0123456789abcdef.jpg";
+  it("409 when another of the owner's sites (e.g. a duplicate) references the photo, draft or published", async () => {
+    vi.mocked(listOwnerDocs).mockResolvedValueOnce([{ slug: "shop", draft: {}, published: null }, { slug: "copy", draft: { blocks: [{ data: { image: PUB(P) } }] }, published: null }]);
+    expect((await DELETE(del({ path: P }), ctx())).status).toBe(409);
+    vi.mocked(listOwnerDocs).mockResolvedValueOnce([{ slug: "copy", draft: {}, published: { blocks: [{ data: { image: PUB(P) } }] } }]);
+    expect((await DELETE(del({ path: P }), ctx())).status).toBe(409);
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+  it("refuses (500) rather than deletes when the owner's sites cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listOwnerDocs).mockRejectedValueOnce(new Error("db down"));
+    expect((await DELETE(del({ path: P }), ctx())).status).toBe(500);
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+  it("409 when the editor's inUse list (live doc + undo/redo) names it; junk entries are ignored", async () => {
+    const res = await DELETE(del({ path: P, inUse: [P] }), ctx());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "in_use" });
+    expect(bucket.remove).not.toHaveBeenCalled();
+    for (const inUse of [["other/0123456789abcdef.jpg"], [123, null, {}], "shop/0123456789abcdef.jpg", null]) {
+      expect((await DELETE(del({ path: P, inUse }), ctx())).status, JSON.stringify(inUse)).toBe(200);
+    }
+  });
+  it("only the first 300 entries of inUse are looked at", async () => {
+    const filler = Array.from({ length: 300 }, (_, i) => `shop/${i.toString(16).padStart(16, "0")}.jpg`);
+    expect((await DELETE(del({ path: P, inUse: [...filler, P] }), ctx())).status).toBe(200);
+  });
+});
+
+describe("GET marks photos another site uses", () => {
+  it("used includes references from the owner's other sites; falls back to this site if they cannot be read", async () => {
+    const A = "shop/aaaaaaaaaaaaaaaa.jpg";
+    const files = [{ id: "1", name: "aaaaaaaaaaaaaaaa.jpg", created_at: null }];
+    const get = () => new Request(`https://${HOST}/api/sites/shop/images`, { headers: { host: HOST } });
+    vi.mocked(listOwnerDocs).mockResolvedValueOnce([{ slug: "copy", draft: { x: PUB(A) }, published: null }]);
+    bucket.list.mockResolvedValueOnce({ data: files, error: null });
+    expect((await (await GET(get(), ctx())).json()).images[0]).toMatchObject({ path: A, used: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(listOwnerDocs).mockRejectedValueOnce(new Error("db down"));
+    bucket.list.mockResolvedValueOnce({ data: files, error: null });
+    const res = await GET(get(), ctx());
+    expect(res.status).toBe(200);
+    expect((await res.json()).images[0]).toMatchObject({ path: A, used: false });
+  });
+});
+
+describe("POST without Content-Length (chunked) and the quota race", () => {
+  /** The multipart body of `fd`, streamed in `size`-byte chunks with no Content-Length; counts pulls. */
+  async function chunked(fd: FormData, size = 16 * 1024, extra = 0) {
+    const enc = new Response(fd);
+    const type = enc.headers.get("content-type")!;
+    const bytes = new Uint8Array(await enc.arrayBuffer());
+    let at = 0;
+    const stats = { pulls: 0, sent: 0 };
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        stats.pulls++;
+        if (at < bytes.length) {
+          const part = bytes.subarray(at, at + size);
+          at += part.length;
+          stats.sent += part.length;
+          c.enqueue(part);
+        } else if (extra > 0) {
+          extra--;
+          stats.sent += size;
+          c.enqueue(new Uint8Array(size));
+        } else c.close();
+      },
+    });
+    const req = new Request(`https://${HOST}/api/sites/shop/images`, { method: "POST", body, headers: { origin: `https://${HOST}`, host: HOST, "content-type": type }, duplex: "half" } as RequestInit);
+    expect(req.headers.get("content-length")).toBeNull();
+    return { req, stats };
+  }
+  const form = (f: Blob) => {
+    const fd = new FormData();
+    fd.append("file", f);
+    return fd;
+  };
+  it("a normal chunked upload still works", async () => {
+    const { req } = await chunked(form(jpeg()), 4);
+    expect((await POST(req, ctx())).status).toBe(201);
+    expect(bucket.upload).toHaveBeenCalledTimes(1);
+  });
+  it("an endless chunked body is cut off at the cap (413), not buffered", async () => {
+    // A small valid part followed by 1000 x 16 KB (~16 MB) of junk that never ends the multipart body.
+    const { req, stats } = await chunked(form(jpeg()), 16 * 1024, 1000);
+    const res = await POST(req, ctx());
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    expect(stats.sent).toBeLessThan(MAX_IMAGE_BYTES + 64 * 1024 + 64 * 1024);
+    expect(bucket.upload).not.toHaveBeenCalled();
+  });
+  it("an over-size file in a chunked body is refused", async () => {
+    const big = new Uint8Array(MAX_IMAGE_BYTES + 1);
+    big.set(JPEG);
+    const { req } = await chunked(form(jpeg(big)));
+    expect((await POST(req, ctx())).status).toBe(413);
+    expect(bucket.upload).not.toHaveBeenCalled();
+  });
+  it("when a simultaneous upload won the last slot, the recount removes this file and answers quota", async () => {
+    const files = (n: number) => ({ data: Array.from({ length: n }, (_, i) => ({ id: String(i), name: `${i}.jpg` })), error: null });
+    bucket.list.mockResolvedValueOnce(files(MAX_SITE_IMAGES - 1)).mockResolvedValueOnce(files(MAX_SITE_IMAGES + 1));
+    const res = await POST(post(jpeg()), ctx());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "quota" });
+    const path = bucket.upload.mock.calls[0][0];
+    expect(bucket.remove).toHaveBeenCalledWith([path]);
+  });
+  it("exactly at the limit after upload is fine; a failed recount keeps the upload", async () => {
+    const files = (n: number) => ({ data: Array.from({ length: n }, (_, i) => ({ id: String(i), name: `${i}.jpg` })), error: null });
+    bucket.list.mockResolvedValueOnce(files(MAX_SITE_IMAGES - 1)).mockResolvedValueOnce(files(MAX_SITE_IMAGES));
+    expect((await POST(post(jpeg()), ctx())).status).toBe(201);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    bucket.list.mockResolvedValueOnce(files(0)).mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    expect((await POST(post(jpeg()), ctx())).status).toBe(201);
     expect(bucket.remove).not.toHaveBeenCalled();
   });
 });

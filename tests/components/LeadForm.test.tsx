@@ -107,4 +107,30 @@ describe("LeadForm", () => {
     screen.getByRole("button", { name: "Send message" }).click();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("draft mode validates, then shows the preview note and never calls the API", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<LeadForm slug="shop" lang="en" draft />);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(screen.getByText("Please enter your name.")).toBeInTheDocument();
+    await fill(user, "Ana", "ana@example.com", "Hello");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("This is a preview. Enquiries are not sent.");
+    expect(screen.queryByText("Your message has been sent.")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Back to the form" }));
+    expect(screen.getByLabelText(/^Your name/)).toHaveValue("Ana");
+  });
+
+  it("draft mode shows the note in 中文", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn());
+    render(<LeadForm slug="shop" lang="zh" draft />);
+    await user.type(screen.getByLabelText(/^(姓名|您的姓名)/), "Ana");
+    await user.type(screen.getByLabelText(/^(电话或电邮|电邮或电话)/), "ana@example.com");
+    await user.click(screen.getByRole("button", { name: /发送/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("这是预览，咨询不会发送。");
+  });
 });

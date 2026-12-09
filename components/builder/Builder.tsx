@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { closestCenter, CollisionDetection, DndContext, DragEndEvent, DragOverEvent, DragOverlay, DragStartEvent, KeyboardSensor, PointerSensor, pointerWithin, useSensor, useSensors } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BLOCK_MAP } from "@/lib/blocks";
@@ -20,6 +20,7 @@ import { usePreviewScale } from "./usePreviewScale";
 import { usePhone } from "./useBuilderLayout";
 import { useStableCallbacks } from "./useStable";
 import TopBar from "./TopBar";
+import { PhotoPicker, PhotoPickerApi } from "./ImageField";
 import SharePanel from "@/components/SharePanel";
 import Palette from "./Palette";
 import Canvas, { CanvasActions } from "./Canvas";
@@ -36,6 +37,15 @@ const POINTER = { activationConstraint: { distance: 8 } };
 const KEYBOARD = { coordinateGetter: sortableKeyboardCoordinates };
 
 /** The site editor: owns the draft and the editor state, and composes the top bar, palette, canvas and side panel. */
+const noopSubscribe = () => () => {};
+function readImportFlag(slug: string): boolean {
+  try {
+    return !!sessionStorage.getItem(`sk-import:${slug}`);
+  } catch {
+    return false;
+  }
+}
+
 export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site; uiLang: Lang; host: string; aiFellBack?: boolean }) {
   const slug = site.slug;
   const [doc, setDoc] = useState<SiteDoc>(site.draft);
@@ -67,14 +77,10 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [helpOpen, setHelpOpen] = useState(false);
   const [tipsRun, setTipsRun] = useState(0);
   // First-run tips stay out of the way when the editor was opened to run the AI import or after an AI fallback.
-  const [tipsOff, setTipsOff] = useState(() => {
-    if (aiFellBack) return true;
-    try {
-      return typeof window !== "undefined" && !!sessionStorage.getItem(`sk-import:${site.slug}`);
-    } catch {
-      return false;
-    }
-  });
+  // sessionStorage is client-only: the server snapshot is false, then the client reads the flag after hydration.
+  const importing = useSyncExternalStore(noopSubscribe, () => readImportFlag(site.slug), () => false);
+  const [tipsForced, setTipsForced] = useState(false); // "Show the tips again" overrides the import flag
+  const tipsOff = (!!aiFellBack || importing) && !tipsForced;
 
   // Autosave shortly after the owner stops making changes.
   const { save, saveNow, docRef } = useAutosave(slug, doc);
@@ -87,6 +93,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     setUndo(null);
     setSel((s) => (s && next.blocks.some((b) => b.id === s) ? s : null));
   });
+
+  // The photo picker flushes pending edits before it lists or deletes, and treats photos in the
+  // live doc and in any undo/redo step as in use (the server only sees the saved copies).
+  const snapshots = history.snapshots;
+  const photoPicker = useMemo<PhotoPickerApi>(() => ({ flush: saveNow, docs: () => [docRef.current, ...snapshots()] }), [saveNow, docRef, snapshots]);
 
   const ops = useSectionOps({
     doc,
@@ -271,6 +282,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const selIndex = selected ? doc.blocks.findIndex((b) => b.id === selected.id) : -1;
 
   return (
+    <PhotoPicker.Provider value={photoPicker}>
     <DndContext id="builder" sensors={sensors} collisionDetection={collision} onDragStart={dnd.start} onDragOver={dnd.over} onDragEnd={dnd.end} onDragCancel={dnd.cancel}>
       <div className={`bld${phone ? " m" : ""}${phone && selected && mtab === "page" ? " m-sel" : ""}`} data-mtab={mtab} lang={uiLang === "zh" ? "zh-Hans" : "en"} onKeyDown={ops.onSectionKey}>
         <p className="sr-only" aria-live="polite" aria-atomic="true">{ops.said.text}{ops.said.n % 2 ? "​" : ""}</p>
@@ -407,7 +419,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           onClose={() => setHelpOpen(false)}
           onTipsAgain={() => {
             resetTips();
-            setTipsOff(false);
+            setTipsForced(true);
             setHelpOpen(false);
             setTipsRun((n) => n + 1);
           }}
@@ -445,5 +457,6 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         />
       )}
     </DndContext>
+    </PhotoPicker.Provider>
   );
 }

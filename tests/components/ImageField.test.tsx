@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import ImageField from "@/components/builder/ImageField";
+import ImageField, { PhotoPicker, PhotoPickerApi } from "@/components/builder/ImageField";
 
 /** Minimal XMLHttpRequest stand-in: answers every upload with the given status and JSON body. */
 function stubXhr(status: number, body: unknown) {
@@ -104,5 +104,58 @@ describe("ImageField", () => {
     expect(onChange).toHaveBeenCalledWith("");
     expect(screen.getByRole("button", { name: "Replace photo" })).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent("Photo removed.");
+  });
+});
+
+describe("ImageField photo picker", () => {
+  const base = "https://x.supabase.co/storage/v1/object/public/site-images/";
+  const A = "shop/aaaaaaaaaaaaaaaa.jpg";
+  const B = "shop/bbbbbbbbbbbbbbbb.jpg";
+  const photo = (path: string) => ({ path, url: base + path, used: false, createdAt: null, size: 1 });
+
+  function pickerSetup(docs: unknown[]) {
+    const order: string[] = [];
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      order.push(init?.method ?? "GET");
+      if (init?.method === "DELETE") return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      return new Response(JSON.stringify({ images: [photo(A), photo(B)], max: 60 }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const api: PhotoPickerApi = {
+      flush: vi.fn(async () => {
+        order.push("flush");
+        return true;
+      }),
+      docs: () => docs,
+    };
+    const user = userEvent.setup();
+    render(
+      <PhotoPicker.Provider value={api}>
+        <ImageField slug="shop" id="img1" label="Photo" value="" uiLang="en" onChange={vi.fn()} />
+      </PhotoPicker.Provider>,
+    );
+    return { user, api, fetchMock, order };
+  }
+
+  it("saves pending edits before listing, and marks a photo only an undo step still uses as in use", async () => {
+    // A is in an undo snapshot only (the server's saved copy no longer has it).
+    const { user, order } = pickerSetup([{ blocks: [] }, { blocks: [{ data: { image: base + A } }] }]);
+    await user.click(screen.getByText("Choose from uploaded photos"));
+    await screen.findByText("2 of 60 photos");
+    expect(order).toEqual(["flush", "GET"]);
+    expect(screen.queryByRole("button", { name: "Delete this photo from storage: Photo 1" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete this photo from storage: Photo 2" })).toBeInTheDocument();
+    expect(screen.getAllByText("In use").length).toBeGreaterThan(0);
+  });
+
+  it("delete flushes first and sends the editor's in-use list with the request", async () => {
+    const { user, fetchMock, order } = pickerSetup([{ blocks: [{ data: { image: base + A } }] }, { other: base + "elsewhere/cccccccccccccccc.jpg" }]);
+    await user.click(screen.getByText("Choose from uploaded photos"));
+    await user.click(await screen.findByRole("button", { name: "Delete this photo from storage: Photo 2" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(order).toEqual(["flush", "GET", "flush", "DELETE"]));
+    const init = fetchMock.mock.calls.find((c) => c[1]?.method === "DELETE")![1]!;
+    expect(JSON.parse(String(init.body))).toEqual({ path: B, inUse: [A] });
+    expect(await screen.findByText("Photo deleted.")).toBeInTheDocument();
   });
 });

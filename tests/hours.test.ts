@@ -59,6 +59,11 @@ describe("parseTimes", () => {
     ["上午9点至晚上10点", [{ open: 9 * H, close: 22 * H }]],
     ["上午9点 - 下午6点30分", [{ open: 9 * H, close: 18 * H + 30 }]],
     ["早上8点半 - 晚上9点", [{ open: 8 * H + 30, close: 21 * H }]],
+    ["9:00 - 17:00", [{ open: 9 * H, close: 17 * H }]],
+    ["12:00-02:00", [{ open: 12 * H, close: 26 * H }]],
+    ["10pm – 11am", [{ open: 22 * H, close: 35 * H }]],
+    ["下午6点至凌晨2点", [{ open: 18 * H, close: 26 * H }]],
+    ["9am – 6pm, 7pm – 11:30pm", [{ open: 9 * H, close: 18 * H }, { open: 19 * H, close: 23 * H + 30 }]],
     ["24 hours", [{ open: 0, close: 24 * H }]],
     ["24小时", [{ open: 0, close: 24 * H }]],
     ["Closed", []],
@@ -66,7 +71,11 @@ describe("parseTimes", () => {
     ["Closed / 休息", []],
   ])("%s", (text, expected) => expect(parseTimes(text)).toEqual(expected));
 
-  it.each(["", "9-6", "9 – 18", "9am – late", "By appointment", "9am", "13am – 2pm", "9am – 9am", "9am – 6am", "9:75am – 5pm", "10am – 4pm (lunch 1-2)", "Closed on public holidays"])(
+  it.each(["", "9-6", "9 – 18", "9am – late", "By appointment", "9am", "13am – 2pm", "9am – 9am", "9am – 6am", "9:75am – 5pm", "10am – 4pm (lunch 1-2)", "Closed on public holidays",
+    // ambiguous: bare or mixed ranges whose close is not after the open, or unmarked times that could be am or pm
+    "12:30 - 9:30", "12pm-9:30", "12:30 - 9:30pm", "9 - 5pm", "9 – 5", "9:00 - 5pm", "9:00 - 5:00", "1:00 - 5:00", "9:00 - 12:30", "09:00 - 5:00", "9am - 17:00", "12:30pm - 09:30",
+    // overnight needs both ends marked; and a sensible shape
+    "6pm - 02:00", "18:00 - 2am", "2pm – 1pm", "09:00-02:00", "晚上6点 - 2:00"])(
     "rejects %j (never guess)",
     (text) => expect(parseTimes(text)).toBeNull(),
   );

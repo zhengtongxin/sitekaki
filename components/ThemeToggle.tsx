@@ -5,14 +5,14 @@ import { Lang } from "@/lib/types";
 
 /**
  * Light / dark / system theme for the owner's screens (not published sites).
- * The choice lives in localStorage; app/layout.tsx applies it before first paint
+ * The choice lives in localStorage; app/_owner/theme.tsx applies it before first paint
  * with a tiny inline script that reads the same key, so keep THEME_KEY in step with it.
  */
 export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "sk-theme";
 const ORDER: ThemeChoice[] = ["system", "light", "dark"];
 const EVENT = "sk-theme";
-// Browser bar colours: the light and dark page background (app/layout.tsx viewport.themeColor).
+// Browser bar colours: the light and dark page background (app/_owner/theme.tsx ownerViewport).
 const BAR = { light: "#f3f4f6", dark: "#121419" };
 
 const T = {
@@ -34,12 +34,14 @@ function apply(t: ThemeChoice) {
   if (t === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", t);
   // Keep the browser bar in step with an explicit choice; "system" restores the media-based pair.
+  // No theme-color meta (published sites, boundary pages): nothing to do.
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
-    if (!m.dataset.media) m.dataset.media = m.media || "";
-    if (t === "system") m.media = m.dataset.media;
+    if (m.dataset.media === undefined) m.dataset.media = m.getAttribute("media") ?? "";
+    const media = m.dataset.media;
+    if (t === "system" && media) m.setAttribute("media", media);
     else m.removeAttribute("media");
-    if (m.dataset.media.includes("dark")) m.content = t === "light" ? BAR.light : BAR.dark;
-    else m.content = t === "dark" ? BAR.dark : BAR.light;
+    if (media.includes("dark")) m.setAttribute("content", t === "light" ? BAR.light : BAR.dark);
+    else m.setAttribute("content", t === "dark" ? BAR.dark : BAR.light);
   });
 }
 
