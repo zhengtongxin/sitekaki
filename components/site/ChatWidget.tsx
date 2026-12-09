@@ -4,7 +4,6 @@ import { useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { Lang } from "@/lib/types";
 import { st } from "@/lib/siteText";
-import "@/app/chat.css";
 
 interface Props {
   /** one person's own site: "Ask me" instead of "Ask us" */

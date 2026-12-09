@@ -1,6 +1,5 @@
 "use client";
 
-import "@/app/leadform.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { Lang } from "@/lib/types";
 import { st } from "@/lib/siteText";

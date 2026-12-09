@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Field } from "@/lib/blocks";
 import { L, Lang, newId, pick } from "@/lib/types";
 import { ui } from "@/lib/ui";
-import { linkUrl, safeUrl } from "@/lib/validate";
+import { linkUrl } from "@/lib/validate";
 import Icon from "@/components/Icon";
+import ImageField from "./ImageField";
 import "@/app/inspector.css";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -71,7 +72,7 @@ function ListField({ f, label, items, uiLang, id, setItems }: { f: Field; label:
     const row = q(`[data-row="${CSS.escape(p.id)}"]`);
     if (!row) return;
     let target: HTMLElement | null = null;
-    if (p.kind === "first") target = row.querySelector<HTMLElement>("[data-body] input:not([type=checkbox]), [data-body] textarea, [data-body] select");
+    if (p.kind === "first") target = row.querySelector<HTMLElement>("[data-body] input:not([type=checkbox]):not([type=file]), [data-body] textarea, [data-body] select, [data-body] .imgf-pick");
     else if (p.kind === "toggle") target = row.querySelector<HTMLElement>("[data-toggle]");
     else {
       const a = row.querySelector<HTMLButtonElement>(`[data-act="${p.kind}"]`);
@@ -186,10 +187,15 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
           );
         }
 
+        if (f.kind === "plain" && f.format === "image") {
+          return (
+            <ImageField key={f.key} id={id} label={label} hint={f.hint ? pick(f.hint, uiLang) : undefined} value={String(v ?? "")} uiLang={uiLang} onChange={(s) => onChange(f.key, s)} />
+          );
+        }
+
         if (f.kind === "plain") {
           const text = String(v ?? "");
-          const bad = !!f.format && text.trim() !== "" && (f.format === "image" ? !/^(https:\/\/|\/(?!\/))/i.test(safeUrl(text)) : linkUrl(text) === "");
-          const goodImage = f.format === "image" && text.trim() !== "" && !bad;
+          const bad = !!f.format && text.trim() !== "" && linkUrl(text) === "";
           const errId = `${id}-error`;
           return (
             <div className="field" key={f.key}>
@@ -206,14 +212,8 @@ export default function FieldsEditor({ fields, data, uiLang, onChange, idPrefix 
               <Counter len={text.length} max={600} uiLang={uiLang} />
               {bad && (
                 <small id={errId} className="form-error" role="alert">
-                  {uiLang === "zh"
-                    ? f.format === "image" ? "请填写以 https:// 开头的图片链接。" : "请填写有效的网址、电邮或电话链接。"
-                    : f.format === "image" ? "Enter an image link starting with https://." : "Enter a valid web address, email or phone link."}
+                  {uiLang === "zh" ? "请填写有效的网址、电邮或电话链接。" : "Enter a valid web address, email or phone link."}
                 </small>
-              )}
-              {goodImage && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={safeUrl(text)} alt="" loading="lazy" width={48} height={48} style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }} />
               )}
               {f.hint && <small>{pick(f.hint, uiLang)}</small>}
             </div>

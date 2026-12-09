@@ -45,6 +45,16 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ],
       },
+      // Files from /public are served with max-age=0 by default, so every visit revalidates them.
+      // Icons and the demo images change rarely: let browsers reuse them for a day.
+      {
+        source: "/:file(icon.svg|favicon.ico)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/demo/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
     ];
   },
 };

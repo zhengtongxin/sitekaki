@@ -118,3 +118,53 @@ export const CB2 = {
   greetingMissing: { en: "Missing", zh: "缺少" },
   itemsOf: { en: "{n} {x}", zh: "{x} {n} 项" },
 };
+
+/** Photo upload (ImageField). */
+export const IMG = {
+  upload: { en: "Upload photo", zh: "上传照片" },
+  replace: { en: "Replace photo", zh: "更换照片" },
+  drop: { en: "or drop a JPEG, PNG or WebP here", zh: "或将 JPEG、PNG、WebP 照片拖到这里" },
+  dropNow: { en: "Drop the photo to upload it", zh: "松开即可上传照片" },
+  preparing: { en: "Preparing photo…", zh: "正在处理照片…" },
+  uploading: { en: "Uploading…", zh: "正在上传…" },
+  done: { en: "Photo uploaded.", zh: "照片已上传。" },
+  removed: { en: "Photo removed.", zh: "照片已移除。" },
+  remove: { en: "Remove", zh: "移除" },
+  removeLabel: { en: "Remove photo", zh: "移除照片" },
+  pasteLink: { en: "or paste a link", zh: "或粘贴图片链接" },
+  linkLabel: { en: "Image link (https://…)", zh: "图片链接（https://…）" },
+  badLink: { en: "Enter an image link starting with https://.", zh: "请填写以 https:// 开头的图片链接。" },
+  preview: { en: "Current photo", zh: "当前照片" },
+  dismiss: { en: "Dismiss", zh: "关闭" },
+};
+
+/** Why an upload failed (keys match UploadError in lib/images.ts). */
+export const UPLOAD_ERR = {
+  too_large: { en: "That photo is too large. Use one under 2 MB, or a smaller photo.", zh: "照片太大。请使用小于 2 MB 的照片。" },
+  type: { en: "That file is not a photo we can use. Use a JPEG, PNG or WebP.", zh: "无法使用此文件。请使用 JPEG、PNG 或 WebP 照片。" },
+  quota: { en: "This site already has 60 photos, the most it can keep.", zh: "此网站已有 60 张照片，已达上限。" },
+  auth: { en: "You are signed out. Sign in again to upload photos.", zh: "您已退出登录。请重新登录后再上传照片。" },
+  storage_off: { en: "Photo upload is not switched on for this site yet. Paste a link instead.", zh: "此网站尚未开启照片上传。请改为粘贴图片链接。" },
+  busy: { en: "Too many uploads at once. Wait a minute and try again.", zh: "上传过于频繁，请稍候一分钟再试。" },
+  failed: { en: "Upload failed. Check your connection and try again.", zh: "上传失败，请检查网络后重试。" },
+};
+
+/** Sharing a live site: the share panel, its buttons and the printed counter sign. */
+export const SHARE = {
+  share: { en: "Share", zh: "分享" },
+  title: { en: "Share your site", zh: "分享您的网站" },
+  intro: { en: "Send the link to customers or put the QR code on your counter.", zh: "把链接发给顾客，或把二维码放在柜台上。" },
+  address: { en: "Your site address", zh: "您的网站地址" },
+  copy: { en: "Copy", zh: "复制" },
+  copied: { en: "Copied", zh: "已复制" },
+  copiedSay: { en: "Link copied", zh: "链接已复制" },
+  copyFailed: { en: "Could not copy. Select the address and copy it.", zh: "无法复制，请选中网址后手动复制。" },
+  whatsapp: { en: "Share on WhatsApp", zh: "通过 WhatsApp 分享" },
+  more: { en: "Share…", zh: "分享…" },
+  qr: { en: "QR code for", zh: "二维码：" },
+  download: { en: "Download QR (PNG)", zh: "下载二维码（PNG）" },
+  print: { en: "Print a counter sign", zh: "打印柜台告示" },
+  scan: { en: "Scan to visit our site", zh: "扫码访问我们的网站" },
+  close: { en: "Close", zh: "关闭" },
+  failed: { en: "Could not make the QR code for this address.", zh: "无法为此网址生成二维码。" },
+};

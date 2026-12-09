@@ -7,9 +7,10 @@ import { liveUrl, ui } from "@/lib/ui";
 import UiLangToggle from "@/components/UiLangToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import Icon from "@/components/Icon";
+import { ShareIcon } from "@/components/SharePanel";
 import type { SaveState } from "./useAutosave";
 import { useTopBarLevel } from "./useBuilderLayout";
-import { DEVICE_LABEL, HIST, MORE, Tab, ZOOM_LABEL } from "./strings";
+import { DEVICE_LABEL, HIST, MORE, SHARE, Tab, ZOOM_LABEL } from "./strings";
 
 export interface TopBarProps {
   slug: string;
@@ -21,7 +22,7 @@ export interface TopBarProps {
   history: { can: { undo: boolean; redo: boolean }; locked: boolean; step: (dir: -1 | 1) => void };
   view: { pv: Lang; setPv: (l: Lang) => void; device: "desktop" | "phone"; setDevice: (d: "desktop" | "phone") => void; scaled: boolean; zoom: number };
   panel: { tab: Tab; selected: boolean; chatOn: boolean; openBuild: () => void; openAi: () => void };
-  publish: { live: boolean; dirty: boolean; publishing: boolean; onCheck: () => void };
+  publish: { live: boolean; dirty: boolean; publishing: boolean; onCheck: () => void; onShare: () => void };
   more: [boolean, Dispatch<SetStateAction<boolean>>];
 }
 
@@ -68,6 +69,12 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         <Icon name="external" size={16} />{!compact && <span>{ui("viewLive", uiLang)}</span>}
       </a>
     ) : null;
+  const shareBtn = (compact: boolean) =>
+    live && host ? (
+      <button type="button" className="btn" onClick={() => { setMoreOpen(false); publish.onShare(); }} {...(compact ? { "aria-label": pick(SHARE.share, uiLang), title: pick(SHARE.share, uiLang) } : {})}>
+        <ShareIcon />{!compact && <span>{pick(SHARE.share, uiLang)}</span>}
+      </button>
+    ) : null;
   const { tab, selected, chatOn, openBuild, openAi } = panel;
   const saveLabel = ui(save === "failed" ? "saveFailed" : save, uiLang);
 
@@ -109,6 +116,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
         )}
         {L < 2 && enquiriesLink(L >= 1)}
         {L < 2 && liveLink(L >= 1)}
+        {L < 2 && shareBtn(L >= 1)}
         {/* Always mounted so the button keeps focus while the bar re-measures. */}
         <div className="bld-more" ref={moreRef} hidden={L < 2} onBlur={(e) => { if (moreOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMoreOpen(false); }}>
             <button
@@ -135,6 +143,7 @@ export default function TopBar({ slug, host, uiLang, phone, name, save, history,
                   <ThemeToggle lang={uiLang} variant="menu" />
                   {enquiriesLink(false)}
                   {liveLink(false)}
+                  {shareBtn(false)}
                 </>
               )}
             </div>

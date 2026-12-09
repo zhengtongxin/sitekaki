@@ -20,6 +20,7 @@ import { usePreviewScale } from "./usePreviewScale";
 import { usePhone } from "./useBuilderLayout";
 import { useStableCallbacks } from "./useStable";
 import TopBar from "./TopBar";
+import SharePanel from "@/components/SharePanel";
 import Palette from "./Palette";
 import Canvas, { CanvasActions } from "./Canvas";
 import SidePanel, { PanelView } from "./SidePanel";
@@ -58,6 +59,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
   const [cpAsk, setCpAsk] = useState<{ n: number; text: string } | null>(null);
   const [pubErr, setPubErr] = useState<PubErr | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // Phone editor: a "+" in the page opens the Add tab in "insert at position N" mode.
   const [insertIdx, setInsertIdx] = useState<number | null>(null);
 
@@ -111,7 +113,8 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     },
   });
 
-  const publish = async (live: boolean) => {
+  const publish = async (live: boolean): Promise<boolean> => {
+    let ok = false;
     setPublishing(true);
     setPubErr(null);
     if (await saveNow()) {
@@ -122,10 +125,13 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ live }),
       }).catch(() => null);
-      if (res?.ok) setPub(live ? sent : null);
-      else setPubErr(res?.status === 422 ? "invalid" : "failed");
+      if (res?.ok) {
+        setPub(live ? sent : null);
+        ok = true;
+      } else setPubErr(res?.status === 422 ? "invalid" : "failed");
     } else setPubErr("failed");
     setPublishing(false);
+    return ok;
   };
 
   const selected = doc.blocks.find((b) => b.id === sel) ?? null;
@@ -277,7 +283,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           history={{ can: history.can, locked: histLocked, step: history.step }}
           view={{ pv, setPv, device, setDevice, scaled: preview.scaled, zoom: preview.zoom }}
           panel={{ tab, selected: !!selected, chatOn: chat.enabled, openBuild, openAi }}
-          publish={{ live: pub !== null, dirty, publishing, onCheck: () => setChecking(true) }}
+          publish={{ live: pub !== null, dirty, publishing, onCheck: () => setChecking(true), onShare: () => setSharing(true) }}
           more={[moreOpen, setMoreOpen]}
         />
 
@@ -375,6 +381,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           </div>
         )}
       </DragOverlay>
+      {sharing && <SharePanel slug={slug} host={host} name={pick(doc.name, uiLang)} lang={uiLang} onClose={() => setSharing(false)} />}
       {checking && (
         <PublishCheck
           slug={slug}
@@ -384,8 +391,11 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
           live={pub !== null}
           onClose={() => setChecking(false)}
           onPublish={async () => {
-            await publish(true);
+            const first = pub === null;
+            const ok = await publish(true);
             setChecking(false);
+            // Offer the share panel once, when the site first goes live (not after later updates or autosaves).
+            if (ok && first) setSharing(true);
           }}
           onShow={(id) => {
             setChecking(false);

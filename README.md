@@ -123,8 +123,21 @@ be deleted, as a side effect of `rate_take()`, once `20261205000000_retention.sq
 is applied. Do not apply it until you approve that policy. It must be applied
 after the earlier migrations.
 
+## Photo upload
+
+Every image field in the editor (hero, gallery, team photo, logos, PayNow QR,
+project image) has an "Upload photo" button and drop zone, with "or paste a
+link" as a fallback. The browser shrinks photos to 1600 px (JPEG/WebP, which
+also strips location data) before sending them to `POST /api/sites/[slug]/images`.
+The server accepts only JPEG, PNG or WebP (checked by file signature) up to
+2 MB, at most 60 per site, and stores them in the public Supabase Storage bucket
+`site-images` as `<slug>/<random>.<ext>`. The field keeps a plain https URL.
+
+It needs `supabase/migrations/20261210000000_site_images_bucket.sql` applied
+(bucket plus owner-only storage policies). Until then uploads answer 501
+`storage_off` and the editor asks owners to paste a link instead.
+
 ## Not built yet
 
-- Image upload. Images are added by link.
 - File upload and website import for the assistant's knowledge.
 - Online booking with time slots, card checkout and shop components (phase 3).

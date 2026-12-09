@@ -6,6 +6,7 @@ import UiLangToggle from "@/components/UiLangToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import CreateSiteForm from "@/components/CreateSiteForm";
 import DeleteSiteButton from "@/components/DeleteSiteButton";
+import { ShareButton } from "@/components/SharePanel";
 import "@/app/dash.css";
 
 function ago(iso: string, lang: Lang): string {
@@ -102,6 +103,7 @@ export default function DashboardView({ sites, leads, email, host, lang }: { sit
                         {ui("viewLive", lang)} ↗
                       </a>
                     )}
+                    {s.published && <ShareButton slug={s.slug} host={host} name={pick(s.published.name, lang)} lang={lang} />}
                     <Link className="btn" href={`/builder/${s.slug}/enquiries`}>
                       {ui("enquiries", lang)}{(leads[s.slug] ?? 0) > 0 && <span className="count">{leads[s.slug]}</span>}
                     </Link>
