@@ -3,13 +3,16 @@ import { generateText } from "ai";
 import type { Issue } from "./check";
 import { looseJson, MODEL, view } from "./copilot";
 import { SiteDoc } from "./types";
+import { visibleDoc } from "./visible";
 
 /**
  * The AI reads the whole site the way a customer would and reports what a
  * fixed rule cannot see: the two languages disagreeing, sections that
  * contradict each other, claims that need the owner's confirmation.
  */
-export async function reviewSite(doc: SiteDoc): Promise<Issue[]> {
+export async function reviewSite(full: SiteDoc): Promise<Issue[]> {
+  // Only what visitors will see: hidden sections are not read, so no findings about content nobody can see.
+  const doc = visibleDoc(full);
   const { text } = await generateText({
     model: MODEL,
     instructions: `${

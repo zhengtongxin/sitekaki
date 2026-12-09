@@ -244,6 +244,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
     move: ops.move,
     duplicate: ops.duplicate,
     remove: ops.remove,
+    toggleHide: ops.toggleHide,
     insertAt,
     insertPhone: (n) => {
       setInsertIdx(n);
@@ -390,7 +391,7 @@ export default function Builder({ site, uiLang, host, aiFellBack }: { site: Site
         />
 
         {phone && selected && mtab === "page" && (
-          <MobileActions uiLang={uiLang} selected={selected} index={selIndex} count={doc.blocks.length} full={full} onEdit={() => setMtab("edit")} onMove={ops.move} onDuplicate={ops.duplicate} onRemove={ops.remove} onDeselect={() => setSel(null)} />
+          <MobileActions uiLang={uiLang} selected={selected} index={selIndex} count={doc.blocks.length} full={full} onEdit={() => setMtab("edit")} onMove={ops.move} onDuplicate={ops.duplicate} onRemove={ops.remove} onToggleHide={ops.toggleHide} onDeselect={() => setSel(null)} />
         )}
 
         <MobileNav

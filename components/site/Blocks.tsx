@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Block, Lang, SiteDoc, pick, waLink } from "@/lib/types";
 import { linkUrl, safeEmail, safeUrl } from "@/lib/validate";
 import { st } from "@/lib/siteText";
+import { visibleDoc } from "@/lib/visible";
 import LeadForm from "./LeadForm";
 import ChatWidget from "./ChatWidget";
 import MobileNav from "./MobileNav";
@@ -61,7 +62,7 @@ function Section({ block, title, children, narrow, alt, ie }: { block: Block; ti
 const siteWa = (doc: SiteDoc, lang: Lang) => waLink(doc.whatsapp, pick(doc.whatsappMsg, lang));
 
 export function contactTarget(doc: SiteDoc, lang: Lang): string {
-  const b = doc.blocks.find((x) => x.type === "contact");
+  const b = doc.blocks.find((x) => x.type === "contact" && !x.hidden);
   if (b) return `#b-${b.id}`;
   return doc.whatsapp ? siteWa(doc, lang) : "#";
 }
@@ -640,7 +641,9 @@ const navLinks = (doc: SiteDoc, lang: Lang) =>
   doc.blocks.filter((b) => NAV_TYPES.includes(b.type) && pick(b.data.title, lang)).slice(0, 6);
 
 export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) => string }) {
-  const { doc, lang } = ctx;
+  const { lang } = ctx;
+  // Links and the skip target follow what will be published; the editor canvas still renders hidden sections (dimmed).
+  const doc = visibleDoc(ctx.doc);
   const links = navLinks(doc, lang);
   const first = doc.blocks[0];
   return (
@@ -670,7 +673,9 @@ export function SiteHeader({ ctx, langHref }: { ctx: Ctx; langHref: (l: Lang) =>
 
 /** `draftChat`: inside the builder, the assistant answers from the unpublished draft. */
 export function SiteFooter({ ctx, draftChat }: { ctx: Ctx; draftChat?: boolean }) {
-  const { doc, lang } = ctx;
+  const { lang } = ctx;
+  // Footer links, chat topics and the chat's "enquiry form" hand-off follow what will be published (no hidden sections).
+  const doc = visibleDoc(ctx.doc);
   const form = doc.blocks.find((b) => b.type === "contact");
   const has = (...types: string[]) => doc.blocks.some((b) => types.includes(b.type));
   const topics = [

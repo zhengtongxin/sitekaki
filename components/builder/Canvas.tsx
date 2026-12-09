@@ -13,7 +13,6 @@ import { EmptyStart, InsertPoint } from "./InsertMenu";
 import type { FrameHandlers } from "./InlineText";
 import { END, NEW, sectionCtxKey } from "./docOps";
 import { FULL, HIDE } from "./strings";
-import { sectionHide } from "./useSectionOps";
 import { useStable } from "./useStable";
 import { useReducedMotion } from "./useBuilderLayout";
 
@@ -23,6 +22,8 @@ export interface CanvasActions {
   move: (index: number, d: number) => void;
   duplicate: (index: number) => void;
   remove: (index: number) => void;
+  /** Hides a section from visitors, or shows it again. */
+  toggleHide: (id: string) => void;
   insertAt: (type: BlockType, index: number) => string | null;
   /** Phone: a "+" opens the Add tab in "insert at position N" mode. */
   insertPhone: (index: number) => void;
@@ -112,7 +113,7 @@ function BlockFrame({ block, index, count, selected, dropBefore, scale, full, ui
         <button type="button" title={ui("moveUp", uiLang)} aria-label={ui("moveUp", uiLang)} disabled={index === 0} onClick={() => actions.move(index, -1)}><Icon name="up" size={14} /></button>
         <button type="button" title={ui("moveDown", uiLang)} aria-label={ui("moveDown", uiLang)} disabled={index === count - 1} onClick={() => actions.move(index, 1)}><Icon name="down" size={14} /></button>
         <button type="button" title={full ? pick(FULL, uiLang) : ui("duplicate", uiLang)} aria-label={full ? `${ui("duplicate", uiLang)}: ${pick(FULL, uiLang)}` : ui("duplicate", uiLang)} disabled={full} onClick={() => actions.duplicate(index)}><Icon name="copy" size={14} /></button>
-        <button type="button" className="blk-hide" title={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} aria-label={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} onClick={() => sectionHide.toggle?.(id)}><Icon name={hidden ? "eye" : "eyeOff"} size={14} /></button>
+        <button type="button" className="blk-hide" title={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} aria-label={pick(hidden ? HIDE.show : HIDE.hide, uiLang)} onClick={() => actions.toggleHide(id)}><Icon name={hidden ? "eye" : "eyeOff"} size={14} /></button>
         <button type="button" title={ui("remove", uiLang)} aria-label={ui("remove", uiLang)} onClick={() => actions.remove(index)}><Icon name="close" size={14} /></button>
       </div>
       )}

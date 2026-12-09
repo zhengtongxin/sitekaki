@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { selectChunks, siteChunks } from "./knowledge";
 import { parseReply, type Reply } from "./chatReply";
 import { Lang, SiteDoc } from "./types";
+import { visibleDoc } from "./visible";
 
 export type { Reply };
 
@@ -44,7 +45,10 @@ ${info}
 </business_info>`;
 }
 
-export async function answer(doc: SiteDoc, question: string, history: Turn[], lang: Lang): Promise<Reply> {
+export async function answer(full: SiteDoc, question: string, history: Turn[], lang: Lang): Promise<Reply> {
+  // The assistant speaks for the published page: nothing from a hidden section (facts, the enquiry form) reaches it,
+  // whether the caller passes the published doc (visitors) or the draft (the owner's test).
+  const doc = visibleDoc(full);
   const chunks = selectChunks([...history.filter((t) => t.role === "user").slice(-2).map((t) => t.text), question].join("\n"), siteChunks(doc));
   const info = chunks.map((c) => `## ${c.title}\n${c.text}`).join("\n\n");
   const hasForm = doc.blocks.some((b) => b.type === "contact");

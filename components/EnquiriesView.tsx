@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Lang, waLink } from "@/lib/types";
 import { ui, uiMixed } from "@/lib/ui";
 import { safeEmail } from "@/lib/validate";
@@ -9,7 +9,12 @@ import UiLangToggle from "@/components/UiLangToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import LeadReply from "@/components/LeadReply";
 import DeleteLeadButton from "@/components/DeleteLeadButton";
+import { CapNote, SearchField, ShowMoreBar, fill, usePaging } from "@/components/OwnerListTools";
+import { CHAT_PREFIX, NO_FILTERS, contactCounts, contactKey, filterLeads, hasActiveFilters, sortByDate, type LeadFilters } from "@/lib/leadFilter";
 import "@/app/owner.css";
+
+/** listLeads in lib/store.ts returns at most this many. */
+export const LEADS_CAP = 500;
 
 export type LeadRow = { id: string; name: string; contact: string; message: string; lang: Lang; createdAt: string };
 
@@ -78,9 +83,27 @@ function Contact({ value, lang }: { value: string; lang: Lang }) {
   return <span className="ow-contact-text" lang={langAttr(lang)}>{v}</span>;
 }
 
-const CHAT_PREFIX = /^\s*(\[(Chat|聊天)\]|【聊天】)\s*/i;
+function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="ow-filter ow-chipset" role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" className="btn small" aria-pressed={value === v} onClick={() => onChange(v)}>{text}</button>
+      ))}
+    </div>
+  );
+}
 
 export default function EnquiriesView({ slug, siteName, lang, leads, now }: { slug: string; siteName: string; lang: Lang; leads: LeadRow[]; now: string }) {
+  const [f, setF] = useState<LeadFilters>(NO_FILTERS);
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
+  const set = (p: Partial<LeadFilters>) => setF((c) => ({ ...c, ...p }));
+  const counts = useMemo(() => contactCounts(leads), [leads]);
+  const rows = useMemo(() => sortByDate(filterLeads(leads, f, new Date(now).getTime()), order), [leads, f, order, now]);
+  const { visible, more } = usePaging(rows, "ow-lead-", JSON.stringify(f) + order);
+  const active = hasActiveFilters(f);
+  const resultText = rows.length === 1 ? ui("ownResultOne", lang) : fill(ui("ownResults", lang), { n: rows.length });
+  const contactLabel = f.contact ? (leads.find((x) => contactKey(x.contact) === f.contact)?.contact.trim() ?? f.contact) : "";
+
   return (
     <div className="dash ow" lang={lang === "zh" ? "zh-Hans" : "en"}>
       <header className="dash-top ow-top">
@@ -95,9 +118,12 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
         </div>
         <div className="who">
           {leads.length > 0 && (
-            <a className="btn small" href={`/api/sites/${encodeURIComponent(slug)}/leads/export`} download>
-              {ui("exportCsv", lang)}
-            </a>
+            <span className="ow-export">
+              <a className="btn small" href={`/api/sites/${encodeURIComponent(slug)}/leads/export`} download>
+                {ui("exportCsv", lang)}
+              </a>
+              {active && <span className="ow-export-note">{ui("ownExportAll", lang)}</span>}
+            </span>
           )}
           <UiLangToggle lang={lang} />
           <ThemeToggle lang={lang} />
@@ -111,6 +137,36 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
           <Link className="btn" href={`/builder/${encodeURIComponent(slug)}`}>{ui("ownBackEditor", lang)}</Link>
         </div>
       ) : (
+        <>
+        <div className="ow-tools">
+          <SearchField lang={lang} value={f.query} onChange={(v) => set({ query: v })} placeholder={ui("ownSearchLeadsPh", lang)} />
+          <div className="ow-chiprow">
+            <Chips label={ui("ownSource", lang)} value={f.source} onChange={(v) => set({ source: v })}
+              options={[["all", ui("ownAll", lang)], ["chat", ui("ownFromChat", lang)], ["form", ui("ownFromForm", lang)]]} />
+            <Chips label={ui("ownLangFilter", lang)} value={f.lang} onChange={(v) => set({ lang: v })}
+              options={[["all", ui("ownAll", lang)], ["en", "EN"], ["zh", "中文"]]} />
+            <Chips label={ui("ownTime", lang)} value={f.range} onChange={(v) => set({ range: v })}
+              options={[["all", ui("ownAnyTime", lang)], ["7d", ui("own7d", lang)], ["30d", ui("own30d", lang)]]} />
+            <Chips label={ui("ownSort", lang)} value={order} onChange={setOrder}
+              options={[["newest", ui("ownNewest", lang)], ["oldest", ui("ownOldest", lang)]]} />
+          </div>
+          <div className="ow-status">
+            <p className="muted" role="status" aria-live="polite">{resultText}</p>
+            {f.contact && (
+              <button type="button" className="ow-chip ow-chip-btn" onClick={() => set({ contact: "" })} aria-label={`${fill(ui("ownContactFilter", lang), { x: contactLabel })}. ${ui("ownRemoveFilter", lang)}`}>
+                {fill(ui("ownContactFilter", lang), { x: contactLabel })} <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {active && <button type="button" className="ow-more" onClick={() => setF(NO_FILTERS)}>{ui("ownClear", lang)}</button>}
+          </div>
+        </div>
+        {rows.length === 0 ? (
+          <div className="ow-empty">
+            <h2>{ui("ownNoResultsTitle", lang)}</h2>
+            <p>{ui("ownNoResultsHint", lang)}</p>
+            <button type="button" className="btn" onClick={() => setF(NO_FILTERS)}>{ui("ownClear", lang)}</button>
+          </div>
+        ) : (
         <div className="ow-card">
           <table className="ow-table">
             <thead>
@@ -124,11 +180,13 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
               </tr>
             </thead>
             <tbody>
-              {leads.map((x) => {
+              {visible.map((x) => {
                 const fromChat = CHAT_PREFIX.test(x.message);
                 const text = fromChat ? x.message.replace(CHAT_PREFIX, "") : x.message;
+                const key = contactKey(x.contact);
+                const same = counts.get(key) ?? 0;
                 return (
-                  <tr key={x.id}>
+                  <tr key={x.id} id={`ow-lead-${x.id}`} tabIndex={-1}>
                     <td className="c-when"><time dateTime={x.createdAt} title={fullDate(x.createdAt, lang)}>{relTime(x.createdAt, now, lang)}</time></td>
                     <td className="c-from">
                       <strong lang={x.lang !== lang ? langAttr(x.lang) : undefined}>{x.name}</strong>
@@ -137,7 +195,14 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
                         {fromChat && <span className="ow-chip chat">{ui("ownFromChat", lang)}</span>}
                       </span>
                     </td>
-                    <td className="c-contact"><Contact value={x.contact} lang={x.lang} /></td>
+                    <td className="c-contact">
+                      <Contact value={x.contact} lang={x.lang} />
+                      {same > 1 && (
+                        <button type="button" className="ow-chip ow-chip-btn ow-same" aria-pressed={f.contact === key} onClick={() => set({ contact: f.contact === key ? "" : key })}>
+                          {fill(ui("ownSameContact", lang), { n: same })}
+                        </button>
+                      )}
+                    </td>
                     <td className="c-msg"><Clamp text={text} lang={lang} textLang={x.lang} /></td>
                     <td className="c-reply"><LeadReply slug={slug} id={x.id} contact={x.contact} lang={lang} /></td>
                     <td className="c-del"><DeleteLeadButton slug={slug} id={x.id} lang={lang} /></td>
@@ -147,6 +212,10 @@ export default function EnquiriesView({ slug, siteName, lang, leads, now }: { sl
             </tbody>
           </table>
         </div>
+        )}
+        <ShowMoreBar lang={lang} shown={visible.length} total={rows.length} onMore={more} />
+        <CapNote lang={lang} count={leads.length} cap={LEADS_CAP} />
+        </>
       )}
       </main>
     </div>
